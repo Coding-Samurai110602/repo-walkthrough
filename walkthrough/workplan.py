@@ -58,7 +58,9 @@ def file_item_kind(f: dict) -> str:
 # ---------------------------------------------------------------------------- folders
 def folder_modes(repo_map: dict, modes: dict) -> dict:
     """folder -> "call" (one model call), "reuse" (exactly one file and no subfolders: that file's
-    note, no call), or "empty" (nothing below it is explained: a code-written note, no call)."""
+    note, no call), "passthrough" (no files and exactly one subfolder: that subfolder's note, no
+    call; chains such as src/ -> src/pkg/ -> src/pkg/core/ resolve bottom-up), or "empty" (nothing
+    below it is explained: a code-written note, no call)."""
     folders = repo_map["folders"]
     has: dict = {}
 
@@ -75,6 +77,8 @@ def folder_modes(repo_map: dict, modes: dict) -> dict:
             out[d] = "empty"
         elif len(info["files"]) == 1 and not info["subfolders"]:
             out[d] = "reuse"
+        elif not info["files"] and len(info["subfolders"]) == 1:
+            out[d] = "passthrough"
         else:
             out[d] = "call"
     return out

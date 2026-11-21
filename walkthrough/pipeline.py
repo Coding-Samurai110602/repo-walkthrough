@@ -149,6 +149,8 @@ class Pipeline:
         self.fmodes = W.folder_modes(self.map, self.modes)
         self.keys = W.cache_keys(self.map, P.NOTES_VERSION, model_name)
         self.cache = Path(cache_dir) / "v2" if cache_dir else None
+        self.cache_writable = True       # set False after the first failed write: the run carries on uncached
+        self.cache_read_warned = False   # one warn line per run for unreadable cache entries
         self.lock = threading.Lock()
         self.notes: dict = {}           # path -> FileNote dict
         self.folder_notes: dict = {}    # path -> FolderNote dict
@@ -208,7 +210,14 @@ class Pipeline:
             text = path.read_text(encoding="utf-8")
         except FileNotFoundError:
             return None                                  # a plain miss
-        except (OSError, ValueError) as e:
+        except OSError as e:                             # unreadable: a miss, one warn line per run, no path
+            with self.lock:
+                first, self.cache_read_warned = not self.cache_read_warned, True
+            if first:
+                log(f"  cache: could not read a {kind} entry ({e.strerror or type(e).__name__}); "
+                    f"treating unreadable entries as misses", "warn")
+            return None
+        except ValueError as e:
             self.cache_bad(kind, key, e)
             return None
         try:
@@ -228,13 +237,31 @@ class Pipeline:
             "warn")
 
     def cache_put(self, kind: str, key: str, note, unsupported: list):
-        if not self.cache:
+        """Save one entry. A cache that cannot be written never stops the run: the first OSError gets
+        one warn line (strerror and kind only, never a path), any temp file is removed, and the rest
+        of the run does not try to write again."""
+        if not self.cache or not self.cache_writable:
             return
         folder = self.cache / kind
-        folder.mkdir(parents=True, exist_ok=True)
-        tmp = folder / f".{key}.{os.getpid()}.{threading.get_ident()}.tmp"
-        tmp.write_text(json.dumps({"note": note, "unsupported": unsupported}), encoding="utf-8")
-        os.replace(tmp, folder / f"{key}.json")
+        tmp = None
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            tmp = folder / f".{key}.{os.getpid()}.{threading.get_ident()}.tmp"
+            tmp.write_text(json.dumps({"note": note, "unsupported": unsupported}), encoding="utf-8")
+            os.replace(tmp, folder / f"{key}.json")
+            tmp = None
+        except OSError as e:
+            with self.lock:
+                first, self.cache_writable = self.cache_writable, False
+            if first:
+                log(f"  cache: could not save a {kind} entry ({e.strerror or type(e).__name__}); "
+                    f"continuing without saving to the cache", "warn")
+        finally:
+            if tmp is not None:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
 
     # ------------------------------------------------------------------ text for prompts
     def numbered(self, lines: list[str], start: int, end: int) -> str:
@@ -446,6 +473,17 @@ class Pipeline:
                                 if self.modes[p] != "skip") and \
             all(self.complete.get(self.keys["folders"][s]) for s in info["subfolders"])
         mode = self.fmodes[d]
+        if mode == "passthrough":           # no files, one subfolder: that subfolder's note, no call
+            child = info["subfolders"][0]
+            n = self.folder_notes.get(child) or {}
+            self.complete[key] = children_complete
+            if n.get("plain"):
+                self.folder_notes[d] = {**base, "plain": n["plain"], "technical": n.get("technical", "")}
+                self.item("folders", d, "done", group, "folder", detail=f"reused from {child or '/'}")
+            else:
+                self.folder_notes[d] = {**base, "plain": "", "technical": ""}
+                self.item("folders", d, "skipped", group, "folder", detail=f"its only subfolder {child} has no note")
+            return
         if mode == "reuse":
             only = info["files"][0]
             n = self.notes.get(only) or {}
