@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --page: #F4F5F0;
+    --card: #FFFFFF;
+    --map-bg: #FBFBF8;
+    --ink: #1B2A30;
+    --body: #2C3A41;
+    --secondary: #3D4A52;
+    --muted: #56636B;
+    --border-card: #D5DBD6;
+    --border-control: #C9D0CB;
+    --accent: #2457C5;
+    --accent-ink: #1A3F91;
+    --accent-fill: #E6EEFC;
+    --code-bg: #1B2A30;
+    --code-ink: #E4EAE6;
+    --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --r-card: 16px;
+    --r-btn: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--body);
+    font: 400 16px/1.6 var(--sans); overflow-x: hidden; overflow-wrap: break-word;
+  }
+  h1, h2, h3, h4 { color: var(--ink); line-height: 1.25; margin: 0 0 .5em; font-weight: 600; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.1rem; }
+  p { margin: 0 0 .8em; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:hover { color: var(--accent-ink); }
+  code, .mono { font-family: var(--mono); font-size: .88em; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- shell ---- */
+  .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+  .side {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 28px 16px; border-right: 1px solid var(--border-card);
+  }
+  .brand { font-weight: 700; color: var(--ink); font-size: .95rem; margin: 0 8px 18px; letter-spacing: .01em; }
+  .brand span { display: block; font-weight: 400; color: var(--muted); font-size: .82rem; }
+  .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .side a {
+    display: block; padding: 8px 12px; border-radius: var(--r-btn); color: var(--secondary);
+    text-decoration: none; font-weight: 500;
+  }
+  .side a:hover { background: #ECEEE8; color: var(--ink); }
+  .side a[aria-current="page"] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
+  main { padding: 32px clamp(16px, 4vw, 48px) 64px; min-width: 0; max-width: 1280px; }
+  .masthead { margin-bottom: 28px; }
+  .masthead h1 { margin-bottom: .25em; overflow-wrap: anywhere; }
+  .fresh { color: var(--muted); font-size: .92rem; margin: 0; overflow-wrap: anywhere; }
+  .fresh a { color: var(--accent); }
+  .quiet {
+    color: var(--muted); font-size: .9rem; border-left: 3px solid var(--border-control);
+    padding: 2px 0 2px 12px; margin: 10px 0 0;
+  }
+  .quiet ul { margin: 6px 0 0; padding-left: 18px; }
+  .quiet li { margin: 2px 0; overflow-wrap: anywhere; }
+  .quiet summary { cursor: pointer; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border-card); border-radius: var(--r-card);
+    padding: 20px 22px; margin-bottom: 16px; min-width: 0;
+  }
+  .section-head { margin-bottom: 18px; }
+  .section-head p { color: var(--secondary); max-width: 70ch; }
+  .lede { font-size: 1.08rem; color: var(--body); max-width: 72ch; }
+  .label { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin: 14px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .chips li { border: 1px solid var(--border-control); border-radius: 999px; padding: 2px 10px; font-size: .88rem; color: var(--secondary); background: var(--card); }
+  .cmds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cmds li { min-width: 0; }
+  .cmds code {
+    display: block; background: var(--code-bg); color: var(--code-ink); padding: 8px 12px; border-radius: 8px;
+    overflow-x: auto; white-space: pre; font-size: .85rem;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; font: 500 .95rem/1 var(--sans);
+    padding: 10px 16px; border-radius: var(--r-btn); border: 1px solid var(--border-control);
+    background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { border-color: var(--secondary); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .ref { font-family: var(--mono); font-size: .84rem; color: var(--accent); overflow-wrap: anywhere; }
+  span.ref { color: var(--secondary); }
+  .path { font-family: var(--mono); font-size: .9rem; color: var(--ink); overflow-wrap: anywhere; }
+  .stat { color: var(--muted); font-size: .88rem; }
+
+  dl.rows { margin: 0; display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 0; }
+  dl.rows dt, dl.rows dd { padding: 12px 0; border-top: 1px solid #E7EBE6; margin: 0; }
+  dl.rows dt { padding-right: 16px; }
+  dl.rows > :nth-child(1), dl.rows > :nth-child(2) { border-top: 0; }
+  dl.rows dd p:last-child { margin-bottom: 0; }
+
+  pre.tree {
+    font-family: var(--mono); font-size: .82rem; background: var(--map-bg); border: 1px solid var(--border-card);
+    border-radius: 10px; padding: 12px 14px; max-height: 420px; overflow: auto; margin: 10px 0 0; color: var(--body);
+  }
+  details > summary { cursor: pointer; color: var(--secondary); }
+
+  /* ---- map ---- */
+  .map-wrap { background: var(--map-bg); border: 1px solid var(--border-card); border-radius: var(--r-card); padding: 14px; min-width: 0; }
+  .map-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+  .map-svg text { font-family: var(--sans); }
+  .map-svg .nlabel { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+  .map-svg .nstat { font-size: 11px; }
+  .map-svg .rowlabel { font-size: 11px; fill: var(--muted); letter-spacing: .04em; }
+  .map-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .85rem; margin: 10px 0 0; padding: 0; list-style: none; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1.5px solid var(--border-control); background: #fff; }
+  .legend i.cur { background: var(--accent); border-color: var(--accent); }
+  .legend i.vis { background: var(--accent-fill); border-color: var(--accent); }
+  .legend i.route { height: 0; border: 0; border-top: 2.5px solid var(--accent); border-radius: 0; }
+
+  /* ---- modules ---- */
+  .mod-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .mod-head h3 { font-family: var(--mono); font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+  .files { list-style: none; margin: 0; padding: 0; }
+  .files > li { padding: 12px 0; border-top: 1px solid #E7EBE6; }
+  .files > li:first-child { border-top: 0; }
+  .syms { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid #E7EBE6; display: grid; gap: 8px; }
+  .syms b { font-family: var(--mono); font-weight: 600; font-size: .88rem; color: var(--ink); overflow-wrap: anywhere; }
+  .syms p { margin: 2px 0 0; font-size: .95rem; }
+  .gotchas { margin: 0; padding-left: 20px; }
+
+  /* ---- tours ---- */
+  .tour-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .tour-cards .card { display: flex; flex-direction: column; margin: 0; }
+  .tour-cards .card p { flex: 1; }
+  .crumb { display: inline-block; margin-bottom: 10px; font-weight: 500; }
+  .tour-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+  .tour-map { position: sticky; top: 16px; }
+  .panel { background: var(--card); border: 1px solid var(--border-card); border-radius: var(--r-card); padding: 22px 24px; min-width: 0; }
+  .stop-count { color: var(--muted); font-size: .9rem; font-weight: 500; margin: 0 0 6px; }
+  .panel h3.stop-title { font-size: 1.6rem; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .panel .where { margin: 0 0 14px; }
+  .panel .where .ref { font-size: .9rem; }
+  .explain { font-size: 1.02rem; color: var(--body); }
+  .warn {
+    border: 1.5px dashed #9AA5A0; border-radius: 12px; background: #F1F2EE; padding: 12px 14px; margin: 0 0 16px;
+  }
+  .warn strong { color: var(--ink); display: block; margin-bottom: 4px; }
+  .warn .claim { color: var(--muted); font-style: italic; margin: 8px 0 0; }
+  .warn .claim::before { content: "Unconfirmed claim: "; font-style: normal; font-weight: 600; }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .03em; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+  .tag.nv { border: 1px dashed #7D8A84; color: var(--secondary); background: #F1F2EE; }
+  .navrow { display: flex; gap: 10px; justify-content: space-between; margin: 18px 0 6px; flex-wrap: wrap; }
+  .kbd-hint { color: var(--muted); font-size: .82rem; margin: 0 0 14px; }
+  ol.stops { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+  ol.stops a {
+    display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-btn);
+    text-decoration: none; color: var(--secondary); border: 1px solid transparent;
+  }
+  ol.stops a:hover { background: #F2F4EF; color: var(--ink); }
+  ol.stops a[aria-current="step"] { background: var(--accent-fill); color: var(--accent-ink); border-color: #C6D5F5; font-weight: 600; }
+  ol.stops .num {
+    flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
+    font-size: .78rem; font-weight: 600; border: 1.5px solid var(--border-control); color: var(--secondary); background: #fff;
+  }
+  ol.stops a.visited .num { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-fill); }
+  ol.stops a[aria-current="step"] .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  ol.stops a.failed .num { border-style: dashed; border-color: #7D8A84; background: #F1F2EE; color: var(--secondary); }
+  ol.stops .st { min-width: 0; overflow-wrap: anywhere; }
+  ol.stops a.failed .st-title { text-decoration: line-through; text-decoration-color: #9AA5A0; }
+
+  /* ---- code ---- */
+  .code { margin: 0; }
+  .code pre {
+    margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 12px 0;
+    overflow: auto; max-height: 520px; font: 400 .82rem/1.6 var(--mono); tab-size: 4;
+  }
+  .code .ln-row { display: block; padding: 0 14px 0 0; white-space: pre; min-width: max-content; border-left: 3px solid transparent; }
+  .code .ln-row.cited { background: rgba(228, 234, 230, .09); border-left-color: #7FA2EC; }
+  .code .ln-row:not(.cited) { opacity: .55; }
+  .code .ln { display: inline-block; min-width: 3.4em; padding: 0 12px 0 8px; text-align: right; color: #8C9A93; user-select: none; -webkit-user-select: none; }
+  .code figcaption { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+  .code-status { color: var(--muted); font-size: .9rem; padding: 10px 0; }
+
+  .error { max-width: 640px; margin: 10vh auto; }
+  .error h1 { font-size: 1.3rem; }
+  .error pre { font-family: var(--mono); font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--secondary); }
+
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
+  ol.steps > li { counter-increment: s; }
+  ol.steps h3::before { content: counter(s) ". "; color: var(--muted); }
+
+  @media (max-width: 1060px) {
+    .tour-grid { grid-template-columns: minmax(0, 1fr); }
+    .tour-map { position: static; }
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border-card); padding: 14px 12px 12px; }
+    .brand { margin: 0 4px 10px; }
+    .brand span { display: inline; margin-left: 6px; }
+    .side ul { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    .side a { padding: 6px 12px; border: 1px solid var(--border-control); background: var(--card); font-size: .92rem; }
+    main { padding: 20px 14px 48px; }
+    dl.rows { grid-template-columns: minmax(0, 1fr); }
+    dl.rows dt { padding-bottom: 2px; }
+    dl.rows dd { border-top: 0; padding-top: 0; }
+    .card, .panel { padding: 16px; }
+    .panel h3.stop-title { font-size: 1.35rem; }
+    .kbd-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <p class="brand">Repo Walkthrough<span id="brand-repo"></span></p>
+    <nav aria-label="Sections"><ul id="nav"></ul></nav>
+  </aside>
+  <main id="main" tabindex="-1">
+    <p class="code-status">Loading walkthrough…</p>
+  </main>
+</div>
+<script>
+(function () {
+  'use strict';
+  // Everything model-written is inserted with textContent / text nodes, never innerHTML.
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const SECTIONS = [
+    ['overview', 'Overview'], ['folders', 'Folders'], ['map', 'Map'], ['modules', 'Modules'],
+    ['tours', 'Tours'], ['glossary', 'Glossary'], ['first-steps', 'First steps'],
+  ];
+  const S = { data: null, links: false, source: '', commit: '', fetchable: false,
+              showAllMap: false, showAllModules: false, lastSec: null };
+  const fileCache = new Map();
+  const narrow = window.matchMedia('(max-width: 600px)'); // fewer map columns so labels stay legible on phones
+
+  // ---------- DOM helpers ----------
+  function setAttrs(el, attrs) {
+    if (!attrs) return;
+    for (const k of Object.keys(attrs)) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'text') el.textContent = String(v);
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  function add(el, kids) {
+    for (const k of kids.flat(Infinity)) {
+      if (k == null || k === false) continue;
+      el.appendChild(typeof k === 'object' ? k : document.createTextNode(String(k)));
+    }
+    return el;
+  }
+  function h(tag, attrs, ...kids) { const el = document.createElement(tag); setAttrs(el, attrs); return add(el, kids); }
+  function s(tag, attrs, ...kids) { const el = document.createElementNS(SVGNS, tag); setAttrs(el, attrs); return add(el, kids); }
+
+  // ---------- normalising (missing optional keys must not break anything) ----------
+  const arr = x => (Array.isArray(x) ? x : []);
+  const str = x => (typeof x === 'string' ? x : x == null ? '' : String(x));
+  function int(x) { const n = parseInt(x, 10); return Number.isFinite(n) && n > 0 ? n : 0; }
+  function normRef(r) {
+    if (!r || typeof r !== 'object') return null;
+    const file = str(r.file).trim().replace(/^\/+/, '');
+    if (!file) return null;
+    let start = int(r.start_line), end = int(r.end_line);
+    if (start && end && end < start) [start, end] = [end, start];
+    if (start && !end) end = start;
+    return { file, start, end };
+  }
+  function normalise(d) {
+    if (!d || typeof d !== 'object') throw new Error('walkthrough is not a JSON object');
+    const g = d.graph && typeof d.graph === 'object' ? d.graph : {};
+    return {
+      repo: str(d.repo) || 'Untitled repository',
+      source: str(d.source).trim(),
+      visibility: ['public', 'private', 'unknown'].includes(d.visibility) ? d.visibility : 'unknown',
+      commit: str(d.commit).trim(),
+      generated_at: str(d.generated_at).trim(),
+      tree: str(d.tree),
+      graph: {
+        nodes: arr(g.nodes).filter(n => n && n.id != null).map(n => ({
+          id: str(n.id), files: int(n.files), code_lines: Number(n.code_lines) || 0 })),
+        edges: arr(g.edges).filter(e => e && e.from != null && e.to != null).map(e => ({ from: str(e.from), to: str(e.to) })),
+      },
+      overview: { summary: str(d.overview && d.overview.summary),
+                  stack: arr(d.overview && d.overview.stack).map(str),
+                  how_to_run: arr(d.overview && d.overview.how_to_run).map(str) },
+      directories: arr(d.directories).map(x => ({ path: str(x && x.path), purpose: str(x && x.purpose) })),
+      modules: arr(d.modules).map(m => ({
+        module: str(m && m.module), purpose: str(m && m.purpose), how_it_fits: str(m && m.how_it_fits),
+        files: arr(m && m.files).map(f => ({
+          path: str(f && f.path), purpose: str(f && f.purpose),
+          key_symbols: arr(f && f.key_symbols).map(k => ({ name: str(k && k.name), explanation: str(k && k.explanation), ref: normRef(k && k.ref) })),
+        })),
+        gotchas: arr(m && m.gotchas).map(str),
+      })),
+      flows: arr(d.flows).map(f => ({
+        title: str(f && f.title), summary: str(f && f.summary),
+        stops: arr(f && f.stops).map(st => ({
+          title: str(st && st.title), explanation: str(st && st.explanation), ref: normRef(st && st.ref),
+          module: str(st && st.module),
+          check: ['passed', 'failed', 'unchecked'].includes(st && st.check) ? st.check : 'unchecked',
+        })),
+      })).filter(f => f.stops.length),
+      glossary: arr(d.glossary).map(t => ({ term: str(t && t.term), meaning: str(t && t.meaning), ref: normRef(t && t.ref) })),
+      first_steps: arr(d.first_steps).map(p => ({ task: str(p && p.task), where: str(p && p.where), ref: normRef(p && p.ref) })),
+      unsupported: arr(d.unsupported).map(str).filter(Boolean),
+    };
+  }
+
+  // ---------- GitHub URLs: always at the walkthrough's commit, never a branch ----------
+  const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+  function blobUrl(ref) {
+    if (!S.links || !ref) return null;
+    let u = 'https://github.com/' + S.source + '/blob/' + S.commit + '/' + encPath(ref.file);
+    if (ref.start) u += '#L' + ref.start + (ref.end && ref.end !== ref.start ? '-L' + ref.end : '');
+    return u;
+  }
+  const rawUrl = file => 'https://raw.githubusercontent.com/' + S.source + '/' + S.commit + '/' + encPath(file);
+  function refText(ref) {
+    if (!ref.start) return ref.file;
+    return ref.file + ':' + ref.start + (ref.end !== ref.start ? '–' + ref.end : '');
+  }
+  function refEl(ref) {
+    if (!ref) return null;
+    const url = blobUrl(ref);
+    if (!url) return h('span', { class: 'ref', text: refText(ref) });
+    return h('a', { class: 'ref', href: url, target: '_blank', rel: 'noopener noreferrer',
+                    title: 'Open on GitHub at commit ' + S.commit.slice(0, 7), text: refText(ref) });
+  }
+
+  // ---------- data loading ----------
+  function dataFile() {
+    const p = new URLSearchParams(location.search).get('data');
+    if (p == null || p === '') return 'walkthrough.json';
+    // same-folder file names only: no slashes, no schemes, no "..".
+    if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/.test(p) && p.indexOf('..') === -1) return p;
+    throw new Error('Refusing ?data=' + p + ': only a .json file name in this folder is allowed (for example ?data=sample-walkthrough.json).');
+  }
+
+  function showError(err, file) {
+    const main = document.getElementById('main');
+    main.replaceChildren(h('div', { class: 'card error', role: 'alert' },
+      h('h1', { text: 'The walkthrough could not be loaded' }),
+      h('p', null, 'This page reads ', h('code', { text: file || 'walkthrough.json' }), ' from its own folder.'),
+      h('pre', { text: String(err && err.message ? err.message : err) }),
+      location.protocol === 'file:'
+        ? h('p', null, 'Browsers block fetch() for pages opened as files. Serve the folder instead: ',
+            h('code', { text: 'python3 -m http.server -d viewer' }), ' and open http://localhost:8000/.')
+        : h('p', null, 'Check that the file exists next to index.html and is valid JSON. Locally: ',
+            h('code', { text: 'python3 -m http.server -d viewer' }), '. To view the bundled sample, add ',
+            h('code', { text: '?data=sample-walkthrough.json' }), ' to the address.')));
+  }
+
+  async function boot() {
+    let file;
+    try {
+      file = dataFile();
+      const res = await fetch(file, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching ' + file);
+      const json = await res.json();
+      S.data = normalise(json);
+    } catch (err) {
+      showError(err, file);
+      return;
+    }
+    const d = S.data;
+    S.source = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(d.source) ? d.source : '';
+    S.commit = /^[0-9a-fA-F]{7,40}$/.test(d.commit) ? d.commit : '';
+    S.links = !!(S.source && S.commit);
+    S.fetchable = S.links && d.visibility !== 'private';
+    document.title = d.repo + ' – Repo Walkthrough';
+    document.getElementById('brand-repo').textContent = d.repo;
+    buildNav();
+    window.addEventListener('hashchange', render);
+    document.addEventListener('keydown', onKey);
+    if (narrow.addEventListener) narrow.addEventListener('change', render);
+    render();
+  }
+
+  // ---------- routing ----------
+  function route() {
+    const raw = decodeURIComponent(location.hash.replace(/^#/, ''));
+    const m = raw.match(/^tour\/(\d+)(?:\/(\d+))?$/);
+    if (m && S.data.flows.length) {
+      const t = Math.min(+m[1], S.data.flows.length - 1);
+      const n = S.data.flows[t].stops.length;
+      return { sec: 'tours', tour: t, stop: Math.min(m[2] ? +m[2] : 0, n - 1) };
+    }
+    return { sec: SECTIONS.some(x => x[0] === raw) ? raw : 'overview' };
+  }
+
+  function buildNav() {
+    const ul = document.getElementById('nav');
+    ul.replaceChildren(...SECTIONS.map(([id, label]) =>
+      h('li', null, h('a', { href: '#' + id, 'data-sec': id, text: label }))));
+  }
+
+  function render() {
+    const r = route();
+    const focusedId = document.activeElement && document.activeElement.id;
+    for (const a of document.querySelectorAll('#nav a')) {
+      if (a.getAttribute('data-sec') === r.sec) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    const main = document.getElementById('main');
+    const view = { overview: viewOverview, folders: viewFolders, map: viewMap, modules: viewModules,
+                   tours: r.tour != null ? () => viewTour(r.tour, r.stop) : viewTours,
+                   glossary: viewGlossary, 'first-steps': viewFirstSteps }[r.sec];
+    main.replaceChildren(masthead(), view());
+    const key = r.sec + (r.tour != null ? '/' + r.tour : '');
+    const again = focusedId && document.getElementById(focusedId);
+    if (again && !again.disabled) again.focus();
+    else if (focusedId === 'prev-stop' || focusedId === 'next-stop') {
+      const other = document.getElementById(focusedId === 'prev-stop' ? 'next-stop' : 'prev-stop');
+      if (other) other.focus();
+    } else if (S.lastSec !== null && S.lastSec !== key) {
+      const h2 = main.querySelector('h2');
+      if (h2) { h2.setAttribute('tabindex', '-1'); h2.focus({ preventScroll: true }); }
+      window.scrollTo(0, 0);
+    }
+    S.lastSec = key;
+  }
+
+  function onKey(e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const t = e.target;
+    if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('pre'))) return;
+    const r = route();
+    if (r.tour == null) return;
+    const n = S.data.flows[r.tour].stops.length;
+    const next = r.stop + (e.key === 'ArrowRight' ? 1 : -1);
+    if (next < 0 || next >= n) return;
+    e.preventDefault();
+    location.hash = '#tour/' + r.tour + '/' + next;
+  }
+
+  // ---------- masthead: freshness line and quiet notes ----------
+  function fmtTime(iso) {
+    if (!iso) return null;
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return null;
+    return dt.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function masthead() {
+    const d = S.data;
+    const parts = [];
+    if (d.commit) {
+      const short = d.commit.slice(0, 7);
+      parts.push(['commit ', S.links
+        ? h('a', { href: 'https://github.com/' + S.source + '/commit/' + S.commit, class: 'mono',
+                   target: '_blank', rel: 'noopener noreferrer', title: S.commit, text: short })
+        : h('code', { title: d.commit, text: short })]);
+    } else parts.push('commit unknown');
+    const local = fmtTime(d.generated_at);
+    if (local) parts.push(['generated ', h('time', { datetime: d.generated_at, title: d.generated_at + ' (UTC)', text: local })]);
+    else if (d.generated_at) parts.push('generated ' + d.generated_at);
+    else parts.push('generation time unknown');
+    const line = [S.source ? h('a', { href: 'https://github.com/' + S.source, target: '_blank', rel: 'noopener noreferrer', text: S.source }) : d.repo];
+    for (const p of parts) line.push(' · ', p);
+
+    const notes = [];
+    if (!S.links) {
+      notes.push(h('p', { class: 'quiet' }, !S.commit && !S.source
+        ? 'Code links are off: this walkthrough records no commit and no GitHub source, so file references are shown as plain text.'
+        : !S.commit ? 'Code links are off: this walkthrough records no commit, so file references are shown as plain text.'
+                    : 'Code links are off: this walkthrough records no GitHub source, so file references are shown as plain text.'));
+    } else if (d.visibility === 'private') {
+      notes.push(h('p', { class: 'quiet', text: 'Private repository: code is not fetched into this page. Reference links open GitHub, which needs access to the repo.' }));
+    }
+    if (d.unsupported.length) {
+      notes.push(h('details', { class: 'quiet', open: true },
+        h('summary', { text: d.unsupported.length === 1
+          ? '1 claim could not be confirmed against the code and is not stated as fact'
+          : d.unsupported.length + ' claims could not be confirmed against the code and are not stated as fact' }),
+        h('ul', null, d.unsupported.map(u => h('li', { text: u })))));
+    }
+    return h('header', { class: 'masthead' },
+      h('h1', { text: d.repo }),
+      h('p', { class: 'fresh' }, line),
+      notes);
+  }
+
+  function sectionHead(title, intro) {
+    return h('div', { class: 'section-head' }, h('h2', { text: title }), intro ? h('p', { text: intro }) : null);
+  }
+  const empty = msg => h('p', { class: 'quiet', text: msg });
+
+  // ---------- sections ----------
+  function viewOverview() {
+    const o = S.data.overview;
+    return h('section', null,
+      sectionHead('Overview'),
+      h('div', { class: 'card' },
+        o.summary ? h('p', { class: 'lede', text: o.summary }) : empty('No summary was written.'),
+        o.stack.length ? [h('p', { class: 'label', text: 'Stack' }), h('ul', { class: 'chips' }, o.stack.map(x => h('li', { text: x })))] : null,
+        h('p', { class: 'label', text: 'How to run' }),
+        o.how_to_run.length ? h('ol', { class: 'cmds' }, o.how_to_run.map(c => h('li', null, h('code', { text: c }))))
+                            : empty('The repository does not say how to run it.')),
+      S.data.flows.length ? h('p', null, h('a', { class: 'btn primary', href: '#tour/0/0', text: 'Start the first tour →' })) : null);
+  }
+
+  function viewFolders() {
+    const dirs = S.data.directories;
+    return h('section', null,
+      sectionHead('Folders', 'What lives where, one line per folder.'),
+      h('div', { class: 'card' },
+        dirs.length ? h('dl', { class: 'rows' }, dirs.map(x => [h('dt', { class: 'path', text: x.path }), h('dd', { text: x.purpose })]))
+                    : empty('No folder notes.'),
+        S.data.tree ? h('details', { style: 'margin-top:12px' }, h('summary', { text: 'Full file tree' }), h('pre', { class: 'tree', text: S.data.tree })) : null));
+  }
+
+  // ---------- map layout: layered by dependency, deterministic ----------
+  function layoutGraph(ids, rawEdges, maxCols) {
+    const BW = 176, BH = 52, GX = 22, GY = 46, PAD = 18;
+    const idx = new Map(ids.map((id, i) => [id, i]));
+    const out = new Map(ids.map(id => [id, []]));
+    const inn = new Map(ids.map(id => [id, []]));
+    const edges = [], seen = new Set();
+    for (const e of rawEdges) {
+      const k = e.from + '\u0000' + e.to;
+      if (e.from === e.to || !idx.has(e.from) || !idx.has(e.to) || seen.has(k)) continue;
+      seen.add(k); edges.push(e); out.get(e.from).push(e.to); inn.get(e.to).push(e.from);
+    }
+    // break cycles: DFS from sources first, mark back edges
+    const state = new Map(), back = new Set();
+    const dfs = u => {
+      state.set(u, 1);
+      for (const v of out.get(u)) {
+        if (state.get(v) === 1) back.add(u + '\u0000' + v);
+        else if (!state.get(v)) dfs(v);
+      }
+      state.set(u, 2);
+    };
+    for (const id of ids) if (!inn.get(id).length && !state.get(id)) dfs(id);
+    for (const id of ids) if (!state.get(id)) dfs(id);
+    // layer = longest forward path to a module that imports nothing; importers sit above what they import
+    const layer = new Map();
+    const L = u => {
+      if (layer.has(u)) return layer.get(u);
+      let m = 0;
+      for (const v of out.get(u)) if (!back.has(u + '\u0000' + v)) m = Math.max(m, L(v) + 1);
+      layer.set(u, m); return m;
+    };
+    const connected = ids.filter(id => out.get(id).length || inn.get(id).length);
+    const isolated = ids.filter(id => !out.get(id).length && !inn.get(id).length);
+    let maxL = 0;
+    for (const id of connected) maxL = Math.max(maxL, L(id));
+    const layers = [];
+    for (let i = 0; i <= maxL; i++) layers.push([]);
+    for (const id of connected) layers[maxL - layer.get(id)].push(id);
+    // order each layer by the mean position of neighbours already placed (one barycentre pass)
+    const pos = new Map();
+    const rows = [];
+    for (const ly of layers) {
+      if (!ly.length) continue;
+      const bary = id => {
+        const nb = out.get(id).concat(inn.get(id)).filter(n => pos.has(n));
+        return nb.length ? nb.reduce((a, n) => a + pos.get(n), 0) / nb.length : Infinity;
+      };
+      ly.sort((a, b) => (bary(a) - bary(b)) || (idx.get(a) - idx.get(b)));
+      for (let i = 0; i < ly.length; i += maxCols) {
+        const chunk = ly.slice(i, i + maxCols);
+        const off = (maxCols - chunk.length) / 2;
+        chunk.forEach((id, j) => pos.set(id, off + j));
+        rows.push({ ids: chunk });
+      }
+    }
+    for (let i = 0; i < isolated.length; i += maxCols)
+      rows.push({ ids: isolated.slice(i, i + maxCols), isolated: true, first: i === 0 });
+    const cols = Math.max(1, Math.min(maxCols, Math.max(0, ...rows.map(r => r.ids.length))));
+    const W = PAD * 2 + cols * BW + (cols - 1) * GX;
+    const boxes = new Map();
+    let y = PAD;
+    for (const row of rows) {
+      if (row.isolated && row.first && connected.length) { y += 10; row.labelY = y + 4; y += 16; }
+      const rw = row.ids.length * BW + (row.ids.length - 1) * GX;
+      let x = (W - rw) / 2;
+      for (const id of row.ids) { boxes.set(id, { x, y, w: BW, h: BH, cx: x + BW / 2, cy: y + BH / 2 }); x += BW + GX; }
+      y += BH + GY;
+    }
+    const H = rows.length ? y - GY + PAD : PAD * 2;
+    return { W, H, boxes, edges, rows, back };
+  }
+
+  function edgePath(a, b) {
+    if (b.y > a.y + 1) {                       // downward
+      const y1 = a.y + a.h, y2 = b.y - 2, dy = (y2 - y1) / 2;
+      return `M${a.cx},${y1} C${a.cx},${y1 + dy} ${b.cx},${y2 - dy} ${b.cx},${y2}`;
+    }
+    if (b.y < a.y - 1) {                       // upward (cycle / back edge): loop round the right side
+      const x1 = a.x + a.w, x2 = b.x + b.w + 2, bend = Math.max(x1, x2) + 34;
+      return `M${x1},${a.cy} C${bend},${a.cy} ${bend},${b.cy} ${x2},${b.cy}`;
+    }
+    const right = b.x > a.x;                   // same row
+    const x1 = right ? a.x + a.w : a.x, x2 = right ? b.x - 2 : b.x + b.w + 2;
+    return `M${x1},${a.cy} C${(x1 + x2) / 2},${a.cy - 26} ${(x1 + x2) / 2},${b.cy - 26} ${x2},${b.cy}`;
+  }
+
+  const nodeById = () => new Map(S.data.graph.nodes.map(n => [n.id, n]));
+  function shortLabel(id) {
+    const seg = id.split('/').filter(Boolean);
+    const t = seg.length ? seg[seg.length - 1] : id;
+    return t.length > 21 ? t.slice(0, 20) + '…' : t;
+  }
+  let svgSeq = 0;
+
+  // opts: { ids, maxCols, current, visited:Set, route:[[from,to,done]] }
+  function drawMap(opts) {
+    const g = S.data.graph, byId = nodeById();
+    const lay = layoutGraph(opts.ids, g.edges, opts.maxCols);
+    const uid = 'm' + (++svgSeq);
+    const extra = 44; // room for back-edge loops on the right
+    const svg = s('svg', { class: 'map-svg', viewBox: `0 0 ${lay.W + extra} ${lay.H}`, role: 'img',
+                           style: `max-width:${lay.W + extra}px`, 'aria-labelledby': uid + '-t' });
+    svg.appendChild(s('title', { id: uid + '-t', text: opts.label }));
+    const marker = (id, color) => s('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+      s('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }));
+    svg.appendChild(s('defs', null, marker(uid + '-g', '#9AA5A0'), marker(uid + '-b', '#2457C5')));
+    const ge = s('g', { fill: 'none' });
+    for (const e of lay.edges) {
+      const a = lay.boxes.get(e.from), b = lay.boxes.get(e.to);
+      ge.appendChild(s('path', { d: edgePath(a, b), stroke: opts.route ? '#C9D0CB' : '#9AA5A0', 'stroke-width': 1.2,
+                                 'marker-end': `url(#${uid}-g)` }));
+    }
+    svg.appendChild(ge);
+    if (opts.route) {
+      const gr = s('g', { fill: 'none' });
+      for (const [f, t, done] of opts.route) {
+        const a = lay.boxes.get(f), b = lay.boxes.get(t);
+        if (!a || !b) continue;
+        gr.appendChild(s('path', { d: edgePath(a, b), stroke: '#2457C5', 'stroke-width': done ? 2.6 : 1.6,
+          'stroke-dasharray': done ? null : '5 5', opacity: done ? 1 : 0.55, 'marker-end': `url(#${uid}-b)` }));
+      }
+      svg.appendChild(gr);
+    }
+    for (const row of lay.rows) {
+      if (row.labelY) svg.appendChild(s('text', { class: 'rowlabel', x: 18, y: row.labelY, text: 'NOT LINKED BY IMPORTS' }));
+    }
+    for (const [id, b] of lay.boxes) {
+      const n = byId.get(id) || { files: 0, code_lines: 0 };
+      const cur = opts.current === id, vis = opts.visited && opts.visited.has(id);
+      const fill = cur ? '#2457C5' : vis ? '#E6EEFC' : '#FFFFFF';
+      const stroke = cur || vis ? '#2457C5' : '#C9D0CB';
+      const ink = cur ? '#FFFFFF' : vis ? '#1A3F91' : '#1B2A30';
+      const sub = cur ? '#E6EEFC' : vis ? '#1A3F91' : '#56636B';
+      const lines = n.code_lines;
+      svg.appendChild(s('g', null,
+        s('title', { text: `${id}: ${n.files} file${n.files === 1 ? '' : 's'}, ${lines} lines of code` +
+                           (cur ? ' (current stop)' : vis ? ' (visited)' : '') }),
+        s('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill, stroke, 'stroke-width': cur || vis ? 1.8 : 1.2 }),
+        s('text', { class: 'nlabel', x: b.cx, y: b.y + 22, 'text-anchor': 'middle', fill: ink, text: shortLabel(id) }),
+        s('text', { class: 'nstat', x: b.cx, y: b.y + 39, 'text-anchor': 'middle', fill: sub,
+                    text: `${n.files} file${n.files === 1 ? '' : 's'} · ${lines} lines` })));
+    }
+    return svg;
+  }
+
+  function viewMap() {
+    const nodes = S.data.graph.nodes;
+    const hidden = nodes.filter(n => n.code_lines === 0);
+    const ids = nodes.filter(n => S.showAllMap || n.code_lines !== 0).map(n => n.id);
+    const toggle = hidden.length ? h('button', {
+      type: 'button', class: 'btn', id: 'toggle-map', 'aria-pressed': String(S.showAllMap),
+      onclick: () => { S.showAllMap = !S.showAllMap; render(); },
+      text: S.showAllMap ? 'Hide modules with no code' : `Show all (${hidden.length} with no code hidden)` }) : null;
+    const byId = nodeById();
+    return h('section', null,
+      sectionHead('Map', 'Modules from the scanner, drawn as boxes. An arrow points from a module to a module it imports; importers sit above what they use. Built by code, not by a model.'),
+      nodes.length ? [
+        h('div', { class: 'map-tools' }, toggle, h('span', { class: 'stat', text: `${ids.length} modules · ${S.data.graph.edges.length} import links` })),
+        h('div', { class: 'map-wrap' }, drawMap({ ids, maxCols: narrow.matches ? 2 : 4, label: `Module map with ${ids.length} modules` })),
+        h('details', { style: 'margin-top:14px' }, h('summary', { text: 'Modules and imports as a list' }),
+          h('ul', null, ids.map(id => {
+            const outs = S.data.graph.edges.filter(e => e.from === id && byId.has(e.to)).map(e => e.to);
+            return h('li', null, h('span', { class: 'path', text: id }),
+              outs.length ? ' imports ' + outs.join(', ') : ' imports no other module');
+          })))]
+        : empty('The walkthrough has no module graph.'));
+  }
+
+  function viewModules() {
+    const byId = nodeById();
+    const isEmpty = m => { const n = byId.get(m.module); return !!n && n.code_lines === 0; };
+    const hidden = S.data.modules.filter(isEmpty);
+    const list = S.data.modules.filter(m => S.showAllModules || !isEmpty(m));
+    const toggle = hidden.length ? h('p', null, h('button', {
+      type: 'button', class: 'btn', id: 'toggle-mods', 'aria-pressed': String(S.showAllModules),
+      onclick: () => { S.showAllModules = !S.showAllModules; render(); },
+      text: S.showAllModules ? 'Hide modules with no code' : `Show all (${hidden.length} with no code hidden)` })) : null;
+    return h('section', null,
+      sectionHead('Modules', 'What each part of the codebase is for, with the symbols to read first.'),
+      toggle,
+      list.length ? list.map(m => {
+        const n = byId.get(m.module);
+        return h('article', { class: 'card' },
+          h('div', { class: 'mod-head' }, h('h3', { text: m.module }),
+            n ? h('span', { class: 'stat', text: `${n.files} files · ${n.code_lines} lines of code` }) : null),
+          m.purpose ? h('p', { style: 'margin-top:10px', text: m.purpose }) : null,
+          m.how_it_fits ? [h('p', { class: 'label', text: 'How it fits' }), h('p', { text: m.how_it_fits })] : null,
+          m.gotchas.length ? [h('p', { class: 'label', text: 'Gotchas' }), h('ul', { class: 'gotchas' }, m.gotchas.map(g => h('li', { text: g })))] : null,
+          m.files.length ? h('details', { open: true }, h('summary', { class: 'label', style: 'display:list-item', text: `Files (${m.files.length})` }),
+            h('ul', { class: 'files' }, m.files.map(f => h('li', null,
+              h('div', { class: 'path', text: f.path }),
+              f.purpose ? h('p', { style: 'margin:2px 0 0', text: f.purpose }) : null,
+              f.key_symbols.length ? h('ul', { class: 'syms' }, f.key_symbols.map(k => h('li', null,
+                h('b', { text: k.name }), ' ', refEl(k.ref), k.explanation ? h('p', { text: k.explanation }) : null))) : null)))) : null);
+      }) : empty('No module notes.'));
+  }
+
+  function viewTours() {
+    const flows = S.data.flows;
+    return h('section', null,
+      sectionHead('Tours', 'Each tour follows one path data takes through the code, stop by stop.'),
+      flows.length ? h('div', { class: 'tour-cards' }, flows.map((f, i) => {
+        const failed = f.stops.filter(x => x.check === 'failed').length;
+        return h('article', { class: 'card' },
+          h('h3', { text: f.title }),
+          h('p', { text: f.summary }),
+          h('p', { class: 'stat' }, `${f.stops.length} stops`,
+            failed ? ` · ${failed} not verified against the code` : null),
+          h('div', null, h('a', { class: 'btn primary', href: `#tour/${i}/0`, text: 'Start tour →' })));
+      })) : empty('No tours in this walkthrough.'));
+  }
+
+  function viewTour(ti, si) {
+    const f = S.data.flows[ti], stop = f.stops[si], n = f.stops.length;
+    const byId = nodeById();
+    const inGraph = m => m && byId.has(m);
+    // map: modules with code, plus any module the tour passes through
+    const routeMods = new Set(f.stops.map(x => x.module).filter(inGraph));
+    const ids = S.data.graph.nodes.filter(x => x.code_lines !== 0 || routeMods.has(x.id)).map(x => x.id);
+    const visited = new Set(f.stops.slice(0, si).map(x => x.module).filter(inGraph));
+    const current = inGraph(stop.module) ? stop.module : null;
+    if (current) visited.delete(current);
+    const route = [];
+    for (let i = 0; i + 1 < n; i++) {
+      const a = f.stops[i].module, b = f.stops[i + 1].module;
+      if (inGraph(a) && inGraph(b) && a !== b) route.push([a, b, i + 1 <= si]);
+    }
+    const failed = stop.check === 'failed';
+
+    const go = k => () => { location.hash = `#tour/${ti}/${k}`; };
+    const panel = h('div', { class: 'panel', 'aria-live': 'polite' },
+      h('p', { class: 'stop-count' }, `Stop ${si + 1} of ${n}`, failed ? [' · ', h('span', { class: 'tag nv', text: 'Not verified' })] : null),
+      h('h3', { class: 'stop-title', id: 'stop-title', text: stop.title }),
+      stop.ref ? h('p', { class: 'where' }, refEl(stop.ref)) : null,
+      failed
+        ? h('div', { class: 'warn', role: 'note' },
+            h('strong', { text: 'Not verified: the grounding check could not confirm this stop against the code.' }),
+            h('span', { text: 'Read the cited lines yourself rather than relying on the text below.' }),
+            stop.explanation ? h('p', { class: 'claim', text: stop.explanation }) : null)
+        : (stop.explanation ? h('p', { class: 'explain', text: stop.explanation }) : null),
+      stop.ref ? codeView(stop.ref) : null,
+      h('div', { class: 'navrow' },
+        h('button', { type: 'button', class: 'btn', id: 'prev-stop', disabled: si === 0, onclick: go(si - 1), text: '← Previous' }),
+        si < n - 1
+          ? h('button', { type: 'button', class: 'btn primary', id: 'next-stop', onclick: go(si + 1), text: 'Next →' })
+          : h('a', { class: 'btn primary', id: 'next-stop', href: '#tours', text: 'Finish tour' })),
+      h('p', { class: 'kbd-hint', text: 'Tip: the ← and → keys move between stops.' }),
+      h('p', { class: 'label', text: 'All stops' }),
+      h('ol', { class: 'stops' }, f.stops.map((x, i) => {
+        const cls = [i < si ? 'visited' : '', x.check === 'failed' ? 'failed' : ''].join(' ').trim();
+        return h('li', null, h('a', { href: `#tour/${ti}/${i}`, id: `stop-link-${i}`, class: cls || null,
+                                      'aria-current': i === si ? 'step' : null },
+          h('span', { class: 'num', 'aria-hidden': 'true', text: x.check === 'failed' ? '!' : String(i + 1) }),
+          h('span', { class: 'st' }, h('span', { class: 'vh', text: `Stop ${i + 1}: ` }),
+            h('span', { class: 'st-title', text: x.title }),
+            x.check === 'failed' ? [' ', h('span', { class: 'tag nv', text: 'not verified' })] : null)));
+      })));
+
+    const mapBox = h('div', { class: 'tour-map' },
+      h('div', { class: 'map-wrap' },
+        ids.length ? drawMap({ ids, maxCols: narrow.matches ? 2 : 3, current, visited, route,
+                               label: `Module map. Current stop is in ${current || 'no mapped module'}.` })
+                   : empty('No module graph.'),
+        h('ul', { class: 'legend' },
+          h('li', null, h('i', { class: 'cur' }), 'current stop'),
+          h('li', null, h('i', { class: 'vis' }), 'visited'),
+          h('li', null, h('i', { class: 'route' }), 'tour route')),
+        !current ? h('p', { class: 'quiet', text: stop.module ? `This stop's module (${stop.module}) is not on the map.` : 'This stop is not tied to a module on the map.' }) : null));
+
+    return h('section', null,
+      h('a', { class: 'crumb', href: '#tours', text: '← All tours' }),
+      h('h2', { text: f.title }),
+      f.summary ? h('p', { style: 'color:var(--secondary);max-width:72ch', text: f.summary }) : null,
+      h('div', { class: 'tour-grid' }, mapBox, panel));
+  }
+
+  // ---------- code: raw file at the walkthrough's commit, cached per file ----------
+  function loadFile(file) {
+    if (!fileCache.has(file)) {
+      const p = fetch(rawUrl(file)).then(r => {
+        if (!r.ok) throw new Error(r.status === 404 ? 'HTTP 404, not found at this commit' : 'HTTP ' + r.status);
+        return r.text();
+      }).then(t => {
+        const lines = t.replace(/\r\n?/g, '\n').split('\n');
+        if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+        return lines;
+      });
+      p.catch(() => fileCache.delete(file)); // let a later visit retry
+      fileCache.set(file, p);
+    }
+    return fileCache.get(file);
+  }
+
+  function codeFallback(ref, why) {
+    const url = blobUrl(ref);
+    return h('p', { class: 'quiet' }, why, url ? [' ', h('a', { href: url, target: '_blank', rel: 'noopener noreferrer',
+      text: 'Open ' + refText(ref) + ' on GitHub' }), '.'] : null);
+  }
+
+  function codeView(ref) {
+    const box = h('div', { class: 'code-slot' });
+    if (!S.fetchable) {
+      box.appendChild(codeFallback(ref, !S.links
+        ? 'Code is not shown: the walkthrough records no commit or GitHub source to fetch it from.'
+        : 'Code is not fetched for a private repository.'));
+      return box;
+    }
+    box.appendChild(h('p', { class: 'code-status', text: 'Loading ' + ref.file + '…' }));
+    loadFile(ref.file).then(lines => {
+      if (!box.isConnected) return;
+      box.replaceChildren(codeBlock(lines, ref));
+    }, err => {
+      if (!box.isConnected) return;
+      box.replaceChildren(codeFallback(ref, 'Could not load the code (' + (err && err.message ? err.message : 'network error') + ').'));
+    });
+    return box;
+  }
+
+  function codeBlock(lines, ref) {
+    const CTX = 3, CAP = 160;
+    const total = lines.length;
+    let start = ref.start || 1, end = ref.end || Math.min(total, start + 40);
+    if (start > total) return codeFallback(ref, `The cited lines start past the end of the file (${total} lines at this commit).`);
+    end = Math.min(end, total);
+    const capped = end - start + 1 > CAP;
+    const shownEnd = capped ? start + CAP - 1 : end;
+    const from = Math.max(1, start - CTX), to = Math.min(total, shownEnd + (capped ? 0 : CTX));
+    const code = h('code');
+    for (let i = from; i <= to; i++) {
+      const cited = i >= start && i <= end && ref.start;
+      code.appendChild(h('span', { class: 'ln-row' + (cited ? ' cited' : '') },
+        h('span', { class: 'ln', text: String(i) }), lines[i - 1] + '\n'));
+    }
+    const url = blobUrl(ref);
+    return h('figure', { class: 'code' },
+      h('pre', { tabindex: '0', 'aria-label': 'Code from ' + refText(ref) }, code),
+      h('figcaption', null,
+        capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
+        'At commit ', h('span', { class: 'mono', text: S.commit.slice(0, 7) }), '. ',
+        url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: 'View on GitHub' }) : null));
+  }
+
+  function viewGlossary() {
+    const g = S.data.glossary;
+    return h('section', null,
+      sectionHead('Glossary', 'Words you will meet in this codebase, and what they mean here.'),
+      h('div', { class: 'card' },
+        g.length ? h('dl', { class: 'rows' }, g.map(t => [
+          h('dt', null, h('b', { style: 'color:var(--ink);overflow-wrap:anywhere', text: t.term })),
+          h('dd', null, h('p', { text: t.meaning }), t.ref ? h('p', null, refEl(t.ref)) : null)]))
+          : empty('No glossary entries.')));
+  }
+
+  function viewFirstSteps() {
+    const p = S.data.first_steps;
+    return h('section', null,
+      sectionHead('First steps', 'Common first tasks, where to make the change, and what to copy from.'),
+      p.length ? h('ol', { class: 'steps' }, p.map(x => h('li', { class: 'card', style: 'margin:0' },
+        h('h3', { text: x.task }), h('p', { text: x.where }), x.ref ? refEl(x.ref) : null)))
+        : empty('No first steps.'));
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

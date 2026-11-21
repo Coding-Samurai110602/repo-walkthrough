@@ -1,0 +1,1547 @@
+{
+  "repo": "research-assistant-rag",
+  "source": "Coding-Samurai110602/research-assistant-rag",
+  "visibility": "public",
+  "commit": "0e7816af0682a4d3bb978965ceb5071528abe3db",
+  "generated_at": "2026-11-21T04:25:52Z",
+  "tree": ".env.example\n.github/\n  workflows/\n    ci.yml\n.gitignore\nDockerfile.api\nDockerfile.mcp\nPROGRESS.md\nREADME.md\ndata/\n  metadata.json\ndocker-compose.yml\nfrontend/\n  .env.example\n  .gitignore\n  index.html\n  package-lock.json\n  package.json\n  public/\n    eval_summary.json\n  src/\n    App.css\n    App.jsx\n    api.js\n    components/\n      Chat.jsx\n      EvalPanel.jsx\n      Papers.jsx\n    index.css\n    main.jsx\n  vite.config.js\ninfra/\n  terraform/\n    .gitignore\n    .terraform.lock.hcl\n    README.md\n    alb.tf\n    ecr.tf\n    ecs.tf\n    iam.tf\n    network.tf\n    outputs.tf\n    rds.tf\n    security.tf\n    ssm.tf\n    terraform.tfvars.example\n    variables.tf\n    versions.tf\npyproject.toml\nscripts/\n  run_ingestion.sh\n  setup_db.sh\nsrc/\n  research_assistant/\n    __init__.py\n    api/\n      __init__.py\n      main.py\n      routes.py\n    config.py\n    core.py\n    db/\n      __init__.py\n      models.py\n      schema.sql\n      vector_store.py\n    eval/\n      __init__.py\n      eval_report.md\n      eval_report_PRECHUNKFIX.md\n      eval_report_template.md\n      qa_dataset.json\n      run_eval.py\n    ingestion/\n      __init__.py\n      arxiv_client.py\n      chunker.py\n      pdf_parser.py\n    mcp_server/\n      __init__.py\n      server.py\n    rag/\n      __init__.py\n      graph.py\n      nodes.py\n      prompts.py\n      state.py\ntests/\n  __init__.py\n  test_api.py\n  test_chunker.py\n  test_graph.py\n  test_mcp_server.py\n  test_vector_store.py\nuv.lock",
+  "graph": {
+    "nodes": [
+      {
+        "id": "tests",
+        "files": 6,
+        "code_lines": 850
+      },
+      {
+        "id": "src/research_assistant/ingestion",
+        "files": 4,
+        "code_lines": 722
+      },
+      {
+        "id": "infra",
+        "files": 15,
+        "code_lines": 604
+      },
+      {
+        "id": "src/research_assistant/rag",
+        "files": 5,
+        "code_lines": 536
+      },
+      {
+        "id": "frontend",
+        "files": 15,
+        "code_lines": 353
+      },
+      {
+        "id": "src/research_assistant/db",
+        "files": 4,
+        "code_lines": 300
+      },
+      {
+        "id": "src/research_assistant/eval",
+        "files": 6,
+        "code_lines": 207
+      },
+      {
+        "id": "src/research_assistant",
+        "files": 3,
+        "code_lines": 180
+      },
+      {
+        "id": "src/research_assistant/mcp_server",
+        "files": 2,
+        "code_lines": 135
+      },
+      {
+        "id": "src/research_assistant/api",
+        "files": 3,
+        "code_lines": 101
+      },
+      {
+        "id": "scripts",
+        "files": 2,
+        "code_lines": 81
+      },
+      {
+        "id": "(root)",
+        "files": 9,
+        "code_lines": 65
+      },
+      {
+        "id": ".github",
+        "files": 1,
+        "code_lines": 0
+      },
+      {
+        "id": "data",
+        "files": 1,
+        "code_lines": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": "src/research_assistant",
+        "to": "src/research_assistant/db"
+      },
+      {
+        "from": "src/research_assistant",
+        "to": "src/research_assistant/rag"
+      },
+      {
+        "from": "src/research_assistant/api",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "src/research_assistant/db",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "src/research_assistant/db",
+        "to": "src/research_assistant/ingestion"
+      },
+      {
+        "from": "src/research_assistant/eval",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "src/research_assistant/ingestion",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "src/research_assistant/mcp_server",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "src/research_assistant/rag",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "src/research_assistant/rag",
+        "to": "src/research_assistant/db"
+      },
+      {
+        "from": "tests",
+        "to": "src/research_assistant"
+      },
+      {
+        "from": "tests",
+        "to": "src/research_assistant/api"
+      },
+      {
+        "from": "tests",
+        "to": "src/research_assistant/db"
+      },
+      {
+        "from": "tests",
+        "to": "src/research_assistant/ingestion"
+      },
+      {
+        "from": "tests",
+        "to": "src/research_assistant/mcp_server"
+      },
+      {
+        "from": "tests",
+        "to": "src/research_assistant/rag"
+      }
+    ]
+  },
+  "overview": {
+    "summary": "A production-structured RAG system over 10-15 curated arXiv papers on TinyML and embedded ML deployment. It features a LangGraph orchestration graph with automated query retry loops, hybrid vector search via pgvector, and exposes functionality through both a FastAPI service and an MCP server. A Vite-powered React frontend provides an interactive user interface for querying papers and inspecting evaluation metrics.",
+    "stack": [
+      "LangGraph",
+      "pgvector (PostgreSQL)",
+      "FastAPI",
+      "MCP Server (HTTP/SSE)",
+      "RAGAS eval",
+      "Docker",
+      "GitHub Actions CI",
+      "Python 3.11+",
+      "React",
+      "Vite"
+    ],
+    "how_to_run": [
+      "cp .env.example .env",
+      "docker compose up -d postgres",
+      "bash scripts/setup_db.sh",
+      "uv pip install -e \".[dev]\"",
+      "bash scripts/run_ingestion.sh",
+      "uvicorn research_assistant.api.main:app --reload",
+      "python -m research_assistant.mcp_server.server"
+    ]
+  },
+  "directories": [
+    {
+      "path": "frontend",
+      "purpose": "Single-page React application built with Vite that provides a user interface for interacting with the assistant."
+    },
+    {
+      "path": "infra",
+      "purpose": "Defines and provisions cloud infrastructure on AWS using Terraform for ECS Fargate, ALB, and RDS PostgreSQL."
+    },
+    {
+      "path": "scripts",
+      "purpose": "Contains shell scripts to initialize the database schema and run the end-to-end data ingestion pipeline."
+    },
+    {
+      "path": "src",
+      "purpose": "Contains the core research assistant application code, including API, RAG logic, database models, ingestion, and MCP server."
+    },
+    {
+      "path": "tests",
+      "purpose": "Verifies correctness across all components using unit tests, mocks, and temporary test environments."
+    }
+  ],
+  "modules": [
+    {
+      "module": "tests",
+      "purpose": "The tests module is responsible for verifying the correctness of all components across the research assistant codebase. It connects to every module under src/research_assistant (such as API, chunker, graph/RAG, MCP server, and vector store) by unit-testing them with mocks or temporary test environments.",
+      "how_it_fits": "It connects to every module under src/research_assistant by unit-testing them with mocks or temporary test environments.",
+      "files": [
+        {
+          "path": "tests/__init__.py",
+          "purpose": "Empty initialization file for the test package.",
+          "key_symbols": []
+        },
+        {
+          "path": "tests/test_api.py",
+          "purpose": "Tests the FastAPI REST API endpoints using FastAPI's TestClient with mocked calls to core business logic.",
+          "key_symbols": [
+            {
+              "name": "test_health",
+              "explanation": "Verifies the /health endpoint responds successfully.",
+              "ref": {
+                "file": "tests/test_api.py",
+                "start_line": 51,
+                "end_line": 54
+              }
+            },
+            {
+              "name": "test_query_success",
+              "explanation": "Validates a successful /query payload response structure.",
+              "ref": {
+                "file": "tests/test_api.py",
+                "start_line": 57,
+                "end_line": 64
+              }
+            },
+            {
+              "name": "test_query_empty_question_rejected",
+              "explanation": "Ensures empty questions return validation errors.",
+              "ref": {
+                "file": "tests/test_api.py",
+                "start_line": 67,
+                "end_line": 69
+              }
+            }
+          ]
+        },
+        {
+          "path": "tests/test_chunker.py",
+          "purpose": "Validates document chunking strategies, token limits, section boundary handling, and overlap behavior.",
+          "key_symbols": [
+            {
+              "name": "test_short_body_produces_one_chunk",
+              "explanation": "Checks short inputs turn into a single chunk.",
+              "ref": {
+                "file": "tests/test_chunker.py",
+                "start_line": 30,
+                "end_line": 38
+              }
+            },
+            {
+              "name": "test_long_section_splits_into_multiple_chunks",
+              "explanation": "Ensures long sections split correctly.",
+              "ref": {
+                "file": "tests/test_chunker.py",
+                "start_line": 41,
+                "end_line": 51
+              }
+            },
+            {
+              "name": "test_overlap_carry_does_not_overflow",
+              "explanation": "Regression test for safe overlap calculations.",
+              "ref": {
+                "file": "tests/test_chunker.py",
+                "start_line": 117,
+                "end_line": 164
+              }
+            }
+          ]
+        },
+        {
+          "path": "tests/test_graph.py",
+          "purpose": "Tests LangGraph nodes and conditional edges for the RAG pipeline (query analysis, relevance grading, generation, and retry loops).",
+          "key_symbols": [
+            {
+              "name": "test_analyze_query_first_pass",
+              "explanation": "Checks initial query analysis behavior.",
+              "ref": {
+                "file": "tests/test_graph.py",
+                "start_line": 38,
+                "end_line": 50
+              }
+            },
+            {
+              "name": "test_grade_relevance_filters_irrelevant",
+              "explanation": "Ensures irrelevant chunks are properly filtered out.",
+              "ref": {
+                "file": "tests/test_graph.py",
+                "start_line": 70,
+                "end_line": 95
+              }
+            },
+            {
+              "name": "test_retry_loop_replaces_not_accumulates_chunks",
+              "explanation": "Proves that the retry loop does not accumulate stale chunks across passes.",
+              "ref": {
+                "file": "tests/test_graph.py",
+                "start_line": 151,
+                "end_line": 257
+              }
+            }
+          ]
+        },
+        {
+          "path": "tests/test_mcp_server.py",
+          "purpose": "Validates the Model Context Protocol server endpoints and uses AST guards to enforce structural dependency boundaries.",
+          "key_symbols": [
+            {
+              "name": "test_mcp_endpoint_mounted",
+              "explanation": "Verifies the /mcp route exists.",
+              "ref": {
+                "file": "tests/test_mcp_server.py",
+                "start_line": 56,
+                "end_line": 65
+              }
+            },
+            {
+              "name": "test_list_tools_returns_two_tools",
+              "explanation": "Checks expected tool definitions.",
+              "ref": {
+                "file": "tests/test_mcp_server.py",
+                "start_line": 69,
+                "end_line": 76
+              }
+            },
+            {
+              "name": "test_mcp_server_imports_only_from_core",
+              "explanation": "Structural code guard ensuring strict module isolation.",
+              "ref": {
+                "file": "tests/test_mcp_server.py",
+                "start_line": 160,
+                "end_line": 170
+              }
+            }
+          ]
+        },
+        {
+          "path": "tests/test_vector_store.py",
+          "purpose": "Tests PostgreSQL database storage and vector similarity search operations.",
+          "key_symbols": [
+            {
+              "name": "pg_engine / session",
+              "explanation": "Fixtures providing isolated database sessions for testing.",
+              "ref": {
+                "file": "tests/test_vector_store.py",
+                "start_line": 27,
+                "end_line": 52
+              }
+            },
+            {
+              "name": "test_insert_and_exact_neighbor",
+              "explanation": "Verifies record insertion and nearest-neighbor vector retrieval.",
+              "ref": {
+                "file": "tests/test_vector_store.py",
+                "start_line": 69,
+                "end_line": 106
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "The MCP server tests include a custom AST guard (tests/test_mcp_server.py:141-170) that parses Python source code using the ast module during test execution to statically prove that mcp_server/server.py does not violate architecture import rules."
+      ]
+    },
+    {
+      "module": "src/research_assistant/ingestion",
+      "purpose": "The ingestion module is responsible for discovering, downloading, parsing, and chunking academic research papers (specifically focused on TinyML) from arXiv. It serves as the data acquisition pipeline for the research assistant.",
+      "how_it_fits": "It uses configuration settings from src/research_assistant/config.py (such as request delays and data directories). It is used by src/research_assistant/db/vector_store.py (and test modules) to ingest papers and build retrieval indexes.",
+      "files": [
+        {
+          "path": "src/research_assistant/ingestion/__init__.py",
+          "purpose": "Empty file, trivial.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/ingestion/arxiv_client.py",
+          "purpose": "Handles searching the arXiv API with TinyML-focused queries, downloading PDFs with exponential backoff and polite rate-limiting, and writing paper metadata to disk.",
+          "key_symbols": [
+            {
+              "name": "PaperMetadata",
+              "explanation": "Represents structural metadata for an ingested paper (arxiv_id, title, authors, abstract, etc.)",
+              "ref": {
+                "file": "src/research_assistant/ingestion/arxiv_client.py",
+                "start_line": 36,
+                "end_line": 45
+              }
+            },
+            {
+              "name": "download_pdf",
+              "explanation": "Downloads an arXiv PDF with retries and exponential backoff",
+              "ref": {
+                "file": "src/research_assistant/ingestion/arxiv_client.py",
+                "start_line": 98,
+                "end_line": 122
+              }
+            },
+            {
+              "name": "run_ingestion",
+              "explanation": "Orchestrates the end-to-end search, deduplication, PDF downloading, and metadata persistence",
+              "ref": {
+                "file": "src/research_assistant/ingestion/arxiv_client.py",
+                "start_line": 137,
+                "end_line": 191
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/ingestion/pdf_parser.py",
+          "purpose": "Uses PyMuPDF to extract text blocks from PDF files, sorts blocks into correct two-column reading order, classifies block types (headers, body, captions, references), and splits fused section headers.",
+          "key_symbols": [
+            {
+              "name": "TextBlock & ParsedDocument",
+              "explanation": "Represent extracted text blocks with bounding boxes and types, aggregated per document",
+              "ref": {
+                "file": "src/research_assistant/ingestion/pdf_parser.py",
+                "start_line": 25,
+                "end_line": 46
+              }
+            },
+            {
+              "name": "_sort_blocks_reading_order",
+              "explanation": "Sorts raw PyMuPDF bounding-box blocks into correct reading sequence for multi-column academic paper layouts",
+              "ref": {
+                "file": "src/research_assistant/ingestion/pdf_parser.py",
+                "start_line": 91,
+                "end_line": 159
+              }
+            },
+            {
+              "name": "parse_pdf",
+              "explanation": "Opens a PDF file, processes pages, detects references sections, and builds a ParsedDocument",
+              "ref": {
+                "file": "src/research_assistant/ingestion/pdf_parser.py",
+                "start_line": 213,
+                "end_line": 263
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/ingestion/chunker.py",
+          "purpose": "Converts a ParsedDocument into retrieval-ready Chunk objects by grouping text by section, sliding-window chunking body text with token overlap, and isolating table/caption blocks.",
+          "key_symbols": [
+            {
+              "name": "Chunk",
+              "explanation": "Represents a token-budgeted text chunk equipped with metadata (arxiv_id, section_title, page, block_type, token_count)",
+              "ref": {
+                "file": "src/research_assistant/ingestion/chunker.py",
+                "start_line": 107,
+                "end_line": 114
+              }
+            },
+            {
+              "name": "_chunk_text_with_overlap",
+              "explanation": "Splits large text segments into overlapping token windows using tiktoken",
+              "ref": {
+                "file": "src/research_assistant/ingestion/chunker.py",
+                "start_line": 129,
+                "end_line": 192
+              }
+            },
+            {
+              "name": "chunk_document",
+              "explanation": "Iterates over document blocks, handles section boundaries (including fallback untagged header detection), and emits final Chunk objects",
+              "ref": {
+                "file": "src/research_assistant/ingestion/chunker.py",
+                "start_line": 195,
+                "end_line": 268
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "Two-column reading order logic: Academic PDFs often extract blocks in arbitrary stream order. pdf_parser.py implements custom geometry-based sorting (_sort_blocks_reading_order) to correctly sequence two-column layouts.",
+        "Reference stripping and fallback headers: The chunker and parser explicitly detect when a paper enters the bibliography/references section (_REFERENCES_RE) and drop those blocks entirely to prevent noisy retrieval, while also using fallback regex heuristics (_is_untagged_header) to catch section titles that PyMuPDF fails to tag."
+      ]
+    },
+    {
+      "module": "infra",
+      "purpose": "The infra module is responsible for defining and provisioning the cloud infrastructure required to run the TinyML Research Assistant on AWS using Terraform. It sets up an ephemeral, cost-conscious deployment utilizing AWS ECS Fargate, an Application Load Balancer (ALB), an RDS PostgreSQL database with pgvector, ECR container registries, networking, security groups, IAM roles, and SSM Parameter Store for secrets.",
+      "how_it_fits": "It connects to the rest of the application by hosting the containerized backend services (api and mcp_server) and connecting them to a managed PostgreSQL database populated with research papers. It is entirely self-contained within infra/terraform/ and is designed to be fully spun up and torn down manually via Terraform and AWS CLI commands.",
+      "files": [
+        {
+          "path": "infra/terraform/versions.tf",
+          "purpose": "Pins the required Terraform version and provider versions (specifically AWS).",
+          "key_symbols": [
+            {
+              "name": "terraform { required_version ... required_providers { aws = ... } }",
+              "explanation": "Ensures compatibility across environments.",
+              "ref": {
+                "file": "infra/terraform/versions.tf",
+                "start_line": 1,
+                "end_line": 24
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/network.tf",
+          "purpose": "Defines the networking topology: a VPC, two public subnets across availability zones, an Internet Gateway, and route tables.",
+          "key_symbols": [
+            {
+              "name": "aws_vpc.main, aws_subnet.public, aws_internet_gateway.gw, aws_route_table.public",
+              "explanation": "Note that there is deliberately no NAT Gateway to save costs; tasks receive public IP addresses for outbound egress.",
+              "ref": {
+                "file": "infra/terraform/network.tf",
+                "start_line": 1,
+                "end_line": 53
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/security.tf",
+          "purpose": "Configures security groups controlling inbound and outbound traffic for the ALB, ECS tasks, and RDS PostgreSQL database.",
+          "key_symbols": [
+            {
+              "name": "aws_security_group.alb, aws_security_group.ecs_tasks, aws_security_group.rds",
+              "explanation": "Restricts database access to tasks and the administrator's IP.",
+              "ref": {
+                "file": "infra/terraform/security.tf",
+                "start_line": 1,
+                "end_line": 91
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/rds.tf",
+          "purpose": "Provisions the managed PostgreSQL database configured with skip_final_snapshot = true and deletion_protection = false for easy teardown.",
+          "key_symbols": [
+            {
+              "name": "aws_db_subnet_group.main, aws_db_instance.postgres",
+              "explanation": "Hosts the relational data and pgvector embeddings.",
+              "ref": {
+                "file": "infra/terraform/rds.tf",
+                "start_line": 1,
+                "end_line": 46
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/ecs.tf",
+          "purpose": "Defines the ECS Cluster, CloudWatch log groups, and the two Fargate services, along with their container definitions.",
+          "key_symbols": [
+            {
+              "name": "aws_ecs_cluster.main, aws_cloudwatch_log_group.ecs, aws_ecs_task_definition.api, aws_ecs_task_definition.mcp, aws_ecs_service.api, aws_ecs_service.mcp",
+              "explanation": "Runs the long-lived container workloads containing the embedding models.",
+              "ref": {
+                "file": "infra/terraform/ecs.tf",
+                "start_line": 1,
+                "end_line": 125
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/alb.tf",
+          "purpose": "Sets up the public Application Load Balancer, target groups, and HTTP listener forwarding traffic to the api service on port 8000.",
+          "key_symbols": [
+            {
+              "name": "aws_lb.main, aws_lb_target_group.api, aws_lb_listener.http",
+              "explanation": "Exposes the HTTP API publicly while keeping the MCP server internal.",
+              "ref": {
+                "file": "infra/terraform/alb.tf",
+                "start_line": 1,
+                "end_line": 37
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/iam.tf",
+          "purpose": "Creates IAM execution and task roles allowing ECS tasks to pull container images, write logs, and securely fetch secrets.",
+          "key_symbols": [
+            {
+              "name": "aws_iam_role.ecs_execution_role, aws_iam_role.ecs_task_role, aws_ssm_parameter.db_password, aws_ssm_parameter.anthropic_api_key",
+              "explanation": "Manages permissions and parameter store secrets for ECS execution.",
+              "ref": {
+                "file": "infra/terraform/iam.tf",
+                "start_line": 1,
+                "end_line": 63
+              }
+            }
+          ]
+        },
+        {
+          "path": "infra/terraform/outputs.tf",
+          "purpose": "Declares input variables and outputs connection details needed for deployment scripts.",
+          "key_symbols": [
+            {
+              "name": "Variables and Outputs",
+              "explanation": "Provides necessary configuration inputs and output endpoints.",
+              "ref": {
+                "file": "infra/terraform/outputs.tf",
+                "start_line": 1,
+                "end_line": 27
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "No NAT Gateway: To save ~$32/month, the VPC uses public subnets exclusively with public IP assignments for ECS tasks rather than a private subnet + NAT gateway setup.",
+        "Mandatory Teardown: Because this stack runs managed RDS instances and ALBs that incur hourly charges even when idle, running terraform destroy immediately after verification is strictly required.",
+        "Two-Step Deployment: Running terraform apply alone is not enough; containers are deployed in two phases where Terraform creates the skeleton, then Docker images are built and pushed via AWS CLI."
+      ]
+    },
+    {
+      "module": "src/research_assistant/rag",
+      "purpose": "The core Retrieval-Augmented Generation (RAG) orchestration and execution logic. It implements an explicit, multi-step agentic workflow using LangGraph, connecting user queries to vector database retrieval, LLM relevance grading, query rewriting loops, grounded generation with inline citations, and hallucination checking.",
+      "how_it_fits": "Imports database vector search utilities from src/research_assistant/db and configuration settings from src/research_assistant. It is used by src/research_assistant/core.py (the top-level entry point that invokes the compiled graph) and test suites (tests/).",
+      "files": [
+        {
+          "path": "src/research_assistant/rag/graph.py",
+          "purpose": "Defines the state graph structure, compilation singleton, conditional retry routing, and retry counter increment node.",
+          "key_symbols": [
+            {
+              "name": "build_graph()",
+              "explanation": "Constructs the LangGraph StateGraph, wiring nodes (analyze_query, retrieve, grade_relevance, increment_retry, generate, check_groundedness) and conditional edges.",
+              "ref": {
+                "file": "src/research_assistant/rag/graph.py",
+                "start_line": 73,
+                "end_line": 99
+              }
+            },
+            {
+              "name": "_should_retry_or_generate(state)",
+              "explanation": "Conditional edge logic that evaluates whether too few chunks survived grading and whether query retries remain before looping back or proceeding to generation.",
+              "ref": {
+                "file": "src/research_assistant/rag/graph.py",
+                "start_line": 54,
+                "end_line": 65
+              }
+            },
+            {
+              "name": "get_compiled_graph()",
+              "explanation": "Module-level singleton helper that compiles the graph once per process.",
+              "ref": {
+                "file": "src/research_assistant/rag/graph.py",
+                "start_line": 106,
+                "end_line": 110
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/rag/nodes.py",
+          "purpose": "Implements the individual node functions executed at each step of the LangGraph pipeline.",
+          "key_symbols": [
+            {
+              "name": "analyze_query(state)",
+              "explanation": "Classifies the query type (factual, multi_hop, comparison, negative) or rewrites the query using alternate technical vocabulary if a retry iteration is active.",
+              "ref": {
+                "file": "src/research_assistant/rag/nodes.py",
+                "start_line": 123,
+                "end_line": 145
+              }
+            },
+            {
+              "name": "retrieve(state)",
+              "explanation": "Embeds the query and performs a pgvector similarity search against the database.",
+              "ref": {
+                "file": "src/research_assistant/rag/nodes.py",
+                "start_line": 150,
+                "end_line": 172
+              }
+            },
+            {
+              "name": "grade_relevance(state)",
+              "explanation": "Evaluates each retrieved chunk against the query using an LLM to filter out irrelevant passages.",
+              "ref": {
+                "file": "src/research_assistant/rag/nodes.py",
+                "start_line": 177,
+                "end_line": 190
+              }
+            },
+            {
+              "name": "generate(state)",
+              "explanation": "Synthesizes a strict, grounded answer from graded passages using explicit context labels and generates citation metadata.",
+              "ref": {
+                "file": "src/research_assistant/rag/nodes.py",
+                "start_line": 195,
+                "end_line": 251
+              }
+            },
+            {
+              "name": "check_groundedness(state)",
+              "explanation": "Verifies that every factual claim in the final answer is supported by the context passages to prevent hallucinations.",
+              "ref": {
+                "file": "src/research_assistant/rag/nodes.py",
+                "start_line": 256,
+                "end_line": 273
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/rag/state.py",
+          "purpose": "Defines typed data structures representing graph state and intermediate objects.",
+          "key_symbols": [
+            {
+              "name": "GraphState",
+              "explanation": "A TypedDict containing all input, intermediate, and output fields tracked across graph nodes.",
+              "ref": {
+                "file": "src/research_assistant/rag/state.py",
+                "start_line": 30,
+                "end_line": 61
+              }
+            },
+            {
+              "name": "RetrievedChunk & Citation",
+              "explanation": "Typed dictionaries for structuring chunk retrieval data and downstream paper citations.",
+              "ref": {
+                "file": "src/research_assistant/rag/state.py",
+                "start_line": 10,
+                "end_line": 27
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/rag/prompts.py",
+          "purpose": "Centralizes all LangGraph prompt templates for query analysis, query rewriting, relevance grading, answer generation, and groundedness checks.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/rag/__init__.py",
+          "purpose": "Package initialization file.",
+          "key_symbols": []
+        }
+      ],
+      "gotchas": [
+        "GraphState fields like retrieved_chunks and graded_chunks use default LangGraph replacement semantics (dict.update()) rather than reducers (operator.add). This is deliberate: when the graph loops back for a query rewrite retry, it replaces old chunks with fresh ones rather than accumulating stale history (src/research_assistant/rag/state.py:38-44).",
+        "_get_llm() explicitly sets thinking={\"type\": \"disabled\"} when instantiating ChatAnthropic. Extended thinking is disabled because these RAG tasks are either structured extraction/grading or strict context-grounded synthesis where speculative reasoning is explicitly prohibited (src/research_assistant/rag/nodes.py:46-55)."
+      ]
+    },
+    {
+      "module": "frontend",
+      "purpose": "The frontend module is a single-page React application built with Vite that provides a user interface for interacting with the TinyML Research Assistant. It communicates with the backend API service and displays retrieved answers, source citations, corpus papers, and RAG evaluation metrics.",
+      "how_it_fits": "It connects to no internal repo modules as it is a standalone client app, but interacts with the backend service via HTTP.",
+      "files": [
+        {
+          "path": "frontend/src/App.jsx",
+          "purpose": "Manages top-level application state, switching between the three primary tabs (Chat, Papers, and Eval).",
+          "key_symbols": [
+            {
+              "name": "App()",
+              "explanation": "The root component rendering the navigation header and active view tab.",
+              "ref": {
+                "file": "frontend/src/App.jsx",
+                "start_line": 13,
+                "end_line": 44
+              }
+            }
+          ]
+        },
+        {
+          "path": "frontend/src/api.js",
+          "purpose": "Handles communication with the backend API, reading the base URL from environment variables and performing requests.",
+          "key_symbols": [
+            {
+              "name": "queryAPI(question)",
+              "explanation": "Sends user questions to POST /query and returns the structured answer and citation data.",
+              "ref": {
+                "file": "frontend/src/api.js",
+                "start_line": 12,
+                "end_line": 23
+              }
+            },
+            {
+              "name": "getPapers()",
+              "explanation": "Fetches the list of ingested research papers from GET /papers.",
+              "ref": {
+                "file": "frontend/src/api.js",
+                "start_line": 26,
+                "end_line": 30
+              }
+            }
+          ]
+        },
+        {
+          "path": "frontend/src/components/Chat.jsx",
+          "purpose": "Implements the interactive Q&A interface, managing chat history, input submission, loading states, and citation expansion.",
+          "key_symbols": [
+            {
+              "name": "Chat()",
+              "explanation": "Manages exchanges state, auto-scrolling, and submission lifecycle.",
+              "ref": {
+                "file": "frontend/src/components/Chat.jsx",
+                "start_line": 75,
+                "end_line": 143
+              }
+            },
+            {
+              "name": "Exchange({ item })",
+              "explanation": "Renders a user prompt alongside the assistant's response, groundedness badges, and source citation cards.",
+              "ref": {
+                "file": "frontend/src/components/Chat.jsx",
+                "start_line": 25,
+                "end_line": 73
+              }
+            }
+          ]
+        },
+        {
+          "path": "frontend/src/components/Papers.jsx",
+          "purpose": "Displays a grid of ingested research papers with metadata and external arXiv links.",
+          "key_symbols": [
+            {
+              "name": "Papers()",
+              "explanation": "Fetches and renders the list of papers using getPapers().",
+              "ref": {
+                "file": "frontend/src/components/Papers.jsx",
+                "start_line": 26,
+                "end_line": 54
+              }
+            }
+          ]
+        },
+        {
+          "path": "frontend/src/components/EvalPanel.jsx",
+          "purpose": "Loads and displays RAG evaluation summary metrics from static build/runtime JSON assets.",
+          "key_symbols": [
+            {
+              "name": "EvalPanel()",
+              "explanation": "Fetches /eval_summary.json and renders interactive metric score bars and descriptions.",
+              "ref": {
+                "file": "frontend/src/components/EvalPanel.jsx",
+                "start_line": 29,
+                "end_line": 62
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "Static Eval Data Source: Unlike the Papers and Chat tabs which fetch data dynamically from the backend API via frontend/src/api.js, the Eval tab fetches /eval_summary.json directly from public static assets (frontend/src/components/EvalPanel.jsx:34).",
+        "Configurable API Endpoint: The backend base URL is determined dynamically at runtime/build time via import.meta.env.VITE_API_BASE, falling back to http://localhost:8000 if unset (frontend/src/api.js:3)."
+      ]
+    },
+    {
+      "module": "src/research_assistant/db",
+      "purpose": "This module is responsible for the persistent storage, database schema, and vector/text retrieval mechanisms of the research assistant. It connects the ingestion pipeline (src/research_assistant/ingestion), which provides paper metadata and text chunks, with the core application logic and RAG nodes (src/research_assistant/core.py, src/research_assistant/rag/nodes.py), which query the database for relevant context.",
+      "how_it_fits": "It receives paper metadata and text chunks from the ingestion pipeline and serves database queries and context to the core application logic and RAG nodes.",
+      "files": [
+        {
+          "path": "src/research_assistant/db/__init__.py",
+          "purpose": "Empty initialization file.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/db/models.py",
+          "purpose": "Defines the SQLAlchemy ORM models mapped to PostgreSQL tables (papers and chunks), incorporating pgvector support for vector embeddings (src/research_assistant/db/models.py:17-57).",
+          "key_symbols": [
+            {
+              "name": "Base",
+              "explanation": "Declarative base class for models (src/research_assistant/db/models.py:17-18).",
+              "ref": {
+                "file": "src/research_assistant/db/models.py",
+                "start_line": 17,
+                "end_line": 18
+              }
+            },
+            {
+              "name": "Paper",
+              "explanation": "Represents a research paper with metadata, authors, and a relationship to its chunks (src/research_assistant/db/models.py:21-38).",
+              "ref": {
+                "file": "src/research_assistant/db/models.py",
+                "start_line": 21,
+                "end_line": 38
+              }
+            },
+            {
+              "name": "Chunk",
+              "explanation": "Represents a text segment of a paper containing a 384-dimensional vector embedding (src/research_assistant/db/models.py:41-57).",
+              "ref": {
+                "file": "src/research_assistant/db/models.py",
+                "start_line": 41,
+                "end_line": 57
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/db/schema.sql",
+          "purpose": "Raw SQL schema definition for setting up the PostgreSQL database (src/research_assistant/db/schema.sql:1-64).",
+          "key_symbols": [
+            {
+              "name": "chunks_embedding_hnsw_idx",
+              "explanation": "Creates an HNSW index using vector_cosine_ops for efficient approximate nearest neighbor (ANN) similarity search (src/research_assistant/db/schema.sql:45-58).",
+              "ref": {
+                "file": "src/research_assistant/db/schema.sql",
+                "start_line": 45,
+                "end_line": 58
+              }
+            },
+            {
+              "name": "tsv",
+              "explanation": "A generated tsvector column with a GIN index (chunks_tsv_idx) supporting hybrid keyword search (src/research_assistant/db/schema.sql:61-64).",
+              "ref": {
+                "file": "src/research_assistant/db/schema.sql",
+                "start_line": 61,
+                "end_line": 64
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/db/vector_store.py",
+          "purpose": "Houses the embedding generation logic and database CRUD/search operations (src/research_assistant/db/vector_store.py:1-179).",
+          "key_symbols": [
+            {
+              "name": "_get_embedding_fn()",
+              "explanation": "Returns a cached embedding function (lru_cache) using either OpenAI or local sentence-transformers (BAAI/bge-small-en-v1.5), preventing repeated model reloads during queries (src/research_assistant/db/vector_store.py:37-64).",
+              "ref": {
+                "file": "src/research_assistant/db/vector_store.py",
+                "start_line": 37,
+                "end_line": 64
+              }
+            },
+            {
+              "name": "insert_paper() and insert_chunks()",
+              "explanation": "Persist paper metadata and bulk-save embedding chunks into the session (src/research_assistant/db/vector_store.py:75-135).",
+              "ref": {
+                "file": "src/research_assistant/db/vector_store.py",
+                "start_line": 75,
+                "end_line": 135
+              }
+            },
+            {
+              "name": "similarity_search()",
+              "explanation": "Performs top-k cosine distance search via pgvector (src/research_assistant/db/vector_store.py:138-156).",
+              "ref": {
+                "file": "src/research_assistant/db/vector_store.py",
+                "start_line": 138,
+                "end_line": 156
+              }
+            },
+            {
+              "name": "hybrid_search()",
+              "explanation": "Combines vector cosine distance filtering with a PostgreSQL full-text tsvector query (src/research_assistant/db/vector_store.py:159-175).",
+              "ref": {
+                "file": "src/research_assistant/db/vector_store.py",
+                "start_line": 159,
+                "end_line": 175
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "Model Caching: _get_embedding_fn() is wrapped with @functools.lru_cache(maxsize=1) (src/research_assistant/db/vector_store.py:37). If you don't cache this, every single RAG retrieval call will reload SentenceTransformer weights from disk, introducing a heavy 1\u20132 second latency penalty and annoying progress bars on every query.",
+        "Denormalization: The chunks table stores a denormalized arxiv_id column alongside paper_id (src/research_assistant/db/schema.sql:32), enabling fast filtering by paper without needing an explicit JOIN."
+      ]
+    },
+    {
+      "module": "src/research_assistant/eval",
+      "purpose": "The eval module is a RAGAS evaluation harness and reporting toolkit. It measures the retrieval and generation quality of the research assistant core logic against a curated Q&A dataset.",
+      "how_it_fits": "It connects directly to src.research_assistant.core and src.research_assistant.config, but is not imported by any other runtime module in the repo.",
+      "files": [
+        {
+          "path": "src/research_assistant/eval/__init__.py",
+          "purpose": "Empty package init file.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/eval/run_eval.py",
+          "purpose": "The main evaluation runner script that loads evaluation cases, evaluates responses, and renders reports.",
+          "key_symbols": [
+            {
+              "name": "_patch_ragas_vertexai_import",
+              "explanation": "Monkey-patches missing VertexAI imports in older RAGAS versions at runtime.",
+              "ref": {
+                "file": "src/research_assistant/eval/run_eval.py",
+                "start_line": 41,
+                "end_line": 57
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "A newcomer might be alarmed that certain questions receive an answer_relevancy score of 0.0 due to RAGAS penalizing epistemic hedging, as documented in eval_report.md (lines 23-38).",
+        "run_eval.py explicitly patches langchain_community.chat_models.vertexai at runtime because certain versions of RAGAS hard-import VertexAI modules that were removed in newer langchain-community versions (src/research_assistant/eval/run_eval.py:41-57)."
+      ]
+    },
+    {
+      "module": "src/research_assistant",
+      "purpose": "The research_assistant module serves as the central configuration and public facade layer of the application. It connects lower-level infrastructure and retrieval machinery (db, rag) to upper-level consumption layers like the REST API (api), MCP server (mcp_server), evaluation scripts (eval), and ingestion tools (ingestion).",
+      "how_it_fits": "It connects lower-level infrastructure and retrieval machinery (db, rag) to upper-level consumption layers like the REST API (api), MCP server (mcp_server), evaluation scripts (eval), and ingestion tools (ingestion).",
+      "files": [
+        {
+          "path": "src/research_assistant/__init__.py",
+          "purpose": "Trivial package init file (0 lines).",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/config.py",
+          "purpose": "Manages application-wide settings via Pydantic's BaseSettings, loading configuration values from environment variables and .env files.",
+          "key_symbols": [
+            {
+              "name": "Settings",
+              "explanation": "Declares configuration parameters for PostgreSQL connection, embedding and LLM providers/keys, arXiv API limits, RAG hyperparameters (retrieval_top_k, max_query_retries), and host/port values for API and MCP.",
+              "ref": {
+                "file": "src/research_assistant/config.py",
+                "start_line": 6,
+                "end_line": 46
+              }
+            },
+            {
+              "name": "settings instance",
+              "explanation": "Global singleton imported across the codebase.",
+              "ref": {
+                "file": "src/research_assistant/config.py",
+                "start_line": 49,
+                "end_line": 49
+              }
+            },
+            {
+              "name": "Side effect",
+              "explanation": "Automatically sets os.environ[\"HF_TOKEN\"] at import time if configured, preventing Hugging Face hub authentication warnings.",
+              "ref": {
+                "file": "src/research_assistant/config.py",
+                "start_line": 54,
+                "end_line": 55
+              }
+            }
+          ]
+        },
+        {
+          "path": "src/research_assistant/core.py",
+          "purpose": "Acts as the single public entry point and facade for the RAG pipeline and paper metadata queries. As noted in its docstring, interface layers like api/routes.py and mcp_server/server.py are strictly required to interface through this module rather than importing internal RAG graph nodes directly.",
+          "key_symbols": [
+            {
+              "name": "RAGResponse",
+              "explanation": "Dataclass capturing the structured outputs of a RAG query (answer, citations, chunk IDs, groundedness notes, etc.).",
+              "ref": {
+                "file": "src/research_assistant/core.py",
+                "start_line": 21,
+                "end_line": 30
+              }
+            },
+            {
+              "name": "PaperSummary",
+              "explanation": "Dataclass representing basic bibliographic metadata for an ingested paper.",
+              "ref": {
+                "file": "src/research_assistant/core.py",
+                "start_line": 34,
+                "end_line": 40
+              }
+            },
+            {
+              "name": "answer_question(query: str) -> RAGResponse",
+              "explanation": "Initializes the LangGraph GraphState, invokes the compiled RAG graph, enriches the resulting citations with paper titles fetched from PostgreSQL, and packages everything into a RAGResponse.",
+              "ref": {
+                "file": "src/research_assistant/core.py",
+                "start_line": 43,
+                "end_line": 107
+              }
+            },
+            {
+              "name": "list_ingested_papers() -> list[PaperSummary]",
+              "explanation": "Queries the database via SQLAlchemy session to list all ingested papers.",
+              "ref": {
+                "file": "src/research_assistant/core.py",
+                "start_line": 110,
+                "end_line": 125
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "Configuration parsing in config.py performs a side-effect assignment to os.environ[\"HF_TOKEN\"] upon module import, which must happen before any Hugging Face libraries are initialized."
+      ]
+    },
+    {
+      "module": "src/research_assistant/mcp_server",
+      "purpose": "The mcp_server module is responsible for exposing the research assistant's capabilities over the Model Context Protocol (MCP) via streamable HTTP transport (/mcp). It acts purely as a thin protocol adapter and contains zero business, retrieval, or generation logic.",
+      "how_it_fits": "Instead, it delegates all core actions to src/research_assistant/core.py and consumes configuration settings from src/research_assistant/config.py. It is used by test suites (tests/test_mcp_server.py) and can be run standalone via uvicorn.",
+      "files": [
+        {
+          "path": "src/research_assistant/mcp_server/__init__.py",
+          "purpose": "Empty Python package initialization file.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/mcp_server/server.py",
+          "purpose": "Defines the Model Context Protocol (MCP) server integration using mcp==2.0.0.",
+          "key_symbols": [
+            {
+              "name": "_on_list_tools",
+              "explanation": "Async callback required by mcp==2.0.0 that returns the list of supported tools (query_research_papers and list_ingested_papers).",
+              "ref": {
+                "file": "src/research_assistant/mcp_server/server.py",
+                "start_line": 49,
+                "end_line": 80
+              }
+            },
+            {
+              "name": "_on_call_tool",
+              "explanation": "Async callback that routes tool execution requests (params.name), invokes the corresponding core functions (answer_question or list_ingested_papers), and serializes the structured results into JSON text content.",
+              "ref": {
+                "file": "src/research_assistant/mcp_server/server.py",
+                "start_line": 83,
+                "end_line": 119
+              }
+            },
+            {
+              "name": "app",
+              "explanation": "The top-level Starlette application instance generated by calling mcp_server.streamable_http_app() for deployment/testing.",
+              "ref": {
+                "file": "src/research_assistant/mcp_server/server.py",
+                "start_line": 122,
+                "end_line": 130
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "No Decorators or Legacy SSE Mounts: Unlike older versions of the mcp library (<2.0) which used method decorators (@mcp_server.list_tools()) and manual SseServerTransport Starlette routing, version 2.0.0 passes handlers (on_list_tools, on_call_tool) directly into the Server constructor and exposes streamable_http_app() (src/research_assistant/mcp_server/server.py:12-21)."
+      ]
+    },
+    {
+      "module": "src/research_assistant/api",
+      "purpose": "The src/research_assistant/api module is responsible for exposing the research assistant functionality via a FastAPI web service. It sits at the edge of the application, translating HTTP requests into calls to the core business logic and returning structured JSON responses to clients or test suites.",
+      "how_it_fits": "It connects the outer HTTP layer to the core business logic in src/research_assistant/core.py, using Pydantic for data validation and FastAPI for routing and middleware configuration.",
+      "files": [
+        {
+          "path": "src/research_assistant/api/__init__.py",
+          "purpose": "Empty package marker file.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/api/main.py",
+          "purpose": "Initializes the FastAPI application, configures CORS middleware, includes the router from routes.py, and defines a basic /health check endpoint.",
+          "key_symbols": []
+        },
+        {
+          "path": "src/research_assistant/api/routes.py",
+          "purpose": "Defines Pydantic data models for validation and serialization and implements the API endpoints by delegating directly to core functions.",
+          "key_symbols": [
+            {
+              "name": "QueryRequest",
+              "explanation": "Pydantic model for incoming questions. It uses a @field_validator to ensure questions are not empty or whitespace-only before processing.",
+              "ref": {
+                "file": "src/research_assistant/api/routes.py",
+                "start_line": 11,
+                "end_line": 19
+              }
+            },
+            {
+              "name": "QueryResponse",
+              "explanation": "Pydantic response model mirroring the rich outputs of the core RAG engine, including synthesized answers, citations, retry counts, groundedness checks, and query rewriting metadata.",
+              "ref": {
+                "file": "src/research_assistant/api/routes.py",
+                "start_line": 30,
+                "end_line": 40
+              }
+            },
+            {
+              "name": "query() endpoint",
+              "explanation": "POST endpoint that accepts a QueryRequest, invokes answer_question(), catches exceptions to return standard HTTP 500 errors, and serializes the result into QueryResponse.",
+              "ref": {
+                "file": "src/research_assistant/api/routes.py",
+                "start_line": 52,
+                "end_line": 68
+              }
+            },
+            {
+              "name": "papers() endpoint",
+              "explanation": "GET endpoint that fetches ingested research papers via list_ingested_papers() and returns them as a list of PaperOut objects.",
+              "ref": {
+                "file": "src/research_assistant/api/routes.py",
+                "start_line": 71,
+                "end_line": 77
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "__init__.py is completely empty: It contains zero lines, relying entirely on explicit sub-module imports in main.py and external test packages (src/research_assistant/api/__init__.py:0).",
+        "Broad exception handling: Both endpoint handlers catch any exception (Exception as exc) and wrap them in an HTTPException with status code 500, meaning specific error types from the core or database layers are flattened into general internal server errors at the API boundary (src/research_assistant/api/routes.py:55-56, 75-76)."
+      ]
+    },
+    {
+      "module": "scripts",
+      "purpose": "The scripts module is responsible for operational convenience and infrastructure bootstrapping. It contains shell scripts to initialize the PostgreSQL/pgvector database schema and run the end-to-end data ingestion pipeline (fetching arXiv papers, parsing PDFs, chunking, embedding, and storing vectors).",
+      "how_it_fits": "It connects to the rest of the repository by invoking Python code inside src/research_assistant via uv run and executing database schema definitions (src/research_assistant/db/schema.sql). It has no programmatic imports from other modules since it is executed purely as shell scripts.",
+      "files": [
+        {
+          "path": "scripts/setup_db.sh",
+          "purpose": "Waits for the PostgreSQL service to become healthy, loads environment variables from .env, and applies the database schema (including pgvector extensions, tables, and indexes).",
+          "key_symbols": [
+            {
+              "name": "pg_isready",
+              "explanation": "Polls the database host and port until PostgreSQL is fully ready to accept connections.",
+              "ref": {
+                "file": "scripts/setup_db.sh",
+                "start_line": 17,
+                "end_line": 20
+              }
+            },
+            {
+              "name": "psql -f .../schema.sql",
+              "explanation": "Applies the canonical database schema file against the configured database.",
+              "ref": {
+                "file": "scripts/setup_db.sh",
+                "start_line": 22,
+                "end_line": 24
+              }
+            }
+          ]
+        },
+        {
+          "path": "scripts/run_ingestion.sh",
+          "purpose": "Orchestrates the multi-stage data ingestion pipeline: downloading metadata and PDFs for TinyML arXiv papers, parsing PDFs, chunking text, generating embeddings, and inserting papers and chunks into the vector store.",
+          "key_symbols": [
+            {
+              "name": "Stage 1 (arXiv download check)",
+              "explanation": "Checks whether data/metadata.json already exists and is non-empty to avoid re-downloading papers needlessly.",
+              "ref": {
+                "file": "scripts/run_ingestion.sh",
+                "start_line": 13,
+                "end_line": 22
+              }
+            },
+            {
+              "name": "Stage 2-3 (Parse, chunk, embed, store)",
+              "explanation": "Uses Python via uv run to load the metadata, instantiate database engines and embedding functions, parse and chunk PDFs, and commit papers and vector chunks to the database session in a loop.",
+              "ref": {
+                "file": "scripts/run_ingestion.sh",
+                "start_line": 25,
+                "end_line": 54
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "Idempotency checks via shell: Stage 1 of run_ingestion.sh relies purely on checking the presence of a local file (data/metadata.json) rather than checking the database state, meaning if you clear your database but keep your downloaded metadata file, ingestion will skip downloading unless you clean up data/metadata.json as well (scripts/run_ingestion.sh:13-22).",
+        "Inline Python code blocks: Rather than calling a dedicated python ingestion script file, run_ingestion.sh embeds multi-line Python scripts directly via heredoc-style -c arguments to uv run python -c (scripts/run_ingestion.sh:17-21, 26-54)."
+      ]
+    },
+    {
+      "module": "(root)",
+      "purpose": "The root module provides project configuration, dependency definitions, containerization specifications, and orchestration for the TinyML Research Assistant. It connects to the application code in src/research_assistant by defining how dependencies are installed, how containers are built, and how the database and services run together.",
+      "how_it_fits": "It connects to the application code in src/research_assistant by defining how dependencies are installed, how containers are built, and how the database and services run together.",
+      "files": [
+        {
+          "path": "pyproject.toml",
+          "purpose": "Defines project metadata, dependencies, development tools, and tool configurations.",
+          "key_symbols": [
+            {
+              "name": "[project] dependencies",
+              "explanation": "Defines the core runtime dependencies such as LangGraph, FastAPI, pgvector, and sentence-transformers.",
+              "ref": {
+                "file": "pyproject.toml",
+                "start_line": 8,
+                "end_line": 38
+              }
+            },
+            {
+              "name": "[project.optional-dependencies] dev",
+              "explanation": "Defines development and testing tools like pytest, ruff, and mypy.",
+              "ref": {
+                "file": "pyproject.toml",
+                "start_line": 41,
+                "end_line": 51
+              }
+            }
+          ]
+        },
+        {
+          "path": "docker-compose.yml",
+          "purpose": "Orchestrates local multi-container development for Postgres, FastAPI, and the MCP server.",
+          "key_symbols": [
+            {
+              "name": "postgres",
+              "explanation": "Defines the PostgreSQL service and its schema initialization volume.",
+              "ref": {
+                "file": "docker-compose.yml",
+                "start_line": 4,
+                "end_line": 19
+              }
+            },
+            {
+              "name": "api",
+              "explanation": "Defines the FastAPI API server container service.",
+              "ref": {
+                "file": "docker-compose.yml",
+                "start_line": 21,
+                "end_line": 37
+              }
+            },
+            {
+              "name": "mcp_server",
+              "explanation": "Defines the MCP server container service.",
+              "ref": {
+                "file": "docker-compose.yml",
+                "start_line": 39,
+                "end_line": 53
+              }
+            }
+          ]
+        },
+        {
+          "path": "Dockerfile.api",
+          "purpose": "Defines the multi-stage build process for the FastAPI service image.",
+          "key_symbols": [
+            {
+              "name": "uv installation",
+              "explanation": "Installs the uv package manager inside the container build environment.",
+              "ref": {
+                "file": "Dockerfile.api",
+                "start_line": 8,
+                "end_line": 9
+              }
+            },
+            {
+              "name": "uv pip install",
+              "explanation": "Installs package dependencies into the container environment.",
+              "ref": {
+                "file": "Dockerfile.api",
+                "start_line": 24,
+                "end_line": 24
+              }
+            },
+            {
+              "name": "HuggingFace model cache",
+              "explanation": "Bakes in the HuggingFace embedding model cache for faster startup.",
+              "ref": {
+                "file": "Dockerfile.api",
+                "start_line": 26,
+                "end_line": 28
+              }
+            }
+          ]
+        }
+      ],
+      "gotchas": [
+        "Model Download during Build: Both Dockerfile.api and Dockerfile.mcp download and cache the BAAI/bge-small-en-v1.5 sentence-transformer model during the image build step (Dockerfile.api:27), meaning image builds require internet access and take a bit longer.",
+        "Automatic DB Schema Bootstrapping: docker-compose.yml mounts ./src/research_assistant/db/schema.sql directly into Postgres's /docker-entrypoint-initdb.d/ directory (docker-compose.yml:14), automatically setting up tables and extensions on the first container startup."
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "title": "How does the system ingest and index research documents?",
+      "summary": "This tour follows a research document from its ingestion script entrypoint through PDF parsing, text chunking, embedding generation, and database persistence.",
+      "stops": [
+        {
+          "title": "Ingestion Script Entrypoint",
+          "explanation": "scripts/run_ingestion.sh loads arXiv paper metadata from data/metadata.json, initializes the database engine and embedding function, and iterates over each paper to parse, chunk, embed, and store its content.",
+          "ref": {
+            "file": "scripts/run_ingestion.sh",
+            "start_line": 25,
+            "end_line": 54
+          },
+          "module": "scripts",
+          "check": "unchecked"
+        },
+        {
+          "title": "PDF Text Extraction and Layout Parsing",
+          "explanation": "parse_pdf opens the downloaded paper using PyMuPDF (pymupdf), extracts text blocks per page, sorts them into reading order, classifies headings and body text, and separates out references.",
+          "ref": {
+            "file": "src/research_assistant/ingestion/pdf_parser.py",
+            "start_line": 213,
+            "end_line": 250
+          },
+          "module": "src/research_assistant/ingestion",
+          "check": "unchecked"
+        },
+        {
+          "title": "Document Chunking",
+          "explanation": "chunk_document takes the parsed document structure, groups text blocks by section, applies sliding-window overlap chunking, preserves metadata like page numbers and section titles, and ignores reference blocks.",
+          "ref": {
+            "file": "src/research_assistant/ingestion/chunker.py",
+            "start_line": 195,
+            "end_line": 230
+          },
+          "module": "src/research_assistant/ingestion",
+          "check": "unchecked"
+        },
+        {
+          "title": "Embedding Generation and Database Persistence",
+          "explanation": "insert_chunks batches the generated document chunks, calls the embedding function to compute vector representations, creates SQLAlchemy Chunk models with pgvector embeddings, and bulk saves them to PostgreSQL.",
+          "ref": {
+            "file": "src/research_assistant/db/vector_store.py",
+            "start_line": 103,
+            "end_line": 135
+          },
+          "module": "src/research_assistant/db",
+          "check": "unchecked"
+        }
+      ]
+    },
+    {
+      "title": "How does the API handle a user search or RAG query?",
+      "summary": "This tour traces a user query from the FastAPI endpoint through LangGraph orchestration, query analysis, vector retrieval, relevance grading, and final grounded answer generation.",
+      "stops": [
+        {
+          "title": "API Route & Request Validation",
+          "explanation": "The incoming HTTP POST request hits `/query`, where Pydantic validates that the `question` field is present and non-empty. It then delegates the execution to the core business logic layer.",
+          "ref": {
+            "file": "src/research_assistant/api/routes.py",
+            "start_line": 51,
+            "end_line": 56
+          },
+          "module": "src/research_assistant/api",
+          "check": "failed"
+        },
+        {
+          "title": "Core RAG Orchestration",
+          "explanation": "`answer_question` initializes the initial `GraphState` with the user query, retrieves and invokes the compiled LangGraph workflow, and subsequently enriches any output citations with paper titles fetched from the database session.",
+          "ref": {
+            "file": "src/research_assistant/core.py",
+            "start_line": 64,
+            "end_line": 95
+          },
+          "module": "src/research_assistant",
+          "check": "unchecked"
+        },
+        {
+          "title": "Query Analysis & Retrieval Node",
+          "explanation": "The LangGraph workflow starts at the `analyze_query` node (which classifies and rewrites the query using an LLM) and passes control to the `retrieve` node. The retrieval node embeds the query text and performs a vector similarity search via `similarity_search` against the database.",
+          "ref": {
+            "file": "src/research_assistant/rag/nodes.py",
+            "start_line": 123,
+            "end_line": 172
+          },
+          "module": "src/research_assistant/rag",
+          "check": "unchecked"
+        },
+        {
+          "title": "Relevance Grading & Conditional Routing",
+          "explanation": "Retrieved chunks are passed to `grade_relevance` where an LLM judges each passage. Conditional edges then evaluate whether enough graded chunks survived or if retries remain, routing back through `_increment_retry` and `analyze_query` to rewrite the query, or otherwise proceeding to generation.",
+          "ref": {
+            "file": "src/research_assistant/rag/nodes.py",
+            "start_line": 177,
+            "end_line": 190
+          },
+          "module": "src/research_assistant/rag",
+          "check": "failed"
+        },
+        {
+          "title": "Answer Generation & Groundedness Check",
+          "explanation": "The `generate` node compiles the graded passages into context and prompts the LLM to generate an answer along with structured citations. Finally, `check_groundedness` verifies that the generated answer is fully grounded in the retrieved context before the structured response is returned to the API.",
+          "ref": {
+            "file": "src/research_assistant/rag/nodes.py",
+            "start_line": 195,
+            "end_line": 273
+          },
+          "module": "src/research_assistant/rag",
+          "check": "unchecked"
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "core.answer_question()",
+      "meaning": "The single entry point and public facade for the RAG pipeline that both the REST API and MCP server call exclusively.",
+      "ref": {
+        "file": "src/research_assistant/core.py",
+        "start_line": 1,
+        "end_line": 50
+      }
+    },
+    {
+      "term": "StateGraph",
+      "meaning": "The LangGraph structure managing multi-step agentic workflow nodes, conditional retry edges, and query rewriting loops.",
+      "ref": {
+        "file": "src/research_assistant/rag/graph.py",
+        "start_line": 1,
+        "end_line": 40
+      }
+    },
+    {
+      "term": "HNSW index",
+      "meaning": "Hierarchical Navigable Small World index used on chunks.embedding with vector_cosine_ops for sub-linear ANN query time.",
+      "ref": {
+        "file": "src/research_assistant/db/schema.sql",
+        "start_line": 1,
+        "end_line": 64
+      }
+    },
+    {
+      "term": "Chunker",
+      "meaning": "Section-boundary-first text segmenter that splits documents while maintaining token limits and separating captions.",
+      "ref": {
+        "file": "src/research_assistant/ingestion/chunker.py",
+        "start_line": 1,
+        "end_line": 50
+      }
+    },
+    {
+      "term": "MCP Server",
+      "meaning": "Model Context Protocol server exposing research assistant capabilities over HTTP/SSE streams.",
+      "ref": {
+        "file": "src/research_assistant/mcp_server/server.py",
+        "start_line": 1,
+        "end_line": 30
+      }
+    }
+  ],
+  "first_steps": [
+    {
+      "task": "Add or modify SQLAlchemy ORM database models",
+      "where": "Modify the papers and chunks table definitions in src/research_assistant/db/models.py.",
+      "ref": {
+        "file": "src/research_assistant/db/models.py",
+        "start_line": 17,
+        "end_line": 57
+      }
+    },
+    {
+      "task": "Update raw SQL schema definitions",
+      "where": "Update PostgreSQL table definitions, pgvector extensions, and HNSW indexes in src/research_assistant/db/schema.sql.",
+      "ref": {
+        "file": "src/research_assistant/db/schema.sql",
+        "start_line": 1,
+        "end_line": 64
+      }
+    },
+    {
+      "task": "Modify database vector search and CRUD operations",
+      "where": "Update embedding generation and cosine search code in src/research_assistant/db/vector_store.py.",
+      "ref": {
+        "file": "src/research_assistant/db/vector_store.py",
+        "start_line": 1,
+        "end_line": 50
+      }
+    }
+  ],
+  "unsupported": [
+    "Stop 'API Route & Request Validation': src/research_assistant/api/routes.py:51-56 does not show what the stop says",
+    "Stop 'Relevance Grading & Conditional Routing': src/research_assistant/rag/nodes.py:177-190 does not show what the stop says"
+  ]
+}
