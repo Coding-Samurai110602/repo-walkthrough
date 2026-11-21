@@ -6,8 +6,11 @@ For every reference a claim makes:
    the reasoning written before the verdict (W05b.1).
 
 A checker that fails to return the structure is a failure of the checker, not
-evidence against the claim, so None does not count as unsupported (W07b).
+evidence against the claim, so None does not count as unsupported (W07b). A
+checker request that fails after the SDK's retries is treated the same way.
 """
+from .config import REQUEST_ERRORS, raise_if_setup
+from .progress import brief, log
 from .prompts import CHECK_PROMPT
 from .schema import Support
 from .tools import RepoView
@@ -30,26 +33,45 @@ def code_at(view: RepoView, ref, pad: int = 3) -> str:
 
 
 def supports(model, view: RepoView, claim: str, ref) -> bool | None:
+    """True or False from the checker, or None if it gave no verdict: it returned no structure,
+    or its request failed after the SDK's retries. Both are failures of the checker, not of the claim."""
     checker = model.with_structured_output(Support)
-    out = checker.invoke(CHECK_PROMPT.format(claim=claim, file=ref.file, start=ref.start_line,
-                                             end=ref.end_line, code=code_at(view, ref)))
+    try:
+        out = checker.invoke(CHECK_PROMPT.format(claim=claim, file=ref.file, start=ref.start_line,
+                                                 end=ref.end_line, code=code_at(view, ref)))
+    except REQUEST_ERRORS as e:
+        raise_if_setup(e)
+        log(f"  check {ref.file}:{ref.start_line}-{ref.end_line}: request failed, stop left unchecked "
+            f"({brief(e)})")
+        return None
     if out is None:
         return None
     return out.supported == "yes"
 
 
-def check_flow(model, view: RepoView, flow) -> list[str]:
-    """Failed stops of one tour, as readable lines. Empty means it passed."""
-    failures = []
-    for stop in flow.stops:
-        problem = ref_problem(view, stop.ref)
-        if problem:
-            failures.append(f"Stop '{stop.title}': {problem}")
-            continue
-        if supports(model, view, stop.explanation, stop.ref) is False:
-            failures.append(f"Stop '{stop.title}': {stop.ref.file}:{stop.ref.start_line}-"
-                            f"{stop.ref.end_line} does not show what the stop says")
-    return failures
+def check_stop(model, view: RepoView, stop) -> tuple[str, str | None]:
+    """One stop's result: ("passed" | "failed" | "unchecked", the failure as a readable line or None).
+    "unchecked" is a checker that returned no verdict, which is not a failed claim (W07b)."""
+    problem = ref_problem(view, stop.ref)
+    if problem:
+        return "failed", f"Stop '{stop.title}': {problem}"
+    verdict = supports(model, view, stop.explanation, stop.ref)
+    if verdict is None:
+        return "unchecked", None
+    if verdict is False:
+        return "failed", (f"Stop '{stop.title}': {stop.ref.file}:{stop.ref.start_line}-"
+                          f"{stop.ref.end_line} does not show what the stop says")
+    return "passed", None
+
+
+def check_flow(model, view: RepoView, flow) -> list[tuple[str, str | None]]:
+    """Per-stop results of one tour, in stop order, as check_stop returns them."""
+    return [check_stop(model, view, stop) for stop in flow.stops]
+
+
+def failures_of(results: list[tuple[str, str | None]]) -> list[str]:
+    """The readable failure lines from check_flow's results. Empty means the tour passed."""
+    return [line for status, line in results if status == "failed"]
 
 
 def clean_module(view: RepoView, note) -> tuple[object, list[str]]:

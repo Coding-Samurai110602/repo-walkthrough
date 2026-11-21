@@ -47,6 +47,17 @@ def git_source(repo: str) -> str:
     return github_source(_git(repo, "config", "--get", "remote.origin.url"))
 
 
+def enable_http_logging():
+    """INFO logging for the HTTP client, which logs one line per request with its status code.
+    google-genai 3.6 defaults to the httpx2 fork when it is installed (it is here) and falls
+    back to httpx; each logs under its own name, so turn on both. The Gemini key travels in
+    a header, not the URL, so these lines do not print it."""
+    import logging
+    logging.basicConfig(format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
+    for name in ("httpx", "httpx2"):
+        logging.getLogger(name).setLevel(logging.INFO)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Build a newcomer's walkthrough of a repository.")
     ap.add_argument("repo", help="path to the repository")
@@ -62,7 +73,11 @@ def main(argv=None):
     ap.add_argument("--rpm", type=float, default=None,
                     help="model calls per minute (default 14, or WALKTHROUGH_RPM); 0 turns the limit off")
     ap.add_argument("--scan-only", action="store_true")
+    ap.add_argument("--debug", action="store_true", help="print every HTTP request and its status code")
     args = ap.parse_args(argv)
+
+    if args.debug:
+        enable_http_logging()
 
     repo_map = scan(args.repo)
     print(summary(repo_map))
@@ -80,12 +95,16 @@ def main(argv=None):
     if not source:
         print("Note: no --source and no GitHub origin remote found; source left empty.", file=sys.stderr)
 
-    from .config import get_model
+    from .config import SetupError, get_model
     from .pipeline import run
 
-    walkthrough, stats = run(get_model(args.model, args.rpm), RepoView(args.repo, repo_map), commit=commit,
-                             cache_dir=args.cache, max_concurrency=args.max_concurrency,
-                             source=source, visibility=args.visibility)
+    try:
+        walkthrough, stats = run(get_model(args.model, args.rpm), RepoView(args.repo, repo_map), commit=commit,
+                                 cache_dir=args.cache, max_concurrency=args.max_concurrency,
+                                 source=source, visibility=args.visibility)
+    except SetupError as e:                    # 401/403/404: every call would fail, so stop now
+        print(f"\nStopped: {e}", file=sys.stderr)
+        return 1
     Path(args.out).write_text(json.dumps(walkthrough, indent=2))
     print(f"\nWrote {args.out}: {stats['modules']} modules, {stats['flows']} tours, "
           f"{stats['unsupported']} unsupported claims, {stats['tokens']} worker tokens, {stats['seconds']} s")

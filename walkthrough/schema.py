@@ -55,14 +55,19 @@ class Flow(BaseModel):
 # stop's module is not the model's to choose: the pipeline sets it from
 # scan.module_of() on the stop's ref file. So the stored shape extends the
 # model-facing one instead of adding `module` to Stop, which keeps it out of
-# the schema the model is shown.
+# the schema the model is shown. The same holds for `check`, set from the
+# grounding check's per-stop result.
 class TourStop(Stop):
     module: str = Field(default="", description="The repo-map module of ref.file, set by the scanner's "
                                                 "module_of(), never by a model. Empty if unknown.")
+    check: Literal["passed", "failed", "unchecked"] = Field(
+        default="unchecked", description="The grounding check's result for this stop after the retry, set "
+                                         "by check.py, never by a model. 'unchecked' means the checker "
+                                         "returned no verdict, which is not evidence against the stop.")
 
 
 class Tour(Flow):
-    """A checked flow as stored in walkthrough.json, with each stop's module filled in."""
+    """A checked flow as stored in walkthrough.json, with each stop's module and check result filled in."""
     stops: list[TourStop] = Field(description="The flow's stops, in the order the data moves.")
 
 

@@ -27,22 +27,16 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.types import Send
 
 from . import prompts as P
-from .check import check_flow, clean_module
+from .check import check_flow, clean_module, failures_of
+from .config import REQUEST_ERRORS, raise_if_setup
+from .progress import brief, log
 from .scan import module_of, summary
-from .schema import Assembly, Flow, FlowPlan, ModuleNote, Walkthrough
+from .schema import Assembly, Flow, FlowPlan, ModuleNote, Tour, Walkthrough
 from .tools import RepoView, make_tools
 
 MAX_MODULES = 12          # explain the largest modules first; the rest are listed in the tree
 MAX_TOOL_ROUNDS = 30      # recursion limit for one worker (about 15 tool calls)
 LAST_MODULES = {"tests", "test", "spec", "__tests__"}  # least useful to a newcomer: explained last
-
-
-_START = time.time()
-
-
-def log(msg: str):
-    """Progress line with elapsed time, so a long run is never silent."""
-    print(f"[{time.time() - _START:6.0f}s] {msg}", flush=True)
 
 
 def tokens_of(messages):
@@ -117,8 +111,14 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
     # ------------------------------------------------------------------ nodes
     def plan_flows(state: RunState) -> dict:
         log("planning tours")
-        plan = structured(FlowPlan, P.FLOW_PLAN_PROMPT.format(
-            summary=summary(repo_map), entry_points=", ".join(repo_map["entry_points"]) or "none found"))
+        try:
+            plan = structured(FlowPlan, P.FLOW_PLAN_PROMPT.format(
+                summary=summary(repo_map), entry_points=", ".join(repo_map["entry_points"]) or "none found"))
+        except REQUEST_ERRORS as e:                  # one failed piece never crashes the run
+            raise_if_setup(e)
+            log(f"  planning failed after repeated request failures, continuing with no tours ({brief(e)})")
+            return {"flow_plan": [], "unsupported": ["Tours: skipped, planning failed after repeated "
+                                                     "request failures"]}
         flows = [f for f in (plan.flows if plan else []) if f.entry_file in repo_map["files"]]
         for f in flows:
             log(f"  tour planned: {f.title}  (starts in {f.entry_file})")
@@ -141,8 +141,13 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
             return {"module_notes": [json.loads(cached.read_text())]}
         t0 = time.time()
         log(f"  module {module}: reading")
-        notes, used = run_worker(explainer, module_task_text(repo_map, module))
-        note = structured(ModuleNote, P.TO_MODULE_NOTE.format(module=module, notes=notes))
+        try:
+            notes, used = run_worker(explainer, module_task_text(repo_map, module))
+            note = structured(ModuleNote, P.TO_MODULE_NOTE.format(module=module, notes=notes))
+        except REQUEST_ERRORS as e:
+            raise_if_setup(e)
+            log(f"  module {module}: skipped after repeated request failures ({brief(e)})")
+            return {"unsupported": [f"{module}: skipped after repeated request failures"]}
         if note is None:
             return {"unsupported": [f"{module}: could not structure the module notes"], "tokens": used}
         note, dropped = clean_module(view, note)
@@ -153,6 +158,14 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
         return {"module_notes": [data], "unsupported": dropped, "tokens": used}
 
     def trace(task: FlowTask) -> dict:
+        try:
+            return trace_flow(task)
+        except REQUEST_ERRORS as e:                  # drop the whole tour, even if the first pass worked
+            raise_if_setup(e)
+            log(f"  tour '{task['title']}': dropped after repeated request failures ({brief(e)})")
+            return {"unsupported": [f"Tour '{task['title']}': dropped after repeated request failures"]}
+
+    def trace_flow(task: FlowTask) -> dict:
         text = f"Question: {task['title']}\nThe path starts in: {task['entry_file']}"
         t0 = time.time()
         log(f"  tour '{task['title']}': tracing")
@@ -161,7 +174,8 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
         if flow is None:
             return {"unsupported": [f"Tour '{task['title']}': could not structure the trace"], "tokens": used}
         log(f"  tour '{task['title']}': checking {len(flow.stops)} stops against the code")
-        failures = check_flow(model, view, flow)
+        results = check_flow(model, view, flow)
+        failures = failures_of(results)
         if failures:                                  # one chance to fix, as W07b's writer gets
             log(f"  tour '{task['title']}': {len(failures)} stop(s) failed, retrying once")
             fix = text + "\n\nYour previous trace:\n" + trace_text + "\n\n" + \
@@ -169,9 +183,11 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
             trace_text, more = run_worker(tracer, fix)
             used += more
             flow = structured(Flow, P.TO_FLOW.format(title=task["title"], trace=trace_text)) or flow
-            failures = check_flow(model, view, flow)
+            results = check_flow(model, view, flow)
+            failures = failures_of(results)
         log(f"  tour '{task['title']}': done in {time.time() - t0:.0f}s, {len(failures)} unsupported")
-        return {"flows": [with_modules(flow)], "unsupported": failures, "tokens": used}
+        return {"flows": [stored_tour(flow, [status for status, _ in results])], "unsupported": failures,
+                "tokens": used}
 
     def assemble(state: RunState) -> dict:
         log("writing the overview, folder guide, glossary and first steps")
@@ -179,8 +195,13 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
         notes = "\n\n".join(f"## {n['module']}\n{n['purpose']}\n{n['how_it_fits']}\n" +
                             "\n".join(f"- {f['path']}: {f['purpose']}" for f in n["files"])
                             for n in state["module_notes"])
-        out = structured(Assembly, P.ASSEMBLE_PROMPT.format(
-            repo=repo_map["root_name"], tree=repo_map["tree"], readme=readme, module_notes=notes))
+        try:
+            out = structured(Assembly, P.ASSEMBLE_PROMPT.format(
+                repo=repo_map["root_name"], tree=repo_map["tree"], readme=readme, module_notes=notes))
+        except REQUEST_ERRORS as e:                  # run() fills in empty sections
+            raise_if_setup(e)
+            log(f"  assembly failed after repeated request failures, sections left empty ({brief(e)})")
+            out = None
         return {"assembly": out.model_dump() if out else {}}
 
     g = StateGraph(RunState)
@@ -196,12 +217,14 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
     return g.compile()
 
 
-def with_modules(flow: Flow) -> dict:
-    """The stored tour: each stop gets its module from the scanner's rule, not from the model."""
+def stored_tour(flow: Flow, checks: list[str]) -> dict:
+    """The stored tour: each stop gets its module from the scanner's rule and its check result
+    from check_flow, never from the model. Validated against schema.Tour so the shape is the contract's."""
     data = flow.model_dump()
-    for stop in data["stops"]:
+    for stop, check in zip(data["stops"], checks, strict=True):
         stop["module"] = module_of(stop["ref"]["file"].strip().lstrip("/"))
-    return data
+        stop["check"] = check
+    return Tour.model_validate(data).model_dump()
 
 
 def module_graph(repo_map: dict) -> dict:
