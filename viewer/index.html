@@ -3,70 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Repo Walkthrough</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
+  /* Design tokens: SPEC.md, Phase 1b, "Design tokens". */
   :root {
-    --page: #F4F5F0;
-    --card: #FFFFFF;
-    --map-bg: #FBFBF8;
-    --ink: #1B2A30;
-    --body: #2C3A41;
-    --secondary: #3D4A52;
-    --muted: #56636B;
-    --border-card: #D5DBD6;
-    --border-control: #C9D0CB;
-    --accent: #2457C5;
-    --accent-ink: #1A3F91;
-    --accent-fill: #E6EEFC;
-    --code-bg: #1B2A30;
-    --code-ink: #E4EAE6;
+    --page: #0F1417;
+    --surface: #161D21;
+    --raised: #1D262B;
+    --border: #2A353B;          /* decoration only (1.48:1); outlines a user must see use --muted */
+    --text: #E6EAE8;
+    --body: #C9D1CD;
+    --muted: #8E9A95;
+    --accent: #5B8CFF;          /* tour route, current stop, links, focus outlines */
+    --accent-fill: #3A6AD9;     /* filled buttons/badges with --on-accent text (white on #5B8CFF is only 3.16:1) */
+    --on-accent: #FFFFFF;
+    --visited: rgba(91,140,255,0.18);
+    --warn: #E5A04B;            /* "not verified" */
+    --code-bg: #0A0E10;
+    --code-text: #E4EAE6;
+    /* derived, all measured for AA (see the viewer-builder report) */
+    --warn-tint: rgba(229,160,75,0.08);
+    --cited: rgba(91,140,255,0.12);
+    --glass: rgba(22,29,33,0.88); /* --surface at 88%; with --muted lifted to #AAB4AF inside the glass panel,
+                                     secondary text stays >= 4.5:1 even if a white pixel sits behind it */
     --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --r-card: 16px;
     --r-btn: 10px;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; background: var(--page); }
   body {
     margin: 0; background: var(--page); color: var(--body);
     font: 400 16px/1.6 var(--sans); overflow-x: hidden; overflow-wrap: break-word;
   }
-  h1, h2, h3, h4 { color: var(--ink); line-height: 1.25; margin: 0 0 .5em; font-weight: 600; }
+  h1, h2, h3, h4 { color: var(--text); line-height: 1.25; margin: 0 0 .5em; font-weight: 600; }
   h1 { font-size: 1.6rem; }
   h2 { font-size: 1.45rem; }
   h3 { font-size: 1.1rem; }
   p { margin: 0 0 .8em; }
   a { color: var(--accent); text-underline-offset: 2px; }
-  a:hover { color: var(--accent-ink); }
+  a:hover { color: var(--text); }
   code, .mono { font-family: var(--mono); font-size: .88em; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  h2[tabindex="-1"]:focus { outline: none; }   /* focused by script on navigation, not an interactive control */
   .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ---- shell ---- */
   .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
   .side {
     position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
-    padding: 28px 16px; border-right: 1px solid var(--border-card);
+    padding: 28px 16px; border-right: 1px solid var(--border);
   }
-  .brand { font-weight: 700; color: var(--ink); font-size: .95rem; margin: 0 8px 18px; letter-spacing: .01em; }
-  .brand span { display: block; font-weight: 400; color: var(--muted); font-size: .82rem; }
+  .brand { font-weight: 700; color: var(--text); font-size: .95rem; margin: 0 8px 18px; letter-spacing: .01em; }
+  .brand span { display: block; font-weight: 400; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
   .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .side a {
-    display: block; padding: 8px 12px; border-radius: var(--r-btn); color: var(--secondary);
-    text-decoration: none; font-weight: 500;
+    display: block; padding: 8px 12px; border-radius: var(--r-btn); color: var(--body);
+    text-decoration: none; font-weight: 500; border: 1px solid transparent;
   }
-  .side a:hover { background: #ECEEE8; color: var(--ink); }
-  .side a[aria-current="page"] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
-  main { padding: 32px clamp(16px, 4vw, 48px) 64px; min-width: 0; max-width: 1280px; }
+  .side a:hover { background: var(--raised); color: var(--text); }
+  .side a[aria-current="page"] { background: var(--visited); color: var(--text); font-weight: 600; border-color: var(--accent); }
+  main { padding: 32px clamp(16px, 4vw, 48px) 64px; min-width: 0; max-width: 1360px; }
+  main:focus { outline: none; }
   .masthead { margin-bottom: 28px; }
   .masthead h1 { margin-bottom: .25em; overflow-wrap: anywhere; }
   .fresh { color: var(--muted); font-size: .92rem; margin: 0; overflow-wrap: anywhere; }
-  .fresh a { color: var(--accent); }
   .quiet {
-    color: var(--muted); font-size: .9rem; border-left: 3px solid var(--border-control);
+    color: var(--muted); font-size: .9rem; border-left: 3px solid var(--border);
     padding: 2px 0 2px 12px; margin: 10px 0 0;
   }
   .quiet ul { margin: 6px 0 0; padding-left: 18px; }
@@ -74,49 +82,55 @@
   .quiet summary { cursor: pointer; }
 
   .card {
-    background: var(--card); border: 1px solid var(--border-card); border-radius: var(--r-card);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
     padding: 20px 22px; margin-bottom: 16px; min-width: 0;
   }
   .section-head { margin-bottom: 18px; }
-  .section-head p { color: var(--secondary); max-width: 70ch; }
+  .section-head p { color: var(--body); max-width: 70ch; }
   .lede { font-size: 1.08rem; color: var(--body); max-width: 72ch; }
   .label { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin: 14px 0 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-  .chips li { border: 1px solid var(--border-control); border-radius: 999px; padding: 2px 10px; font-size: .88rem; color: var(--secondary); background: var(--card); }
+  .chips li { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: .88rem; color: var(--body); background: var(--raised); }
   .cmds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .cmds li { min-width: 0; }
   .cmds code {
-    display: block; background: var(--code-bg); color: var(--code-ink); padding: 8px 12px; border-radius: 8px;
-    overflow-x: auto; white-space: pre; font-size: .85rem;
+    display: block; background: var(--code-bg); color: var(--code-text); padding: 8px 12px; border-radius: 8px;
+    overflow-x: auto; white-space: pre; font-size: .85rem; border: 1px solid var(--border);
   }
+
+  /* buttons: real <button>s and <a>s; outlines use --muted so they are visible (>= 3:1) */
   .btn {
-    display: inline-flex; align-items: center; gap: 6px; font: 500 .95rem/1 var(--sans);
-    padding: 10px 16px; border-radius: var(--r-btn); border: 1px solid var(--border-control);
-    background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 500 .95rem/1.2 var(--sans);
+    padding: 9px 16px; min-height: 40px; border-radius: var(--r-btn); border: 1px solid var(--muted);
+    background: var(--raised); color: var(--text); cursor: pointer; text-decoration: none;
   }
-  .btn:hover { border-color: var(--secondary); color: var(--ink); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+  .btn:hover { background: #26323A; color: var(--text); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+  .btn.primary:hover { background: #2F5BC4; border-color: #2F5BC4; color: var(--on-accent); }
   .btn[disabled] { opacity: .45; cursor: default; }
-  .ref { font-family: var(--mono); font-size: .84rem; color: var(--accent); overflow-wrap: anywhere; }
-  span.ref { color: var(--secondary); }
-  .path { font-family: var(--mono); font-size: .9rem; color: var(--ink); overflow-wrap: anywhere; }
+  .btn.sm { font-size: .8rem; padding: 4px 10px; min-height: 30px; }
+  .btn .ext { font-size: .9em; }
+  .ref { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; vertical-align: middle; max-width: 100%; }
+  .ref .loc { font-family: var(--mono); font-size: .84rem; color: var(--body); overflow-wrap: anywhere; min-width: 0; }
+  .path { font-family: var(--mono); font-size: .9rem; color: var(--text); overflow-wrap: anywhere; }
   .stat { color: var(--muted); font-size: .88rem; }
 
   dl.rows { margin: 0; display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 0; }
-  dl.rows dt, dl.rows dd { padding: 12px 0; border-top: 1px solid #E7EBE6; margin: 0; }
+  dl.rows dt, dl.rows dd { padding: 12px 0; border-top: 1px solid var(--border); margin: 0; }
   dl.rows dt { padding-right: 16px; }
   dl.rows > :nth-child(1), dl.rows > :nth-child(2) { border-top: 0; }
   dl.rows dd p:last-child { margin-bottom: 0; }
 
   pre.tree {
-    font-family: var(--mono); font-size: .82rem; background: var(--map-bg); border: 1px solid var(--border-card);
-    border-radius: 10px; padding: 12px 14px; max-height: 420px; overflow: auto; margin: 10px 0 0; color: var(--body);
+    font-family: var(--mono); font-size: .82rem; background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; max-height: 420px; overflow: auto; margin: 10px 0 0; color: var(--code-text);
   }
-  details > summary { cursor: pointer; color: var(--secondary); }
+  details > summary { cursor: pointer; color: var(--body); }
+  .modlist { margin: 8px 0 0; padding-left: 20px; }
+  .modlist li { margin: 3px 0; }
 
   /* ---- map ---- */
-  .map-wrap { background: var(--map-bg); border: 1px solid var(--border-card); border-radius: var(--r-card); padding: 14px; min-width: 0; }
+  .map-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 14px; min-width: 0; }
   .map-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
   .map-svg text { font-family: var(--sans); }
   .map-svg .nlabel { font-family: var(--mono); font-size: 12px; font-weight: 500; }
@@ -124,19 +138,50 @@
   .map-svg .rowlabel { font-size: 11px; fill: var(--muted); letter-spacing: .04em; }
   .map-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .85rem; margin: 10px 0 0; padding: 0; list-style: none; }
-  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1.5px solid var(--border-control); background: #fff; }
-  .legend i.cur { background: var(--accent); border-color: var(--accent); }
-  .legend i.vis { background: var(--accent-fill); border-color: var(--accent); }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1.5px solid var(--muted); background: var(--raised); }
+  .legend i.cur { background: var(--accent-fill); border-color: var(--accent); }
+  .legend i.vis { background: #22314A; border-color: var(--accent); }
   .legend i.route { height: 0; border: 0; border-top: 2.5px solid var(--accent); border-radius: 0; }
+  .legend i.nv { background: var(--raised); border: 1.5px dashed var(--warn); }
+  .legend i.dot { width: 10px; border-radius: 50%; border: 0; }
+  .map-info { color: var(--body); font-size: .92rem; margin: 10px 0 0; min-height: 1.5em; }
+
+  /* ---- 3D map ---- */
+  .stage { position: relative; overflow: hidden; border-radius: var(--r-card); border: 1px solid var(--border); background: var(--page); min-width: 0; }
+  .map-stage { height: clamp(420px, 68vh, 760px); background: var(--surface); }
+  .tour-stage { height: clamp(500px, calc(100vh - 160px), 1000px); }
+  .g3, .g3-canvas { position: absolute; inset: 0; }
+  .g3-canvas canvas { display: block; }
+  .g3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .g3-label {
+    position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 11.5px/1.3 var(--mono); color: var(--text);
+    background: rgba(15,20,23,0.85); border-radius: 6px; padding: 1px 6px; will-change: transform;
+  }
+  .g3-label.cur { color: var(--on-accent); background: var(--accent-fill); font-weight: 600; }
+  .g3-label.cur.failed { color: #1A1206; background: var(--warn); }
+  .g3-label.vis { border: 1px solid var(--accent); }
+  .g3-tip { background: var(--raised); color: var(--text); padding: 6px 8px; border-radius: 8px; font: 12px/1.4 var(--sans); border: 1px solid var(--muted); }
+  .g3-tip .mono { font-size: 12px; }
+  .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  .float-panel {
+    position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(600px, calc(50% - 18px));
+    overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-card); border: 1px solid var(--border);
+    background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(120%); backdrop-filter: blur(14px) saturate(120%);
+    padding: 20px 22px; z-index: 2;
+    --muted: #AAB4AF;   /* adjusted shade: #8E9A95 on translucent glass can drop to 4.08:1 over a bright node */
+  }
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .float-panel { background: var(--surface); }
+  }
 
   /* ---- modules ---- */
   .mod-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
   .mod-head h3 { font-family: var(--mono); font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
   .files { list-style: none; margin: 0; padding: 0; }
-  .files > li { padding: 12px 0; border-top: 1px solid #E7EBE6; }
+  .files > li { padding: 12px 0; border-top: 1px solid var(--border); }
   .files > li:first-child { border-top: 0; }
-  .syms { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid #E7EBE6; display: grid; gap: 8px; }
-  .syms b { font-family: var(--mono); font-weight: 600; font-size: .88rem; color: var(--ink); overflow-wrap: anywhere; }
+  .syms { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--border); display: grid; gap: 10px; }
+  .syms b { font-family: var(--mono); font-weight: 600; font-size: .88rem; color: var(--text); overflow-wrap: anywhere; }
   .syms p { margin: 2px 0 0; font-size: .95rem; }
   .gotchas { margin: 0; padding-left: 20px; }
 
@@ -147,55 +192,75 @@
   .crumb { display: inline-block; margin-bottom: 10px; font-weight: 500; }
   .tour-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
   .tour-map { position: sticky; top: 16px; }
-  .panel { background: var(--card); border: 1px solid var(--border-card); border-radius: var(--r-card); padding: 22px 24px; min-width: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 22px 24px; min-width: 0; }
   .stop-count { color: var(--muted); font-size: .9rem; font-weight: 500; margin: 0 0 6px; }
-  .panel h3.stop-title { font-size: 1.6rem; margin-bottom: 8px; overflow-wrap: anywhere; }
-  .panel .where { margin: 0 0 14px; }
-  .panel .where .ref { font-size: .9rem; }
+  h3.stop-title { font-size: 1.5rem; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .where { margin: 0 0 14px; }
   .explain { font-size: 1.02rem; color: var(--body); }
   .warn {
-    border: 1.5px dashed #9AA5A0; border-radius: 12px; background: #F1F2EE; padding: 12px 14px; margin: 0 0 16px;
+    border: 1.5px dashed var(--warn); border-radius: 12px; background: var(--warn-tint); padding: 12px 14px; margin: 0 0 16px;
   }
-  .warn strong { color: var(--ink); display: block; margin-bottom: 4px; }
-  .warn .claim { color: var(--muted); font-style: italic; margin: 8px 0 0; }
-  .warn .claim::before { content: "Unconfirmed claim: "; font-style: normal; font-weight: 600; }
+  .warn strong { color: var(--warn); display: block; margin-bottom: 4px; }
+  .warn .claim { color: var(--body); font-style: italic; margin: 8px 0 0; }
+  .warn .claim::before { content: "Unconfirmed claim: "; font-style: normal; font-weight: 600; color: var(--text); }
   .tag { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .03em; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
-  .tag.nv { border: 1px dashed #7D8A84; color: var(--secondary); background: #F1F2EE; }
+  .tag.nv { border: 1px dashed var(--warn); color: var(--warn); }
   .navrow { display: flex; gap: 10px; justify-content: space-between; margin: 18px 0 6px; flex-wrap: wrap; }
   .kbd-hint { color: var(--muted); font-size: .82rem; margin: 0 0 14px; }
+  .note-mod { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
   ol.stops { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
   ol.stops a {
     display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-btn);
-    text-decoration: none; color: var(--secondary); border: 1px solid transparent;
+    text-decoration: none; color: var(--body); border: 1px solid transparent;
   }
-  ol.stops a:hover { background: #F2F4EF; color: var(--ink); }
-  ol.stops a[aria-current="step"] { background: var(--accent-fill); color: var(--accent-ink); border-color: #C6D5F5; font-weight: 600; }
+  ol.stops a:hover { background: var(--raised); color: var(--text); }
+  ol.stops a[aria-current="step"] { background: var(--visited); color: var(--text); border-color: var(--accent); font-weight: 600; }
   ol.stops .num {
     flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
-    font-size: .78rem; font-weight: 600; border: 1.5px solid var(--border-control); color: var(--secondary); background: #fff;
+    font-size: .78rem; font-weight: 600; border: 1.5px solid var(--muted); color: var(--body); background: var(--raised);
   }
-  ol.stops a.visited .num { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-fill); }
-  ol.stops a[aria-current="step"] .num { background: var(--accent); border-color: var(--accent); color: #fff; }
-  ol.stops a.failed .num { border-style: dashed; border-color: #7D8A84; background: #F1F2EE; color: var(--secondary); }
+  ol.stops a.visited .num { border-color: var(--accent); color: var(--text); background: #22314A; }
+  ol.stops a[aria-current="step"] .num { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+  ol.stops a.failed .num { border-style: dashed; border-color: var(--warn); background: var(--raised); color: var(--warn); }
   ol.stops .st { min-width: 0; overflow-wrap: anywhere; }
-  ol.stops a.failed .st-title { text-decoration: line-through; text-decoration-color: #9AA5A0; }
+
+  /* ---- phone bottom sheet ---- */
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; flex-direction: column;
+    max-height: 62vh; background: var(--surface); border-top: 1px solid var(--muted);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45);
+  }
+  .sheet.dragging { transition: none; }
+  .sheet-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; }
+  .sheet-grip {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left;
+    background: transparent; border: 0; color: var(--text); font: 600 .95rem/1.3 var(--sans); padding: 4px 6px; border-radius: 8px; cursor: grab;
+    touch-action: none;
+  }
+  .sheet-grip::before { content: ""; align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); margin-bottom: 4px; }
+  .sheet-grip .sg-count { color: var(--muted); font-weight: 500; font-size: .82rem; }
+  .sheet-grip .sg-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-bar .btn { flex: none; }
+  .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 20px; touch-action: pan-y; }
+  body.has-sheet main { padding-bottom: calc(62vh + 24px); }
+  body.has-sheet.sheet-collapsed main { padding-bottom: 110px; }
 
   /* ---- code ---- */
   .code { margin: 0; }
   .code pre {
-    margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 12px 0;
+    margin: 0; background: var(--code-bg); color: var(--code-text); border-radius: 12px; padding: 12px 0; border: 1px solid var(--border);
     overflow: auto; max-height: 520px; font: 400 .82rem/1.6 var(--mono); tab-size: 4;
   }
-  .code .ln-row { display: block; padding: 0 14px 0 0; white-space: pre; min-width: max-content; border-left: 3px solid transparent; }
-  .code .ln-row.cited { background: rgba(228, 234, 230, .09); border-left-color: #7FA2EC; }
-  .code .ln-row:not(.cited) { opacity: .55; }
-  .code .ln { display: inline-block; min-width: 3.4em; padding: 0 12px 0 8px; text-align: right; color: #8C9A93; user-select: none; -webkit-user-select: none; }
-  .code figcaption { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+  .code .ln-row { display: block; padding: 0 14px 0 0; white-space: pre; min-width: max-content; border-left: 3px solid transparent; color: var(--body); }
+  .code .ln-row.cited { background: var(--cited); border-left-color: var(--accent); color: var(--code-text); }
+  .code .ln { display: inline-block; min-width: 3.4em; padding: 0 12px 0 8px; text-align: right; color: var(--muted); user-select: none; -webkit-user-select: none; }
+  .code figcaption { font-size: .82rem; color: var(--muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .code-status { color: var(--muted); font-size: .9rem; padding: 10px 0; }
+  .fallback { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 
   .error { max-width: 640px; margin: 10vh auto; }
   .error h1 { font-size: 1.3rem; }
-  .error pre { font-family: var(--mono); font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--secondary); }
+  .error pre { font-family: var(--mono); font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--body); }
 
   ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
   ol.steps > li { counter-increment: s; }
@@ -207,17 +272,17 @@
   }
   @media (max-width: 760px) {
     .app { grid-template-columns: minmax(0, 1fr); }
-    .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border-card); padding: 14px 12px 12px; }
+    .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 14px 12px 12px; }
     .brand { margin: 0 4px 10px; }
     .brand span { display: inline; margin-left: 6px; }
     .side ul { flex-direction: row; flex-wrap: wrap; gap: 6px; }
-    .side a { padding: 6px 12px; border: 1px solid var(--border-control); background: var(--card); font-size: .92rem; }
+    .side a { padding: 6px 12px; border: 1px solid var(--muted); background: var(--surface); font-size: .92rem; }
     main { padding: 20px 14px 48px; }
     dl.rows { grid-template-columns: minmax(0, 1fr); }
     dl.rows dt { padding-bottom: 2px; }
     dl.rows dd { border-top: 0; padding-top: 0; }
     .card, .panel { padding: 16px; }
-    .panel h3.stop-title { font-size: 1.35rem; }
+    h3.stop-title { font-size: 1.3rem; }
     .kbd-hint { display: none; }
   }
 </style>
@@ -232,10 +297,11 @@
     <p class="code-status">Loading walkthrough…</p>
   </main>
 </div>
+<div id="sheet-root"></div>
 <script>
 (function () {
   'use strict';
-  // Everything model-written is inserted with textContent / text nodes, never innerHTML.
+  // Everything model-written or repo-derived is inserted with textContent / text nodes, never as HTML.
 
   const SVGNS = 'http://www.w3.org/2000/svg';
   const SECTIONS = [
@@ -243,9 +309,22 @@
     ['tours', 'Tours'], ['glossary', 'Glossary'], ['first-steps', 'First steps'],
   ];
   const S = { data: null, links: false, source: '', commit: '', fetchable: false,
-              showAllMap: false, showAllModules: false, lastSec: null };
+              showAllMap: false, showAllModules: false, lastSec: null, force2D: false,
+              sheetCollapsed: false, selected: null };
   const fileCache = new Map();
-  const narrow = window.matchMedia('(max-width: 600px)'); // fewer map columns so labels stay legible on phones
+  const narrow = window.matchMedia('(max-width: 600px)');           // fewer 2D map columns on phones
+  const phone = window.matchMedia('(max-width: 760px)');            // 2D map, bottom-sheet tour panel
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // 3D map library: pinned exact version, with Subresource Integrity. API checked against
+  // this version's README and dist/3d-force-graph.d.ts on jsDelivr.
+  const LIB = {
+    url: 'https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js',
+    sri: 'sha384-GBG/VW3/k9nOKHgDlgS2DFk3HDPeNndiVa5280Guy62u3QEpZQPuAuB4POI5giZN',
+    state: 'idle', // idle | loading | ready | failed
+  };
+  const COL = { neutral: '#8E9A95', empty: '#4F5B57', accent: '#5B8CFF', fill: '#3A6AD9', warn: '#E5A04B',
+                link: '#56635E', routeAhead: '#34487A', selected: '#E6EAE8' };
 
   // ---------- DOM helpers ----------
   function setAttrs(el, attrs) {
@@ -284,6 +363,7 @@
   function normalise(d) {
     if (!d || typeof d !== 'object') throw new Error('walkthrough is not a JSON object');
     const g = d.graph && typeof d.graph === 'object' ? d.graph : {};
+    const seen = new Set();
     return {
       repo: str(d.repo) || 'Untitled repository',
       source: str(d.source).trim(),
@@ -292,7 +372,7 @@
       generated_at: str(d.generated_at).trim(),
       tree: str(d.tree),
       graph: {
-        nodes: arr(g.nodes).filter(n => n && n.id != null).map(n => ({
+        nodes: arr(g.nodes).filter(n => n && n.id != null && !seen.has(str(n.id)) && seen.add(str(n.id))).map(n => ({
           id: str(n.id), files: int(n.files), code_lines: Number(n.code_lines) || 0 })),
         edges: arr(g.edges).filter(e => e && e.from != null && e.to != null).map(e => ({ from: str(e.from), to: str(e.to) })),
       },
@@ -335,12 +415,17 @@
     if (!ref.start) return ref.file;
     return ref.file + ':' + ref.start + (ref.end !== ref.start ? '–' + ref.end : '');
   }
+  // "View on GitHub": a real link styled as a button, at the walkthrough's commit.
+  function ghButton(ref, small) {
+    const url = blobUrl(ref);
+    if (!url) return null;
+    return h('a', { class: 'btn' + (small ? ' sm' : ''), href: url, target: '_blank', rel: 'noopener noreferrer',
+                    'aria-label': 'View ' + refText(ref) + ' on GitHub (commit ' + S.commit.slice(0, 7) + ', opens in a new tab)' },
+      'View on GitHub', h('span', { class: 'ext', 'aria-hidden': 'true', text: '↗' }));
+  }
   function refEl(ref) {
     if (!ref) return null;
-    const url = blobUrl(ref);
-    if (!url) return h('span', { class: 'ref', text: refText(ref) });
-    return h('a', { class: 'ref', href: url, target: '_blank', rel: 'noopener noreferrer',
-                    title: 'Open on GitHub at commit ' + S.commit.slice(0, 7), text: refText(ref) });
+    return h('span', { class: 'ref' }, h('span', { class: 'loc', text: refText(ref) }), ghButton(ref, true));
   }
 
   // ---------- data loading ----------
@@ -380,7 +465,8 @@
     }
     const d = S.data;
     S.source = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(d.source) ? d.source : '';
-    S.commit = /^[0-9a-fA-F]{7,40}$/.test(d.commit) ? d.commit : '';
+    // SHA-1 (7-40 hex, short or full) or a full SHA-256 commit (64 hex), lowercase as git prints them
+    S.commit = /^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$/.test(d.commit) ? d.commit : '';
     S.links = !!(S.source && S.commit);
     S.fetchable = S.links && d.visibility !== 'private';
     document.title = d.repo + ' – Repo Walkthrough';
@@ -388,13 +474,14 @@
     buildNav();
     window.addEventListener('hashchange', render);
     document.addEventListener('keydown', onKey);
-    if (narrow.addEventListener) narrow.addEventListener('change', render);
+    for (const mq of [narrow, phone, reduceMotion]) if (mq.addEventListener) mq.addEventListener('change', render);
     render();
   }
 
   // ---------- routing ----------
   function route() {
-    const raw = decodeURIComponent(location.hash.replace(/^#/, ''));
+    let raw = location.hash.replace(/^#/, '');
+    try { raw = decodeURIComponent(raw); } catch (e) { raw = ''; }
     const m = raw.match(/^tour\/(\d+)(?:\/(\d+))?$/);
     if (m && S.data.flows.length) {
       const t = Math.min(+m[1], S.data.flows.length - 1);
@@ -411,6 +498,7 @@
   }
 
   function render() {
+    if (!S.data) return;
     const r = route();
     const focusedId = document.activeElement && document.activeElement.id;
     for (const a of document.querySelectorAll('#nav a')) {
@@ -421,17 +509,26 @@
     const view = { overview: viewOverview, folders: viewFolders, map: viewMap, modules: viewModules,
                    tours: r.tour != null ? () => viewTour(r.tour, r.stop) : viewTours,
                    glossary: viewGlossary, 'first-steps': viewFirstSteps }[r.sec];
+    G3.claimed = false;
+    sheetRoot().replaceChildren();
+    document.body.classList.remove('has-sheet', 'sheet-collapsed');
     main.replaceChildren(masthead(), view());
+    if (!G3.claimed) destroy3D();          // leaving the map/tour: no 3D instance or animation loop survives
+    else if (G3.ctl) G3.ctl.attached();
     const key = r.sec + (r.tour != null ? '/' + r.tour : '');
     const again = focusedId && document.getElementById(focusedId);
-    if (again && !again.disabled) again.focus();
+    if (again && !again.disabled) again.focus({ preventScroll: true });
     else if (focusedId === 'prev-stop' || focusedId === 'next-stop') {
       const other = document.getElementById(focusedId === 'prev-stop' ? 'next-stop' : 'prev-stop');
-      if (other) other.focus();
+      if (other) other.focus({ preventScroll: true });
     } else if (S.lastSec !== null && S.lastSec !== key) {
       const h2 = main.querySelector('h2');
       if (h2) { h2.setAttribute('tabindex', '-1'); h2.focus({ preventScroll: true }); }
-      window.scrollTo(0, 0);
+      const crumb = r.tour != null && main.querySelector('.crumb');   // a tour starts with its map in view
+      if (crumb) crumb.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+    } else if (S.lastSec === null && r.tour != null) {
+      const crumb = main.querySelector('.crumb');
+      if (crumb) crumb.scrollIntoView({ block: 'start' });
     }
     S.lastSec = key;
   }
@@ -440,7 +537,7 @@
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const t = e.target;
-    if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('pre'))) return;
+    if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('pre') || t.closest('canvas'))) return;
     const r = route();
     if (r.tour == null) return;
     const n = S.data.flows[r.tour].stops.length;
@@ -525,7 +622,278 @@
         S.data.tree ? h('details', { style: 'margin-top:12px' }, h('summary', { text: 'Full file tree' }), h('pre', { class: 'tree', text: S.data.tree })) : null));
   }
 
-  // ---------- map layout: layered by dependency, deterministic ----------
+  // ---------- which map: 3D when it can run, else the 2D SVG ----------
+  let webgl = null;
+  function hasWebGL() {
+    if (webgl === null) {
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl2') || c.getContext('webgl');
+        webgl = !!gl;
+        const lose = gl && gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();   // free the probe context
+      } catch (e) { webgl = false; }
+    }
+    return webgl;
+  }
+  function autoMode() {
+    if (reduceMotion.matches) return { mode: '2d', why: 'Showing the 2D map because reduced motion is on.' };
+    if (phone.matches) return { mode: '2d', why: 'Showing the 2D map on this narrow screen.' };
+    if (!hasWebGL()) return { mode: '2d', why: 'Showing the 2D map: WebGL is not available in this browser.' };
+    if (LIB.state === 'failed') return { mode: '2d', why: 'Showing the 2D map: the 3D map library could not be loaded.' };
+    if (G3.failed) return { mode: '2d', why: 'Showing the 2D map: the 3D map stopped with an error.' };
+    if (LIB.state !== 'ready') { loadLib(); return { mode: '2d', why: 'Loading the 3D map…', loading: true }; }
+    return { mode: '3d' };
+  }
+  function mapMode() {
+    const a = autoMode();
+    if (S.force2D && (a.mode === '3d' || a.loading)) return { mode: '2d', why: '', chosen: true, can3d: true };
+    return Object.assign({ can3d: a.mode === '3d' || !!a.loading }, a);
+  }
+  function loadLib() {
+    if (LIB.state !== 'idle') return;
+    LIB.state = 'loading';
+    const sc = document.createElement('script');
+    sc.src = LIB.url; sc.integrity = LIB.sri; sc.crossOrigin = 'anonymous'; sc.async = true;
+    const done = ok => {
+      if (LIB.state !== 'loading') return;
+      clearTimeout(timer);
+      LIB.state = ok && typeof window.ForceGraph3D === 'function' ? 'ready' : 'failed';
+      const sec = route().sec;
+      if (sec === 'map' || sec === 'tours') render();
+    };
+    const timer = setTimeout(() => done(false), 15000);
+    sc.onload = () => done(true);
+    sc.onerror = () => done(false);
+    document.head.appendChild(sc);
+  }
+  function modeTools(mm) {
+    return [
+      mm.can3d ? h('button', { type: 'button', class: 'btn', id: 'toggle-2d', 'aria-pressed': String(S.force2D),
+        onclick: () => { S.force2D = !S.force2D; render(); }, text: S.force2D ? 'Use the 3D map' : 'Use the 2D map' }) : null,
+      mm.why ? h('span', { class: 'stat', text: mm.why }) : null,
+    ];
+  }
+
+  // ---------- 3D map (3d-force-graph 1.80.2) ----------
+  const G3 = { ctl: null, claimed: false, failed: false };
+
+  function destroy3D() {
+    const c = G3.ctl;
+    if (!c) return;
+    G3.ctl = null;
+    c.destroyed = true;
+    cancelAnimationFrame(c.raf);
+    clearTimeout(c.timer);
+    if (c.ro) c.ro.disconnect();
+    if (c.graph) {
+      try {
+        const r = c.graph.renderer();
+        c.graph._destructor();                       // pauses the animation cycle and disposes the scene
+        if (r && r.forceContextLoss) r.forceContextLoss();
+      } catch (e) { /* already gone */ }
+    }
+    c.el.remove();
+  }
+  function fail3D(err) {
+    if (err) console.error('3D map failed, falling back to 2D:', err);
+    G3.failed = true;
+    destroy3D();
+    setTimeout(render, 0);
+  }
+
+  // spec: { key, kind: 'map'|'tour', ids, links:[{source,target,edge,routeIdx:[]}], bg, onNode(id) }
+  function use3D(spec) {
+    if (G3.ctl && G3.ctl.key === spec.key) { G3.claimed = true; return G3.ctl; }
+    destroy3D();
+    G3.ctl = make3D(spec);
+    G3.claimed = true;
+    return G3.ctl;
+  }
+
+  function make3D(spec) {
+    const byId = nodeById();
+    const el = h('div', { class: 'g3', 'data-g3': 'starting' });
+    const host = h('div', { class: 'g3-canvas' });
+    const labelsEl = h('div', { class: 'g3-labels', 'aria-hidden': 'true' });
+    el.append(host, labelsEl);
+    const nodes = spec.ids.map(id => { const n = byId.get(id); return { id, files: n.files, lines: n.code_lines }; });
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+    const valOf = n => 1 + n.lines / 40;
+    // label the bigger modules, and every module on a tour route
+    const routeIds = new Set(spec.links.filter(l => l.routeIdx.length).flatMap(l => [l.source, l.target]));
+    const ranked = nodes.slice().sort((a, b) => b.lines - a.lines);
+    const labelled = new Set(nodes.length <= 30 ? nodes.map(n => n.id) : ranked.slice(0, 20).map(n => n.id));
+    for (const id of routeIds) labelled.add(id);
+    const labels = new Map();
+    for (const id of labelled) {
+      const lab = h('span', { class: 'g3-label', text: shortLabel(id) });
+      labels.set(id, lab); labelsEl.appendChild(lab);
+    }
+    const ctl = { key: spec.key, el, graph: null, ready: false, state: {}, raf: 0, timer: 0, ro: null, destroyed: false, flies: 0 };
+
+    function nodeColor(n) {
+      const st = ctl.state;
+      if (spec.kind === 'tour') {
+        if (n.id === st.current) return st.failed ? COL.warn : COL.accent;
+        if (st.visited && st.visited.has(n.id)) return COL.fill;
+      } else if (n.id === st.selected) return COL.selected;
+      return n.lines ? COL.neutral : COL.empty;
+    }
+    const routeDone = l => l.routeIdx.some(i => i + 1 <= (ctl.state.stop || 0));
+    const linkColor = l => !l.routeIdx.length ? COL.link : routeDone(l) ? COL.accent : COL.routeAhead;
+    const linkWidth = l => (l.routeIdx.length && routeDone(l) ? 1.6 : 0);
+
+    function start() {
+      const w = el.clientWidth, hgt = el.clientHeight;
+      if (!w || !hgt) return;
+      try {
+        ctl.graph = new window.ForceGraph3D(host, { controlType: 'orbit' })
+          .width(w).height(hgt)
+          .backgroundColor(spec.bg)
+          .showNavInfo(false)
+          .nodeRelSize(4)
+          .nodeVal(valOf)
+          .nodeResolution(16)
+          .nodeOpacity(0.95)
+          .nodeColor(nodeColor)
+          .nodeLabel(n => h('div', { class: 'g3-tip' }, h('div', { class: 'mono', text: n.id }),
+                                     h('div', { text: `${n.files} file${n.files === 1 ? '' : 's'} · ${n.lines} lines of code` })))
+          .linkColor(linkColor)
+          .linkWidth(linkWidth)
+          .linkOpacity(0.9)
+          .linkCurvature(l => (l.edge ? 0 : 0.25))
+          .linkDirectionalArrowLength(4)
+          .linkDirectionalArrowRelPos(0.6)
+          .linkDirectionalArrowColor(linkColor)
+          .enableNodeDrag(false)
+          .warmupTicks(nodes.length > 200 ? 120 : 300)
+          .cooldownTicks(0)
+          .onEngineStop(onReady)
+          .onNodeClick(n => spec.onNode && spec.onNode(n.id));
+        // d3-force-3d forces (README: d3Force follows simulation.force). Spread the connected modules
+        // and pull unlinked ones gently towards the middle so they do not drift off and shrink the fit.
+        const charge = ctl.graph.d3Force('charge'), link = ctl.graph.d3Force('link');
+        if (charge && charge.strength) charge.strength(-140).distanceMax(400);
+        if (link && link.distance) {
+          const rad = x => 4 * Math.cbrt(valOf((x && typeof x === 'object' ? x : nodeMap.get(x)) || { lines: 0 }));
+          link.distance(l => 45 + rad(l.source) + rad(l.target));
+        }
+        ctl.graph.d3Force('gravity', alpha => {
+          for (const n of nodes) { n.vx -= n.x * 0.06 * alpha; n.vy -= n.y * 0.06 * alpha; n.vz -= (n.z || 0) * 0.06 * alpha; }
+        });
+        ctl.graph.graphData({ nodes, links: spec.links.map(l => Object.assign({}, l)) });
+        const canvas = ctl.graph.renderer().domElement;
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.addEventListener('webglcontextlost', () => { if (!ctl.destroyed) fail3D('WebGL context lost'); });
+      } catch (err) { fail3D(err); return; }
+      ctl.raf = requestAnimationFrame(tickLabels);
+    }
+    function onReady() {
+      if (ctl.ready || ctl.fitting || ctl.destroyed) return;
+      // the engine also "stops" once before our data is laid out; wait for real positions
+      if (!nodes.length || !nodes.every(n => Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z))) return;
+      // onEngineStop fires before the library copies positions into the scene objects (same tick),
+      // and zoomToFit measures the objects, so fit on the next frame.
+      ctl.fitting = true;
+      ctl.timer = setTimeout(() => {
+        if (ctl.destroyed) return;
+        ctl.ready = true;
+        fitAll();                                // start zoomed out on the whole map
+        el.setAttribute('data-g3', 'ready');
+        if (spec.kind === 'tour') ctl.timer = setTimeout(() => fly(ctl.state.current, 1200), 600);
+      }, 50);
+    }
+    // Put point p in the middle of the left half (the panel covers the right half), seen from
+    // the current viewing direction at distance dist.
+    function frameAt(p, dist, ms) {
+      const g = ctl.graph, cam = g.camera(), cp = g.cameraPosition();
+      let d = [cp.x - cp.lookAt.x, cp.y - cp.lookAt.y, cp.z - cp.lookAt.z];
+      let len = Math.hypot(...d) || 1; d = d.map(v => v / len);
+      const f = d.map(v => -v), up = [cam.up.x, cam.up.y, cam.up.z];
+      let r = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]];
+      len = Math.hypot(...r);
+      r = len > 1e-6 ? r.map(v => v / len) : [1, 0, 0];
+      const W = g.width(), H = g.height();
+      const halfW = dist * Math.tan((cam.fov || 50) * Math.PI / 360) * (W / H);
+      const shift = spec.kind === 'tour' && W >= 640 ? 0.5 * halfW : 0;   // aim right of p so p sits left
+      const target = { x: p.x + r[0] * shift, y: p.y + r[1] * shift, z: p.z + r[2] * shift };
+      const pos = { x: target.x + d[0] * dist, y: target.y + d[1] * dist, z: target.z + d[2] * dist };
+      g.cameraPosition(pos, target, ms);
+    }
+    // The whole map; on a tour, squeezed into the left half.
+    function fitAll() {
+      const g = ctl.graph;
+      g.zoomToFit(0, 40);
+      if (spec.kind !== 'tour' || g.width() < 640) return;
+      const b = g.getGraphBbox();
+      if (!b) return;
+      const c = { x: (b.x[0] + b.x[1]) / 2, y: (b.y[0] + b.y[1]) / 2, z: (b.z[0] + b.z[1]) / 2 };
+      const cp = g.cameraPosition();
+      frameAt(c, 1.5 * Math.hypot(cp.x - c.x, cp.y - c.y, cp.z - c.z), 0);
+    }
+    function fly(id, ms) {
+      if (!ctl.ready || ctl.destroyed || !id) return false;
+      const n = nodeMap.get(id);
+      if (!n || !Number.isFinite(n.x)) return false;
+      const radius = 4 * Math.cbrt(valOf(n));
+      frameAt(n, Math.max(240, radius * 18), ms);   // close enough to read, far enough to see its neighbours
+      ctl.flies += 1;
+      el.setAttribute('data-fly', id);
+      el.setAttribute('data-flies', String(ctl.flies));
+      return true;
+    }
+    function tickLabels() {
+      if (ctl.destroyed) return;
+      ctl.raf = requestAnimationFrame(tickLabels);
+      const g = ctl.graph;
+      if (!g || !ctl.ready) return;
+      const cam = g.camera();
+      const fwd = cam.position.clone(); cam.getWorldDirection(fwd);
+      const W = g.width(), H = g.height(), st = ctl.state;
+      for (const [id, lab] of labels) {
+        const n = nodeMap.get(id);
+        if (!n || !Number.isFinite(n.x)) continue;
+        const ahead = (n.x - cam.position.x) * fwd.x + (n.y - cam.position.y) * fwd.y + (n.z - cam.position.z) * fwd.z;
+        const p = g.graph2ScreenCoords(n.x, n.y, n.z);
+        const show = ahead > 0 && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 20;
+        lab.style.display = show ? '' : 'none';
+        if (!show) continue;
+        const off = 4 * Math.cbrt(valOf(n));
+        lab.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, ${Math.round(6 + off * 0.6)}px)`;
+        const cur = spec.kind === 'tour' && id === st.current;
+        lab.className = 'g3-label' + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') +
+                        (!cur && st.visited && st.visited.has(id) ? ' vis' : '');
+      }
+    }
+    ctl.attached = () => {
+      if (!ctl.graph && !ctl.destroyed) start();
+      if (!ctl.ro && window.ResizeObserver) {
+        ctl.ro = new ResizeObserver(() => {
+          if (!ctl.graph || ctl.destroyed) return;
+          const w = el.clientWidth, hgt = el.clientHeight;
+          if (!w || !hgt || (w === ctl.graph.width() && hgt === ctl.graph.height())) return;
+          ctl.graph.width(w).height(hgt);
+          if (spec.kind === 'tour' && !fly(ctl.state.current, 0) && !ctl.flies) fitAll();
+        });
+        ctl.ro.observe(el);
+      }
+    };
+    // state: tour { stop, current, visited:Set, failed } / map { selected }
+    ctl.setState = st => {
+      const prev = ctl.state.current;
+      ctl.state = st;
+      if (!ctl.graph) return;
+      // new accessor functions make the library recolour without touching the layout
+      ctl.graph.nodeColor(n => nodeColor(n)).linkColor(l => linkColor(l))
+               .linkWidth(l => linkWidth(l)).linkDirectionalArrowColor(l => linkColor(l));
+      // a stop with no mapped module keeps the previous framing
+      if (spec.kind === 'tour' && st.current && st.current !== prev) fly(st.current, 1200);
+    };
+    return ctl;
+  }
+
+  // ---------- 2D map layout: layered by dependency, deterministic ----------
   function layoutGraph(ids, rawEdges, maxCols) {
     const BW = 176, BH = 52, GX = 22, GY = 46, PAD = 18;
     const idx = new Map(ids.map((id, i) => [id, i]));
@@ -537,7 +905,6 @@
       if (e.from === e.to || !idx.has(e.from) || !idx.has(e.to) || seen.has(k)) continue;
       seen.add(k); edges.push(e); out.get(e.from).push(e.to); inn.get(e.to).push(e.from);
     }
-    // break cycles: DFS from sources first, mark back edges
     const state = new Map(), back = new Set();
     const dfs = u => {
       state.set(u, 1);
@@ -549,7 +916,6 @@
     };
     for (const id of ids) if (!inn.get(id).length && !state.get(id)) dfs(id);
     for (const id of ids) if (!state.get(id)) dfs(id);
-    // layer = longest forward path to a module that imports nothing; importers sit above what they import
     const layer = new Map();
     const L = u => {
       if (layer.has(u)) return layer.get(u);
@@ -564,7 +930,6 @@
     const layers = [];
     for (let i = 0; i <= maxL; i++) layers.push([]);
     for (const id of connected) layers[maxL - layer.get(id)].push(id);
-    // order each layer by the mean position of neighbours already placed (one barycentre pass)
     const pos = new Map();
     const rows = [];
     for (const ly of layers) {
@@ -599,15 +964,15 @@
   }
 
   function edgePath(a, b) {
-    if (b.y > a.y + 1) {                       // downward
+    if (b.y > a.y + 1) {
       const y1 = a.y + a.h, y2 = b.y - 2, dy = (y2 - y1) / 2;
       return `M${a.cx},${y1} C${a.cx},${y1 + dy} ${b.cx},${y2 - dy} ${b.cx},${y2}`;
     }
-    if (b.y < a.y - 1) {                       // upward (cycle / back edge): loop round the right side
+    if (b.y < a.y - 1) {
       const x1 = a.x + a.w, x2 = b.x + b.w + 2, bend = Math.max(x1, x2) + 34;
       return `M${x1},${a.cy} C${bend},${a.cy} ${bend},${b.cy} ${x2},${b.cy}`;
     }
-    const right = b.x > a.x;                   // same row
+    const right = b.x > a.x;
     const x1 = right ? a.x + a.w : a.x, x2 = right ? b.x - 2 : b.x + b.w + 2;
     return `M${x1},${a.cy} C${(x1 + x2) / 2},${a.cy - 26} ${(x1 + x2) / 2},${b.cy - 26} ${x2},${b.cy}`;
   }
@@ -620,23 +985,23 @@
   }
   let svgSeq = 0;
 
-  // opts: { ids, maxCols, current, visited:Set, route:[[from,to,done]] }
+  // opts: { ids, maxCols, current, failed, visited:Set, route:[[from,to,done]], label }
   function drawMap(opts) {
     const g = S.data.graph, byId = nodeById();
     const lay = layoutGraph(opts.ids, g.edges, opts.maxCols);
     const uid = 'm' + (++svgSeq);
-    const extra = 44; // room for back-edge loops on the right
+    const extra = 44;
     const svg = s('svg', { class: 'map-svg', viewBox: `0 0 ${lay.W + extra} ${lay.H}`, role: 'img',
                            style: `max-width:${lay.W + extra}px`, 'aria-labelledby': uid + '-t' });
     svg.appendChild(s('title', { id: uid + '-t', text: opts.label }));
     const marker = (id, color) => s('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
       s('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }));
-    svg.appendChild(s('defs', null, marker(uid + '-g', '#9AA5A0'), marker(uid + '-b', '#2457C5')));
+    const edgeCol = opts.route ? '#3F4B47' : '#6B7873';
+    svg.appendChild(s('defs', null, marker(uid + '-g', edgeCol), marker(uid + '-b', COL.accent)));
     const ge = s('g', { fill: 'none' });
     for (const e of lay.edges) {
       const a = lay.boxes.get(e.from), b = lay.boxes.get(e.to);
-      ge.appendChild(s('path', { d: edgePath(a, b), stroke: opts.route ? '#C9D0CB' : '#9AA5A0', 'stroke-width': 1.2,
-                                 'marker-end': `url(#${uid}-g)` }));
+      ge.appendChild(s('path', { d: edgePath(a, b), stroke: edgeCol, 'stroke-width': 1.2, 'marker-end': `url(#${uid}-g)` }));
     }
     svg.appendChild(ge);
     if (opts.route) {
@@ -644,8 +1009,8 @@
       for (const [f, t, done] of opts.route) {
         const a = lay.boxes.get(f), b = lay.boxes.get(t);
         if (!a || !b) continue;
-        gr.appendChild(s('path', { d: edgePath(a, b), stroke: '#2457C5', 'stroke-width': done ? 2.6 : 1.6,
-          'stroke-dasharray': done ? null : '5 5', opacity: done ? 1 : 0.55, 'marker-end': `url(#${uid}-b)` }));
+        gr.appendChild(s('path', { d: edgePath(a, b), stroke: COL.accent, 'stroke-width': done ? 2.6 : 1.6,
+          'stroke-dasharray': done ? null : '5 5', opacity: done ? 1 : 0.5, 'marker-end': `url(#${uid}-b)` }));
       }
       svg.appendChild(gr);
     }
@@ -655,20 +1020,65 @@
     for (const [id, b] of lay.boxes) {
       const n = byId.get(id) || { files: 0, code_lines: 0 };
       const cur = opts.current === id, vis = opts.visited && opts.visited.has(id);
-      const fill = cur ? '#2457C5' : vis ? '#E6EEFC' : '#FFFFFF';
-      const stroke = cur || vis ? '#2457C5' : '#C9D0CB';
-      const ink = cur ? '#FFFFFF' : vis ? '#1A3F91' : '#1B2A30';
-      const sub = cur ? '#E6EEFC' : vis ? '#1A3F91' : '#56636B';
+      const curFailed = cur && opts.failed;
+      const fill = curFailed ? '#1D262B' : cur ? COL.fill : vis ? '#22314A' : '#1D262B';
+      const stroke = curFailed ? COL.warn : cur || vis ? COL.accent : '#8E9A95';
+      const ink = cur && !curFailed ? '#FFFFFF' : '#E6EAE8';
+      const sub = curFailed ? COL.warn : cur ? '#FFFFFF' : vis ? '#C9D1CD' : '#8E9A95';
       const lines = n.code_lines;
       svg.appendChild(s('g', null,
         s('title', { text: `${id}: ${n.files} file${n.files === 1 ? '' : 's'}, ${lines} lines of code` +
-                           (cur ? ' (current stop)' : vis ? ' (visited)' : '') }),
-        s('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill, stroke, 'stroke-width': cur || vis ? 1.8 : 1.2 }),
+                           (cur ? (curFailed ? ' (current stop, not verified)' : ' (current stop)') : vis ? ' (visited)' : '') }),
+        s('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill, stroke, 'stroke-width': cur || vis ? 2 : 1.2,
+                    'stroke-dasharray': curFailed ? '5 3' : null }),
         s('text', { class: 'nlabel', x: b.cx, y: b.y + 22, 'text-anchor': 'middle', fill: ink, text: shortLabel(id) }),
         s('text', { class: 'nstat', x: b.cx, y: b.y + 39, 'text-anchor': 'middle', fill: sub,
                     text: `${n.files} file${n.files === 1 ? '' : 's'} · ${lines} lines` })));
     }
     return svg;
+  }
+
+  // The text list of modules and imports, shown under the map in every mode.
+  function moduleList(ids) {
+    const byId = nodeById();
+    const shown = new Set(ids);
+    return h('details', { style: 'margin-top:14px' }, h('summary', { text: 'Modules and imports as a list' }),
+      h('ul', { class: 'modlist' }, ids.map(id => {
+        const outs = [...new Set(S.data.graph.edges.filter(e => e.from === id && e.to !== id && byId.has(e.to) && shown.has(e.to)).map(e => e.to))];
+        const n = byId.get(id);
+        return h('li', null, h('span', { class: 'path', text: id }),
+          n ? h('span', { class: 'stat', text: ` (${n.code_lines} lines)` }) : null,
+          outs.length ? ' imports ' + outs.join(', ') : ' imports no other module');
+      })));
+  }
+
+  function graphLinks(ids, routePairs) {
+    // import edges, plus route hops that are not import edges; routeIdx = indices of tour hops on this link
+    const shown = new Set(ids), out = [], byKey = new Map();
+    for (const e of S.data.graph.edges) {
+      const k = e.from + '\u0000' + e.to;
+      if (e.from === e.to || !shown.has(e.from) || !shown.has(e.to) || byKey.has(k)) continue;
+      const l = { source: e.from, target: e.to, edge: true, routeIdx: [] };
+      byKey.set(k, l); out.push(l);
+    }
+    for (const [a, b, i] of routePairs || []) {
+      if (!shown.has(a) || !shown.has(b)) continue;
+      const l = byKey.get(a + '\u0000' + b) || byKey.get(b + '\u0000' + a);   // import edge (either way) or earlier hop
+      if (l) { l.routeIdx.push(i); continue; }
+      const r = { source: a, target: b, edge: false, routeIdx: [i] };
+      byKey.set(a + '\u0000' + b, r); out.push(r);
+    }
+    return out;
+  }
+
+  function moduleInfo(id) {
+    const byId = nodeById(), n = byId.get(id);
+    if (!n) return '';
+    const outs = [...new Set(S.data.graph.edges.filter(e => e.from === id && e.to !== id).map(e => e.to))];
+    const ins = [...new Set(S.data.graph.edges.filter(e => e.to === id && e.from !== id).map(e => e.from))];
+    return `${id}: ${n.files} file${n.files === 1 ? '' : 's'}, ${n.code_lines} lines of code. ` +
+           (outs.length ? `Imports ${outs.join(', ')}. ` : 'Imports no other module. ') +
+           (ins.length ? `Imported by ${ins.join(', ')}.` : 'Not imported by another module.');
   }
 
   function viewMap() {
@@ -679,18 +1089,27 @@
       type: 'button', class: 'btn', id: 'toggle-map', 'aria-pressed': String(S.showAllMap),
       onclick: () => { S.showAllMap = !S.showAllMap; render(); },
       text: S.showAllMap ? 'Hide modules with no code' : `Show all (${hidden.length} with no code hidden)` }) : null;
-    const byId = nodeById();
+    const mm = ids.length ? mapMode() : { mode: '2d' };
+    let mapEl, legend = null;
+    const info = h('p', { class: 'map-info', 'aria-live': 'polite' });
+    if (mm.mode === '3d') {
+      const ctl = use3D({ key: 'map:' + S.showAllMap, kind: 'map', ids, links: graphLinks(ids), bg: '#161D21',
+        onNode: id => { S.selected = id; info.textContent = moduleInfo(id); if (G3.ctl) G3.ctl.setState({ selected: id }); } });
+      ctl.setState({ selected: S.selected });
+      if (S.selected && ids.includes(S.selected)) info.textContent = moduleInfo(S.selected);
+      mapEl = h('div', { class: 'stage map-stage' }, ctl.el);
+      legend = h('ul', { class: 'legend' },
+        h('li', { text: 'Drag to rotate, scroll to zoom, right-drag to pan. Click a sphere for its imports. Bigger spheres hold more code.' }));
+    } else {
+      mapEl = h('div', { class: 'map-wrap' }, drawMap({ ids, maxCols: narrow.matches ? 2 : 4, label: `Module map with ${ids.length} modules` }));
+    }
     return h('section', null,
-      sectionHead('Map', 'Modules from the scanner, drawn as boxes. An arrow points from a module to a module it imports; importers sit above what they use. Built by code, not by a model.'),
+      sectionHead('Map', 'Modules from the scanner. An arrow points from a module to a module it imports. Built by code, not by a model.'),
       nodes.length ? [
-        h('div', { class: 'map-tools' }, toggle, h('span', { class: 'stat', text: `${ids.length} modules · ${S.data.graph.edges.length} import links` })),
-        h('div', { class: 'map-wrap' }, drawMap({ ids, maxCols: narrow.matches ? 2 : 4, label: `Module map with ${ids.length} modules` })),
-        h('details', { style: 'margin-top:14px' }, h('summary', { text: 'Modules and imports as a list' }),
-          h('ul', null, ids.map(id => {
-            const outs = S.data.graph.edges.filter(e => e.from === id && byId.has(e.to)).map(e => e.to);
-            return h('li', null, h('span', { class: 'path', text: id }),
-              outs.length ? ' imports ' + outs.join(', ') : ' imports no other module');
-          })))]
+        h('div', { class: 'map-tools' }, toggle, modeTools(mm),
+          h('span', { class: 'stat', text: `${ids.length} modules · ${S.data.graph.edges.length} import links` })),
+        mapEl, legend, mm.mode === '3d' ? info : null,
+        moduleList(ids)]
         : empty('The walkthrough has no module graph.'));
   }
 
@@ -738,28 +1157,26 @@
       })) : empty('No tours in this walkthrough.'));
   }
 
-  function viewTour(ti, si) {
-    const f = S.data.flows[ti], stop = f.stops[si], n = f.stops.length;
-    const byId = nodeById();
-    const inGraph = m => m && byId.has(m);
-    // map: modules with code, plus any module the tour passes through
-    const routeMods = new Set(f.stops.map(x => x.module).filter(inGraph));
-    const ids = S.data.graph.nodes.filter(x => x.code_lines !== 0 || routeMods.has(x.id)).map(x => x.id);
-    const visited = new Set(f.stops.slice(0, si).map(x => x.module).filter(inGraph));
-    const current = inGraph(stop.module) ? stop.module : null;
-    if (current) visited.delete(current);
-    const route = [];
-    for (let i = 0; i + 1 < n; i++) {
-      const a = f.stops[i].module, b = f.stops[i + 1].module;
-      if (inGraph(a) && inGraph(b) && a !== b) route.push([a, b, i + 1 <= si]);
-    }
-    const failed = stop.check === 'failed';
+  // ---------- tour ----------
+  const sheetRoot = () => document.getElementById('sheet-root');
 
+  function stopNote(stop, current) {
+    if (current) return null;
+    return h('p', { class: 'note-mod', text: stop.module
+      ? `This stop's module (${stop.module}) is not on the map, so the map stays where it was.`
+      : 'This stop is not tied to a module on the map, so the map stays where it was.' });
+  }
+
+  // panel content: "Stop k of n", title, file, explanation, code, Previous/Next, stop list
+  function panelContent(ti, si, opts) {
+    const f = S.data.flows[ti], stop = f.stops[si], n = f.stops.length;
+    const failed = stop.check === 'failed';
     const go = k => () => { location.hash = `#tour/${ti}/${k}`; };
-    const panel = h('div', { class: 'panel', 'aria-live': 'polite' },
-      h('p', { class: 'stop-count' }, `Stop ${si + 1} of ${n}`, failed ? [' · ', h('span', { class: 'tag nv', text: 'Not verified' })] : null),
+    return [
+      opts.noCount ? null : h('p', { class: 'stop-count' }, `Stop ${si + 1} of ${n}`, failed ? [' · ', h('span', { class: 'tag nv', text: 'Not verified' })] : null),
       h('h3', { class: 'stop-title', id: 'stop-title', text: stop.title }),
       stop.ref ? h('p', { class: 'where' }, refEl(stop.ref)) : null,
+      stopNote(stop, opts.current),
       failed
         ? h('div', { class: 'warn', role: 'note' },
             h('strong', { text: 'Not verified: the grounding check could not confirm this stop against the code.' }),
@@ -767,11 +1184,7 @@
             stop.explanation ? h('p', { class: 'claim', text: stop.explanation }) : null)
         : (stop.explanation ? h('p', { class: 'explain', text: stop.explanation }) : null),
       stop.ref ? codeView(stop.ref) : null,
-      h('div', { class: 'navrow' },
-        h('button', { type: 'button', class: 'btn', id: 'prev-stop', disabled: si === 0, onclick: go(si - 1), text: '← Previous' }),
-        si < n - 1
-          ? h('button', { type: 'button', class: 'btn primary', id: 'next-stop', onclick: go(si + 1), text: 'Next →' })
-          : h('a', { class: 'btn primary', id: 'next-stop', href: '#tours', text: 'Finish tour' })),
+      opts.noNav ? null : navRow(ti, si, go),
       h('p', { class: 'kbd-hint', text: 'Tip: the ← and → keys move between stops.' }),
       h('p', { class: 'label', text: 'All stops' }),
       h('ol', { class: 'stops' }, f.stops.map((x, i) => {
@@ -782,24 +1195,122 @@
           h('span', { class: 'st' }, h('span', { class: 'vh', text: `Stop ${i + 1}: ` }),
             h('span', { class: 'st-title', text: x.title }),
             x.check === 'failed' ? [' ', h('span', { class: 'tag nv', text: 'not verified' })] : null)));
-      })));
+      })),
+    ];
+  }
+  function navRow(ti, si, go, compact) {
+    const n = S.data.flows[ti].stops.length;
+    const cls = compact ? ' sm' : '';
+    return h('div', { class: compact ? null : 'navrow', style: compact ? 'display:flex;gap:6px' : null },
+      h('button', { type: 'button', class: 'btn' + cls, id: 'prev-stop', disabled: si === 0, onclick: go(si - 1),
+                    'aria-label': compact ? 'Previous stop' : null, text: compact ? '←' : '← Previous' }),
+      si < n - 1
+        ? h('button', { type: 'button', class: 'btn primary' + cls, id: 'next-stop', onclick: go(si + 1),
+                        'aria-label': compact ? 'Next stop' : null, text: compact ? '→' : 'Next →' })
+        : h('a', { class: 'btn primary' + cls, id: 'next-stop', href: '#tours', text: compact ? 'Done' : 'Finish tour' }));
+  }
+
+  function bottomSheet(ti, si, current) {
+    const f = S.data.flows[ti], stop = f.stops[si];
+    const collapsed = S.sheetCollapsed;
+    const go = k => () => { location.hash = `#tour/${ti}/${k}`; };
+    const sheet = h('div', { class: 'sheet', role: 'region', 'aria-label': 'Tour stop' });
+    const grip = h('button', { type: 'button', class: 'sheet-grip', id: 'sheet-toggle', 'aria-expanded': String(!collapsed),
+                               'aria-controls': 'sheet-body',
+                               title: collapsed ? 'Show the stop (or drag up)' : 'Hide the stop (or drag down)' },
+      h('span', { class: 'sg-count' }, `Stop ${si + 1} of ${f.stops.length}`,
+        stop.check === 'failed' ? [' · ', h('span', { class: 'tag nv', text: 'Not verified' })] : null,
+        h('span', { class: 'vh', text: collapsed ? ' (collapsed, press to expand)' : ' (press to collapse)' })),
+      collapsed ? h('span', { class: 'sg-title', text: stop.title }) : null);
+    const setCollapsed = c => { S.sheetCollapsed = c; render(); };
+    let drag = null, dragged = false;
+    grip.addEventListener('pointerdown', e => { drag = { y: e.clientY, id: e.pointerId }; dragged = false; });
+    grip.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(dy) > 6) {
+        dragged = true;
+        try { grip.setPointerCapture(drag.id); } catch (err) { /* ignore */ }
+        sheet.classList.add('dragging');
+        sheet.style.transform = `translateY(${Math.max(collapsed ? -40 : 0, dy)}px)`;
+      }
+    });
+    const endDrag = e => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y;
+      drag = null;
+      sheet.style.transform = ''; sheet.classList.remove('dragging');
+      if (dragged && Math.abs(dy) > 30) setCollapsed(dy > 0);
+    };
+    grip.addEventListener('pointerup', endDrag);
+    grip.addEventListener('pointercancel', endDrag);
+    grip.addEventListener('click', () => { if (dragged) { dragged = false; return; } setCollapsed(!collapsed); });
+    sheet.append(h('div', { class: 'sheet-bar' }, grip, collapsed ? navRow(ti, si, go, true) : null));
+    if (!collapsed) sheet.append(h('div', { class: 'sheet-body', id: 'sheet-body', 'aria-live': 'polite' },
+      panelContent(ti, si, { current, noCount: true })));
+    return sheet;
+  }
+
+  function viewTour(ti, si) {
+    const f = S.data.flows[ti], stop = f.stops[si], n = f.stops.length;
+    const byId = nodeById();
+    const inGraph = m => m && byId.has(m);
+    const routeMods = new Set(f.stops.map(x => x.module).filter(inGraph));
+    const ids = S.data.graph.nodes.filter(x => S.showAllMap || x.code_lines !== 0 || routeMods.has(x.id)).map(x => x.id);
+    const visited = new Set(f.stops.slice(0, si).map(x => x.module).filter(inGraph));
+    const current = inGraph(stop.module) ? stop.module : null;
+    if (current) visited.delete(current);
+    const failed = stop.check === 'failed';
+    // route hops between consecutive stops' modules; hop i (stop i -> i+1) is "done" once we reach stop i+1
+    const pairs = [], route = [];
+    for (let i = 0; i + 1 < n; i++) {
+      const a = f.stops[i].module, b = f.stops[i + 1].module;
+      if (inGraph(a) && inGraph(b) && a !== b) { pairs.push([a, b, i]); route.push([a, b, i + 1 <= si]); }
+    }
+    const mm = ids.length ? mapMode() : { mode: '2d' };
+    const onPhone = phone.matches;
+    const head = [
+      h('a', { class: 'crumb', href: '#tours', text: '← All tours' }),
+      h('h2', { text: f.title }),
+      f.summary ? h('p', { style: 'max-width:72ch', text: f.summary }) : null,
+    ];
+    const tools = h('div', { class: 'map-tools', style: 'margin:12px 0 0' }, modeTools(mm));
+    const legend = h('ul', { class: 'legend' },
+      h('li', null, h('i', { class: mm.mode === '3d' ? 'cur dot' : 'cur' }), 'current stop'),
+      h('li', null, h('i', { class: mm.mode === '3d' ? 'vis dot' : 'vis' }), 'visited'),
+      h('li', null, h('i', { class: 'route' }), 'tour route so far'),
+      h('li', null, h('i', { class: mm.mode === '3d' ? 'nv dot' : 'nv' }), 'current stop, not verified'),
+      mm.mode === '3d' ? h('li', { text: 'Drag to rotate, scroll to zoom. Click a sphere on the route to jump to its stop.' }) : null);
+
+    if (mm.mode === '3d' && !onPhone) {
+      const ctl = use3D({ key: 'tour:' + ti + ':' + S.showAllMap, kind: 'tour', ids, links: graphLinks(ids, pairs), bg: '#0F1417',
+        onNode: id => {
+          const k = f.stops.findIndex(x => x.module === id);
+          if (k >= 0) location.hash = `#tour/${ti}/${k}`;
+        } });
+      ctl.setState({ stop: si, current, visited, failed });
+      const panel = h('div', { class: 'float-panel', 'aria-live': 'polite', role: 'region', 'aria-label': 'Tour stop' },
+        panelContent(ti, si, { current }));
+      return h('section', null, head,
+        h('div', { class: 'stage tour-stage' }, ctl.el, panel),
+        tools, legend, moduleList(ids));
+    }
 
     const mapBox = h('div', { class: 'tour-map' },
       h('div', { class: 'map-wrap' },
-        ids.length ? drawMap({ ids, maxCols: narrow.matches ? 2 : 3, current, visited, route,
+        ids.length ? drawMap({ ids, maxCols: narrow.matches ? 2 : 3, current, failed, visited, route,
                                label: `Module map. Current stop is in ${current || 'no mapped module'}.` })
                    : empty('No module graph.'),
-        h('ul', { class: 'legend' },
-          h('li', null, h('i', { class: 'cur' }), 'current stop'),
-          h('li', null, h('i', { class: 'vis' }), 'visited'),
-          h('li', null, h('i', { class: 'route' }), 'tour route')),
-        !current ? h('p', { class: 'quiet', text: stop.module ? `This stop's module (${stop.module}) is not on the map.` : 'This stop is not tied to a module on the map.' }) : null));
-
-    return h('section', null,
-      h('a', { class: 'crumb', href: '#tours', text: '← All tours' }),
-      h('h2', { text: f.title }),
-      f.summary ? h('p', { style: 'color:var(--secondary);max-width:72ch', text: f.summary }) : null,
-      h('div', { class: 'tour-grid' }, mapBox, panel));
+        legend),
+      tools);
+    if (onPhone) {
+      sheetRoot().replaceChildren(bottomSheet(ti, si, current));
+      document.body.classList.add('has-sheet');
+      if (S.sheetCollapsed) document.body.classList.add('sheet-collapsed');
+      return h('section', null, head, mapBox, moduleList(ids));
+    }
+    const panel = h('div', { class: 'panel', 'aria-live': 'polite' }, panelContent(ti, si, { current }));
+    return h('section', null, head, h('div', { class: 'tour-grid' }, mapBox, panel), moduleList(ids));
   }
 
   // ---------- code: raw file at the walkthrough's commit, cached per file ----------
@@ -813,16 +1324,14 @@
         if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
         return lines;
       });
-      p.catch(() => fileCache.delete(file)); // let a later visit retry
+      p.catch(() => fileCache.delete(file));
       fileCache.set(file, p);
     }
     return fileCache.get(file);
   }
 
   function codeFallback(ref, why) {
-    const url = blobUrl(ref);
-    return h('p', { class: 'quiet' }, why, url ? [' ', h('a', { href: url, target: '_blank', rel: 'noopener noreferrer',
-      text: 'Open ' + refText(ref) + ' on GitHub' }), '.'] : null);
+    return h('div', { class: 'quiet fallback' }, h('span', { text: why }), ghButton(ref, true));
   }
 
   function codeView(ref) {
@@ -859,13 +1368,12 @@
       code.appendChild(h('span', { class: 'ln-row' + (cited ? ' cited' : '') },
         h('span', { class: 'ln', text: String(i) }), lines[i - 1] + '\n'));
     }
-    const url = blobUrl(ref);
     return h('figure', { class: 'code' },
       h('pre', { tabindex: '0', 'aria-label': 'Code from ' + refText(ref) }, code),
       h('figcaption', null,
-        capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
-        'At commit ', h('span', { class: 'mono', text: S.commit.slice(0, 7) }), '. ',
-        url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: 'View on GitHub' }) : null));
+        h('span', null, capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
+          'At commit ', h('span', { class: 'mono', text: S.commit.slice(0, 7) }), '.'),
+        ghButton(ref, true)));
   }
 
   function viewGlossary() {
@@ -874,7 +1382,7 @@
       sectionHead('Glossary', 'Words you will meet in this codebase, and what they mean here.'),
       h('div', { class: 'card' },
         g.length ? h('dl', { class: 'rows' }, g.map(t => [
-          h('dt', null, h('b', { style: 'color:var(--ink);overflow-wrap:anywhere', text: t.term })),
+          h('dt', null, h('b', { style: 'color:var(--text);overflow-wrap:anywhere', text: t.term })),
           h('dd', null, h('p', { text: t.meaning }), t.ref ? h('p', null, refEl(t.ref)) : null)]))
           : empty('No glossary entries.')));
   }
