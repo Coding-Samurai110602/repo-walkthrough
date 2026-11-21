@@ -74,12 +74,13 @@ def _model_line(ev: dict) -> str:
     tail = (f"{tok.get('input', 0)}+{tok.get('output', 0)} tokens" if tok else "no token count")
     if ev["stage"] == "error":
         tail = f"ERROR {ev['error']}"
-    return (f"    model  {ev['agent']} [{ev['step']}] gate {_secs(ev['gate_wait_s'])}, "
+    step = f"{ev['step']} {ev['part']}" if ev.get("part") else ev["step"]
+    return (f"    model  {ev['agent']} [{step}] gate {_secs(ev['gate_wait_s'])}, "
             f"request {_secs(ev['duration_s'])}, {tail}")
 
 
 def _tool_line(ev: dict) -> str:
-    flag = "" if ev["status"] == "ok" else " (error result)"
+    flag = {"ok": "", "repeated": " (repeated, not run)"}.get(ev["status"], " (error result)")
     return (f"    tool   {ev['agent']} {ev['tool']}({ev['args']}) {_secs(ev['duration_s'])}, "
             f"{ev['output_chars']} chars{flag}")
 
@@ -213,15 +214,20 @@ def _make_handler_class():
 
     class EventHandler(BaseCallbackHandler):
         """Emits model_call and tool_call events. The agent label and step come from the run
-        config's metadata ("agent", "step"), set by code in pipeline.py and check.py."""
+        config's metadata ("agent", "step", and "part" for chunks), set by code in pipeline.py.
+        It also adds up each call's tokens under the config's metadata "item" (never emitted),
+        so the pipeline can report tokens per item and per run."""
 
         def __init__(self, sink, model: str = "", timed: bool = False):
             self.sink = sink
             self.model = model
             self.timed = timed            # True when the model's limiter reports its gate (config.py)
             self._calls: dict = {}
+            self._items: dict = {}           # run_id -> metadata "item", for token totals
             self._tools: dict = {}
             self._lock = threading.Lock()
+            self.item_tokens: dict = {}      # item key -> total tokens
+            self.total_tokens = 0
 
         # ---- model calls
         def _emit_call(self, c: dict):
@@ -241,8 +247,12 @@ def _make_handler_class():
             c = {"call_id": str(run_id), "agent": md.get("agent", "unknown"), "step": md.get("step", "work"),
                  "model": md.get("ls_model_name") or self.model, "stage": "queued", "queued_at": now,
                  "sent_at": None, "ended_at": None, "tokens": None, "error": None}
+            if md.get("part"):
+                c["part"] = str(md["part"])
             with self._lock:
                 self._calls[run_id] = c
+                if md.get("item"):
+                    self._items[run_id] = str(md["item"])
             self._emit_call(dict(c))
             if self.timed:
                 _waiting().append((self, run_id))
@@ -262,10 +272,20 @@ def _make_handler_class():
             _unwait(run_id)
             with self._lock:
                 c = self._calls.pop(run_id, None)
+                item = self._items.pop(run_id, None)
+                total = (fields.get("tokens") or {}).get("total", 0) if c is not None else 0
+                self.total_tokens += total
+                if item:
+                    self.item_tokens[item] = self.item_tokens.get(item, 0) + total
             if c is None:
                 return
             c.update(ended_at=time.time(), **fields)
             self._emit_call(c)
+
+        def tokens_of_item(self, item: str) -> int:
+            """Tokens reported so far by calls whose config carried metadata item == item."""
+            with self._lock:
+                return self.item_tokens.get(item, 0)
 
         def on_llm_end(self, response, *, run_id, parent_run_id=None, **kwargs):
             tokens = None
@@ -313,7 +333,10 @@ def _make_handler_class():
         def on_tool_end(self, output, *, run_id, parent_run_id=None, **kwargs):
             text = getattr(output, "content", output)   # ToolNode passes a ToolMessage
             text = text if isinstance(text, str) else str(text)
-            self._tool_end(run_id, "error_result" if text.startswith("Error:") else "ok", len(text))
+            from .tools import REPEATED_PREFIX
+            status = ("error_result" if text.startswith("Error:") else
+                      "repeated" if text.startswith(REPEATED_PREFIX) else "ok")
+            self._tool_end(run_id, status, len(text))
 
         def on_tool_error(self, error, *, run_id, parent_run_id=None, **kwargs):
             # our tools never raise; this is a bad call (e.g. invalid arguments) that ToolNode
@@ -333,6 +356,16 @@ def make_handler(sink, model: str = "", timed: bool = False):
     return _HANDLER_CLASS(sink, model=model, timed=timed)
 
 
-def agent_config(agent: str, step: str, **extra) -> dict:
-    """Run config that labels every model and tool call under it (SPEC "Agent labels")."""
-    return {"metadata": {"agent": agent, "step": step}, "tags": [agent, f"step:{step}"], **extra}
+def agent_config(agent: str, step: str, *, item: str | None = None, part: str | None = None,
+                 callbacks: list | None = None, **extra) -> dict:
+    """Run config that labels every model and tool call under it (SPEC "Agent labels"). item keys the
+    token count (never emitted); part is "k/n" for chunk calls; callbacks carry the event handler."""
+    md = {"agent": agent, "step": step}
+    if item:
+        md["item"] = item
+    if part:
+        md["part"] = part
+    cfg = {"metadata": md, "tags": [agent, f"step:{step}"], **extra}
+    if callbacks:
+        cfg["callbacks"] = callbacks
+    return cfg

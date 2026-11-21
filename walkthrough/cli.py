@@ -2,6 +2,7 @@
 
     python -m walkthrough.cli path/to/repo                    # writes walkthrough.json
     python -m walkthrough.cli path/to/repo --scan-only        # map only, no model calls
+    python -m walkthrough.cli path/to/repo --estimate         # planned calls, tokens and time, no model calls
     python -m walkthrough.cli path/to/repo --cache .walkthrough-cache --commit $GITHUB_SHA
 
 --commit and --source default to the scanned repo's HEAD and origin remote.
@@ -74,6 +75,8 @@ def main(argv=None):
     ap.add_argument("--rpm", type=float, default=None,
                     help="model calls per minute (default 14, or WALKTHROUGH_RPM); 0 turns the limit off")
     ap.add_argument("--scan-only", action="store_true")
+    ap.add_argument("--estimate", action="store_true",
+                    help="print the planned calls per phase, estimated tokens and time; no model calls")
     ap.add_argument("--debug", action="store_true",
                     help="print every HTTP request and its status code, and one line per model and tool call")
     args = ap.parse_args(argv)
@@ -97,6 +100,16 @@ def main(argv=None):
         Path(args.out).write_text(json.dumps(repo_map, indent=2))
         print(f"\nWrote the map to {args.out}")
         return
+    if args.estimate:
+        import os
+        from dotenv import load_dotenv
+        from .config import DEFAULT_MODEL
+        from .workplan import estimate, format_estimate
+        load_dotenv()
+        print()
+        print(format_estimate(estimate(repo_map, args.repo, args.max_concurrency),
+                              args.model or os.getenv("WALKTHROUGH_MODEL", DEFAULT_MODEL)))
+        return
 
     commit = args.commit or git_commit(args.repo)
     source = args.source or git_source(args.repo)
@@ -109,16 +122,18 @@ def main(argv=None):
     from .pipeline import run
 
     try:
-        walkthrough, stats = run(get_model(args.model, args.rpm), RepoView(args.repo, repo_map), commit=commit,
-                                 cache_dir=args.cache, max_concurrency=args.max_concurrency,
-                                 source=source, visibility=args.visibility, sink=sink)
+        result, stats = run(get_model(args.model, args.rpm), RepoView(args.repo, repo_map), commit=commit,
+                            cache_dir=args.cache, max_concurrency=args.max_concurrency,
+                            source=source, visibility=args.visibility, sink=sink, out=args.out)
     except SetupError as e:                    # 401/403/404: every call would fail, so stop now
         print(f"\nStopped: {e}", file=sys.stderr)
         return 1
-    Path(args.out).write_text(json.dumps(walkthrough, indent=2))
-    print(f"\nWrote {args.out}: {stats['modules']} modules, {stats['flows']} tours, "
-          f"{stats['unsupported']} unsupported claims, {stats['tokens']} worker tokens, {stats['seconds']} s")
-    for line in walkthrough["unsupported"]:
+    index = result["index"]
+    print(f"\nWrote {args.out} and {len(index['parts'])} part(s): {stats['files_explained']} files explained, "
+          f"{stats['files_summarized']} summarised, {stats['files_skipped']} skipped; {stats['modules']} modules, "
+          f"{stats['module_tours']} module tours, {stats['flows']} flows, {stats['unsupported_stops']} unsupported "
+          f"stops, {stats['tokens']} tokens, {stats['seconds']} s")
+    for line in index["unsupported"]:
         print("  unsupported:", line)
 
 
