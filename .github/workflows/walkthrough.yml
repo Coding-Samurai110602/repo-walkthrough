@@ -1,0 +1,74 @@
+# Rebuild the walkthrough on every merge to main and publish it with GitHub Pages.
+# Copy this file into the repo you want a walkthrough for, then in that repo:
+#   Settings > Pages > Source: GitHub Actions
+#   Settings > Secrets and variables > Actions > New secret: GOOGLE_API_KEY
+name: walkthrough
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: walkthrough
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: your-team/repo-walkthrough   # TODO: this tool's own repo
+          path: .walkthrough-tool
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r .walkthrough-tool/requirements.txt
+
+      # Module notes are cached by a hash of their files, so a merge that
+      # touches one module re-explains only that module.
+      - uses: actions/cache@v4
+        with:
+          path: .walkthrough-cache
+          key: walkthrough-${{ github.sha }}
+          restore-keys: walkthrough-
+
+      - name: Generate
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          cd .walkthrough-tool
+          python -m walkthrough.cli "$GITHUB_WORKSPACE" \
+            --out "$GITHUB_WORKSPACE/walkthrough.json" \
+            --cache "$GITHUB_WORKSPACE/.walkthrough-cache" \
+            --commit "$GITHUB_SHA" --max-concurrency 2
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r .walkthrough-tool/viewer/. _site/
+          cp walkthrough.json _site/walkthrough.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
