@@ -74,8 +74,9 @@ and the viewer. Change them only by asking first, never by drifting.
   GitHub Actions all change. If you are unsure a parameter or field exists,
   check the installed package or make a small real call, and say you checked.
 - **Never commit `.env`** or print a key. `git status` before every commit.
-- **Nothing from a cloned repo runs.** The app's only subprocess is `git clone`
-  and `git rev-parse` with the fixed arguments in SPEC.md: no symlinks, no
+- **Nothing from a cloned repo runs.** The app's only subprocesses are `git clone
+  --no-checkout`, `ls-tree`, `checkout` and `rev-parse` with the fixed arguments and
+  environment in SPEC.md: no symlinks, no
   hooks, no submodules, no LFS. No installs, no imports from the clone, no
   scripts. Do not loosen the URL check or the clone limits.
 - **The key stays on the server.** `GOOGLE_API_KEY` never appears in an API

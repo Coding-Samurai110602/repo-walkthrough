@@ -299,14 +299,49 @@ App-only event types go into the same stream with the same envelope:
    only on `200` with `"private": false`. A `404` means not found or private,
    and the app refuses both with the same message. Refuse when the API's `size`
    (KB) is over `MAX_REPO_KB`. Use `full_name` as `source`.
-3. **Clone.** Into a fresh temporary folder, with fixed arguments and no shell:
-   `git -c core.symlinks=false -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always clone --depth 1 --single-branch --no-tags --no-recurse-submodules https://github.com/<full_name>.git <tmp>`
-   Environment: `GIT_TERMINAL_PROMPT=0`, `GIT_LFS_SKIP_SMUDGE=1`. Timeout:
-   `CLONE_TIMEOUT_S`. After cloning, refuse and delete the clone if the checkout
-   is over `MAX_CHECKOUT_MB` or `MAX_FILES`. Defaults (constants in
-   `app/config.py`): `MAX_REPO_KB = 100_000`, `CLONE_TIMEOUT_S = 120`,
-   `MAX_CHECKOUT_MB = 200`, `MAX_FILES = 20_000`.
-4. **Commit and source.** `commit` = `git -C <tmp> rev-parse HEAD`,
+3. **Clone, measure, then check out.** Three fixed git commands, no shell.
+   `<GITCFG>` stands for `-c core.symlinks=false -c core.hooksPath=/dev/null
+   -c protocol.allow=never -c protocol.https.allow=always`. These are git's
+   global `-c` options, which are not saved into the clone, so every command
+   repeats them.
+   1. `git <GITCFG> clone --no-checkout --depth 1 --single-branch --no-tags --no-recurse-submodules https://github.com/<full_name>.git <tmp>/<repo>`
+      fetches history without writing any files.
+   2. `git <GITCFG> -C <tmp>/<repo> ls-tree -r -l -z HEAD` lists every path
+      with its blob size. Add up the sizes and count the entries. If the total
+      is over `MAX_CHECKOUT_MB` or the count is over `MAX_FILES`, refuse and
+      delete the clone without checking out. Entries with no size, such as
+      submodule commits, count as files of size 0.
+   Before checkout, write `<tmp>/<repo>/.git/info/attributes` (create
+   `.git/info` if it is missing; open the file with `O_CREAT|O_EXCL|O_NOFOLLOW`)
+   containing exactly `* -text -eol -ident -filter -working-tree-encoding`.
+   `info/attributes` outranks every in-tree `.gitattributes` and macro, so
+   checkout writes each blob byte for byte. Without it, a repo's own
+   attributes can make checkout write up to 47 times what `ls-tree` measured
+   (measured with git 2.39.5). This adds no git command and no argument.
+   3. `git <GITCFG> -C <tmp>/<repo> checkout --quiet --force HEAD` writes the
+      files. Confirm on a real clone that this fills the working tree, and if a
+      different fixed form is needed, say so before using it.
+   4. Backstop: after checkout, measure the working tree with `lstat`
+      (skip the top-level `.git`, follow no symlinks, stop early). If it is
+      over `MAX_CHECKOUT_MB` or `MAX_FILES`, refuse and delete the clone before
+      `scan()`.
+
+   `<tmp>` is a fresh `mkdtemp()` folder. The clone goes in `<tmp>/<repo>` so
+   the scanner names the repo correctly, and the whole of `<tmp>` is deleted at
+   the end.
+
+   Environment for every git command: only `PATH`, `HOME=<empty folder in tmp>`,
+   `LANG=C`, `GIT_TERMINAL_PROMPT=0`, `GIT_LFS_SKIP_SMUDGE=1`,
+   `GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL=/dev/null`. The user's git
+   config, credential helpers and URL rewrites never apply, and no API key is
+   passed.
+
+   Each git command runs in its own process group (`start_new_session=True`).
+   On timeout the whole group is killed (`os.killpg`) and waited for before the
+   folder is deleted. `CLONE_TIMEOUT_S` covers all three commands together.
+   Defaults (constants in `app/config.py`): `MAX_REPO_KB = 100_000`,
+   `CLONE_TIMEOUT_S = 120`, `MAX_CHECKOUT_MB = 200`, `MAX_FILES = 20_000`.
+4. **Commit and source.** `commit` = `git <GITCFG> -C <tmp>/<repo> rev-parse HEAD`,
    `source` = `full_name`, `visibility` = `"public"` (verified in step 2).
 5. **Run.** `scan()`, then `pipeline.run(...)` in a worker thread with
    `TeeSink(PrintSink(), QueueSink(q))`. The model comes from
@@ -331,11 +366,27 @@ design tokens.
 **Rules**
 - Nothing from the clone ever runs: no installs, no imports from it, no scripts,
   no hooks, no submodules, no LFS. The only subprocess is `git` with the fixed
-  arguments above. The pipeline reads the clone through `scan` and `RepoView`
+  arguments and environment above. The pipeline reads the clone through `scan` and `RepoView`
   as it reads any repo.
 - `GOOGLE_API_KEY` stays on the server. It is never in an API response, an
   event, the page, or a log line. The browser talks only to this server.
 - Private repos are refused, never cloned.
+- The server checks the `Host` header (only `127.0.0.1` and `localhost`, which
+  blocks DNS rebinding). `POST /api/jobs` accepts only `application/json` and
+  checks the body size before reading it. `/docs` and `/openapi.json` are off.
+- Key values are removed from everything the server prints, stores or sends,
+  as a second guard behind not putting them there in the first place.
+- Saving or sending one event never ends a job. The clone is deleted only after
+  the pipeline thread has finished, so a second job can't start beside a
+  running one. Each clone folder holds an exclusive lock (`<tmp>/@lock`) for
+  as long as it is in use. On startup, the server deletes `walkthrough-clone-*`
+  folders left by a server that was stopped mid-job. It deletes one only if
+  its lock is free and it is more than 30 seconds old, or if it has no lock
+  file and is more than 300 seconds old. It never deletes a folder whose lock
+  another process holds, never follows symlinks, and touches nothing outside
+  that prefix in the temp folder.
+- After a crash or `SetupError`, every phase that started gets a final `phase`
+  event with status `failed` before `job_failed`.
 
 ## Out of scope for phase 1
 
