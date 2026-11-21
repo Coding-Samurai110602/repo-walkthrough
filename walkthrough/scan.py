@@ -1,4 +1,4 @@
-"""Step 1 of the pipeline: read the repo and build the map. No model calls.
+"""Step 1 of the pipeline: read the repo and build the map (SPEC.md "Repo map v2"). No model calls.
 
 Everything the agents say later has to point back at something in this map,
 so it is built from the code itself, not from a model's guess.
@@ -6,16 +6,32 @@ so it is built from the code itself, not from a model's guess.
     python -m walkthrough.scan path/to/repo            # prints a summary
     python -m walkthrough.scan path/to/repo --json     # prints the whole map
 
-Uses only the standard library, so it runs anywhere, including CI.
+Uses only the standard library, so it runs anywhere, including CI. Nothing in the scanned
+repo is run or imported; files are only read, and only inside the repo.
+
+Rules that keep it honest:
+- every text file is listed with its real line count (the same count `read_file` gives),
+  whatever its language; a file is binary only if its first 8 KB hold a NUL byte;
+- an import edge points at a real file, or the import is listed in `unresolved` with a reason;
+- secrets are never opened, symlinks are never followed out of the repo, files over
+  MAX_READ_BYTES are counted but not parsed, and a parser that fails on a crafted file
+  leaves that file without symbols instead of stopping the scan.
 """
-import ast
 import fnmatch
 import hashlib
 import json
 import os
-import re
 import sys
+from collections import Counter, deque
 from pathlib import Path
+
+from .langs import LANGUAGES, detect, detect_shebang, empty_facts, extract  # noqa: F401  (LANGUAGES re-exported)
+from .langs.imports import JS_IMPORT, JS_IMPORT_SPAN  # noqa: F401  (kept for existing callers)
+from .langs.resolve import Resolver
+from .langs.symbols import MAX_SYMBOLS_PER_FILE  # noqa: F401
+from .langs.text import LineCounter, count_lines, decode
+
+VERSION = 2
 
 # Folders that are never part of what a newcomer needs to read.
 SKIP_DIRS = {
@@ -25,48 +41,45 @@ SKIP_DIRS = {
 }
 
 # Files the agents must never read: their contents could end up in a public page.
+# Add patterns freely; never remove one without asking (AGENTS.md).
 SECRET_PATTERNS = [
     ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "*.keystore",
     "*secret*", "*credential*", "*api_key*", ".npmrc", ".pypirc",
+    "id_dsa*", "id_ecdsa*", "id_ed25519*", "*.jks", "*.ppk", ".netrc", "_netrc", ".htpasswd",
+    "*.kdbx", "*.gpg", "*.asc", "*.ovpn", "*apikey*", "*api-key*",
+    "service-account*.json", ".git-credentials", ".dockercfg", "*.tfstate", "*.tfstate.*",
+    ".envrc", ".env-*", ".env_*", ".env*", "*.env", "*.env.local", "*.env.*.local",
 ]
 SECRET_ALLOW = {"example.env", ".env.example", ".env.sample", ".env.template"}
 
-LANGUAGES = {
-    ".py": "python", ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript",
-    ".ts": "typescript", ".tsx": "typescript", ".go": "go", ".rs": "rust",
-    ".java": "java", ".rb": "ruby", ".php": "php", ".cs": "csharp",
-    ".md": "markdown", ".ipynb": "notebook", ".json": "json", ".yaml": "yaml",
-    ".yml": "yaml", ".toml": "toml", ".html": "html", ".css": "css", ".sql": "sql",
-    ".sh": "shell", ".bash": "shell", ".zsh": "shell", ".tf": "terraform", ".hcl": "terraform",
-}
-NAMED_LANGUAGES = {"dockerfile": "dockerfile", "makefile": "makefile", "procfile": "procfile"}
-CODE_LANGUAGES = {"python", "javascript", "typescript", "go", "rust", "java", "ruby", "php", "csharp",
-                  "shell", "terraform", "dockerfile", "makefile", "sql"}
 SCRIPT_DIRS = {"scripts", "bin"}
-
 ENTRY_NAMES = {
     "main.py", "app.py", "manage.py", "server.py", "cli.py", "__main__.py",
     "index.js", "index.ts", "main.js", "main.ts", "server.js", "server.ts",
     "app.js", "app.ts", "main.go", "main.rs",
 }
-MAX_READ_BYTES = 400_000  # bigger files are listed but not parsed
-
-# The span between `import` and `from` is capped (JS_IMPORT_SPAN characters). Unbounded, the lazy
-# [^'"]*? scans to the end of the file from every `import`, so a file of many quote-free `import`
-# words takes quadratic time: 'import a' * 45000 (360 KB) took 63 s. Real import lists, even
-# multi-line ones, are far shorter.
-JS_IMPORT_SPAN = 2000
-JS_IMPORT = re.compile(
-    r"""(?:import\s[^'"]{0,%d}?from\s*|import\s*\(\s*|require\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]"""
-    % JS_IMPORT_SPAN,
-    re.MULTILINE,
-)
-
-
-def _named_language(filename: str) -> str:
-    """Files known by name rather than extension: Dockerfile, Dockerfile.api, Makefile."""
-    base = filename.lower().split(".")[0]
-    return NAMED_LANGUAGES.get(base, "other")
+MAX_READ_BYTES = 400_000      # bigger files are listed and their lines counted, but not parsed
+BINARY_SNIFF_BYTES = 8192     # a NUL byte in this many first bytes makes a file binary
+MAX_EXPLAIN_LINES = 20_000    # bigger files are listed with explain: skip
+MAX_FILES_EXPLAINED = 1_500   # past this many `full` files, the smallest become `summary`
+MINIFIED_AVG_LINE = 300       # average characters per line above which a file counts as minified
+MINIFIED_MIN_BYTES = 2_000    # ... but only for files at least this big (a one-line config is not minified)
+GENERATED_HEAD_LINES = 5
+# phrases that say the file itself is generated (not "settings (auto-generated)" in a .gitignore)
+GENERATED_MARKERS = ("@generated", "do not edit", "code generated by", "autogenerated file",
+                     "auto-generated file", "automatically generated file", "generated file",
+                     "this file is generated", "this file was generated", "this file is auto-generated",
+                     "this file was auto-generated", "this file is autogenerated",
+                     "this file was autogenerated", "this file is automatically generated",
+                     "this file was automatically generated", "this file has been generated",
+                     "this file has been automatically generated", "generated by the protocol buffer compiler",
+                     "auto-generated by", "autogenerated by")
+LOCK_NAMES = {"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "go.sum",
+              "packages.lock.json", "package.resolved", "gradle.lockfile", "shrinkwrap.yaml",
+              "bun.lock", "deno.lock", "flake.lock", "mix.lock", "pubspec.lock", "podfile.lock",
+              "cartfile.resolved", "composer.lock", "gemfile.lock", "cargo.lock", "poetry.lock",
+              "pipfile.lock", "uv.lock", "yarn.lock", "conda-lock.yml"}
+LOCK_PATTERNS = ("*.lock", "*.lockfile", "*-lock.json", "*-lock.yaml", "*.lock.json", "*.lock.hcl")
 
 
 def is_secret(rel_path: str) -> bool:
@@ -89,91 +102,6 @@ def link_target(path: Path, root: Path) -> str | None:
     return target.relative_to(root).as_posix()
 
 
-def _read(path: Path) -> str | None:
-    try:
-        if path.stat().st_size > MAX_READ_BYTES:
-            return None
-        return path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return None
-
-
-def _python_info(text: str):
-    """Imports, top-level functions and classes, and whether it runs as a script."""
-    try:
-        tree = ast.parse(text)
-    except (SyntaxError, ValueError, MemoryError, RecursionError):
-        # crafted or generated code can overflow the parser ("Parser stack overflowed" is a
-        # MemoryError, deep expression chains a RecursionError, null bytes a ValueError):
-        # list the file like one with a syntax error instead of aborting the scan
-        return [], [], False
-    imports, symbols, is_script = [], [], False
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            imports += [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            base = "." * node.level + (node.module or "")
-            imports.append(base)
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            kind = "class" if isinstance(node, ast.ClassDef) else "function"
-            doc = (ast.get_docstring(node) or "").strip().split("\n")[0][:160]
-            symbols.append({"name": node.name, "kind": kind, "line": node.lineno,
-                            "end_line": getattr(node, "end_lineno", node.lineno), "doc": doc})
-        elif isinstance(node, ast.If) and _mentions_main(node.test):
-            is_script = True
-    return imports, symbols, is_script
-
-
-def _mentions_main(test: ast.expr) -> bool:
-    """True for `if __name__ == "__main__":`. Looks at names and string constants, without
-    ast.unparse, which recurses and can fail on a deeply nested test."""
-    for n in ast.walk(test):
-        if isinstance(n, ast.Constant) and isinstance(n.value, str) and "__main__" in n.value:
-            return True
-        if isinstance(n, ast.Name) and n.id == "__main__":
-            return True
-    return False
-
-
-def _resolve_python(importer: str, target: str, py_files: dict) -> str | None:
-    """Turn 'agent.tools' or '.tools' into a repo file path, if the repo has it."""
-    if target.startswith("."):
-        level = len(target) - len(target.lstrip("."))
-        base = Path(importer).parent
-        for _ in range(level - 1):
-            base = base.parent
-        rest = target.lstrip(".").replace(".", "/")
-        stem = (base / rest).as_posix() if rest else base.as_posix()
-        candidates = [stem + ".py", stem + "/__init__.py"]
-    else:
-        stem = target.replace(".", "/")
-        candidates = [stem + ".py", stem + "/__init__.py"]
-        # src/ and lib/ layouts: 'pkg.rag.graph' lives at src/pkg/rag/graph.py
-        for base in ("src", "lib"):
-            candidates += [f"{base}/{stem}.py", f"{base}/{stem}/__init__.py"]
-        # also try relative to the importer's folder (scripts run from their own dir)
-        here = Path(importer).parent.as_posix()
-        if here != ".":
-            candidates += [f"{here}/{stem}.py", f"{here}/{stem}/__init__.py"]
-    for c in candidates:
-        c = os.path.normpath(c).replace("\\", "/")
-        if c in py_files:
-            return c
-    return None
-
-
-def _resolve_js(importer: str, target: str, js_files: set) -> str | None:
-    if not target.startswith("."):
-        return None  # a package from node_modules, not part of the repo
-    base = (Path(importer).parent / target).as_posix()
-    base = os.path.normpath(base).replace("\\", "/")
-    for ext in ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", "/index.ts", "/index.tsx", "/index.js"]:
-        if base + ext in js_files:
-            return base + ext
-    return None
-
-
 def module_of(rel_path: str) -> str:
     """The module a file belongs to.
 
@@ -194,17 +122,82 @@ def module_of(rel_path: str) -> str:
     return parts[0]
 
 
+def _folder_module(folder: str) -> str:
+    """The module a folder's direct files belong to."""
+    return module_of(folder + "/_") if folder else "(root)"
+
+
+# ----------------------------------------------------------------------------------------------
+# Reading one file
+
+def _read_file(full: Path):
+    """(raw bytes or None, line count, sha, head text, size) for a text file, or None if it is
+    binary or unreadable. Files over MAX_READ_BYTES are streamed: lines and sha are exact,
+    the bytes are not kept."""
+    try:
+        with open(full, "rb") as fh:
+            head = fh.read(BINARY_SNIFF_BYTES)
+            if b"\x00" in head:
+                return "binary"
+            size = os.fstat(fh.fileno()).st_size
+            if size <= MAX_READ_BYTES:
+                rest = fh.read(MAX_READ_BYTES + 1 - len(head))
+                raw = head + rest
+                if len(raw) <= MAX_READ_BYTES:
+                    return raw, None, hashlib.sha1(raw).hexdigest()[:12], None, len(raw)
+                # the file grew while we read it: fall through to streaming
+                fh.seek(0)
+                head = fh.read(BINARY_SNIFF_BYTES)
+            h, lc, total = hashlib.sha1(), LineCounter(), 0
+            chunk = head
+            while chunk:
+                h.update(chunk)
+                lc.feed(chunk)
+                total += len(chunk)
+                chunk = fh.read(1 << 20)
+            return None, lc.lines(), h.hexdigest()[:12], decode(head), total
+    except OSError:
+        return None
+
+
+def _skip_reason(name: str, kind: str, lines: int, size: int, head: str) -> str | None:
+    low = name.lower()
+    if low in LOCK_NAMES or any(fnmatch.fnmatch(low, p) for p in LOCK_PATTERNS):
+        return "lock file"
+    if low.endswith((".min.js", ".min.css", ".min.mjs")):
+        return "minified"
+    if kind != "notebook" and size >= MINIFIED_MIN_BYTES and lines and size / lines > MINIFIED_AVG_LINE:
+        return "minified"
+    first = "\n".join(head.split("\n")[:GENERATED_HEAD_LINES])[:2000].lower()
+    if any(m in first for m in GENERATED_MARKERS):
+        return "generated"
+    if lines > MAX_EXPLAIN_LINES:
+        return "over MAX_EXPLAIN_LINES"
+    return None
+
+
+# ----------------------------------------------------------------------------------------------
+# The map
+
 def scan(repo_root: str) -> dict:
     root = Path(repo_root).resolve()
-    files, skipped_secrets = {}, []
+    files, facts = {}, {}
+    skipped_secrets, skipped_binary, skipped_links = [], [], []
+    small_texts = {}      # config files the resolver needs (go.mod, tsconfig.json, ...)
 
     for dirpath, dirnames, filenames in os.walk(root):
         # os.walk does not descend into symlinked folders (followlinks=False); links that point
-        # outside the repo are also dropped from the listing.
-        dirnames[:] = sorted(d for d in dirnames if (d not in SKIP_DIRS and not d.startswith(".")
-                                                     or d in {".github"})
-                             and not (os.path.islink(os.path.join(dirpath, d))
-                                      and link_target(Path(dirpath) / d, root) is None))
+        # outside the repo, dangle or loop are listed in skipped_links and never read.
+        keep = []
+        for d in sorted(dirnames):
+            if d in SKIP_DIRS or (d.startswith(".") and d != ".github"):
+                continue
+            full_d = Path(dirpath) / d
+            if os.path.islink(full_d):
+                skipped_links.append(full_d.relative_to(root).as_posix())
+                continue
+            keep.append(d)
+        dirnames[:] = keep
         for fn in sorted(filenames):
             full = Path(dirpath) / fn
             rel = full.relative_to(root).as_posix()
@@ -212,79 +205,216 @@ def scan(repo_root: str) -> dict:
             if full.is_symlink():
                 target = link_target(full, root)
                 if target is None:               # outside the repo, dangling or looping: never read
+                    skipped_links.append(rel)
                     continue
-            if is_secret(rel) or is_secret(target):  # a link named notes.md -> .env is still a secret
+                if is_secret(rel) or is_secret(target):  # a link named notes.md -> .env is a secret
+                    skipped_secrets.append(rel)
+                    continue
+            elif is_secret(rel):
                 skipped_secrets.append(rel)
                 continue
-            lang = LANGUAGES.get(full.suffix.lower()) or _named_language(fn)
-            entry = {"path": rel, "language": lang, "module": module_of(rel),
-                     "lines": 0, "imports": [], "symbols": [], "is_script": False, "sha": ""}
-            text = _read(full) if lang != "other" or fn in ENTRY_NAMES else None
-            if text is not None:
-                entry["lines"] = len(text.splitlines())
-                entry["sha"] = hashlib.sha1(text.encode()).hexdigest()[:12]
-                if lang == "python":
-                    entry["imports"], entry["symbols"], entry["is_script"] = _python_info(text)
-                elif lang in {"javascript", "typescript"}:
-                    entry["imports"] = JS_IMPORT.findall(text)
+            if not full.is_file():
+                continue
+            got = _read_file(full)
+            if got == "binary":
+                skipped_binary.append(rel)
+                continue
+            if got is None:
+                continue
+            raw, lines, sha, head, size = got
+            lang, kind = detect(rel)
+            text = None
+            if raw is not None:
+                text = decode(raw)
+                lines = count_lines(text)
+                head = text[:4000]
+            if lang == "text" and head and head.startswith("#!"):
+                lang = detect_shebang(head.split("\n", 1)[0]) or lang   # bin/release, ci/test
+            reason = _skip_reason(fn, kind, lines, size, head or "")
+            explain = "skip" if reason else ("full" if kind == "code" else "summary")
+            entry = {"path": rel, "language": lang, "kind": kind, "explain": explain,
+                     "skip_reason": reason, "lines": lines, "sha": sha,
+                     "module": module_of(rel), "folder": rel.rsplit("/", 1)[0] if "/" in rel else "",
+                     "symbols": [], "imports": [], "imports_internal": [], "unresolved": [],
+                     "imported_by": [], "is_script": False, "entry": False}
+            if text is not None and reason not in {"lock file", "minified"}:
+                fx = extract(lang, text, rel)
+            else:
+                fx = empty_facts()
+            facts[rel] = fx
+            entry["symbols"] = fx.get("symbols", [])
+            entry["is_script"] = bool(fx.get("is_script"))
+            if text is not None and (fn in {"go.mod", "package.json", "tsconfig.json", "jsconfig.json",
+                                            "Cargo.toml", "composer.json", "pnpm-workspace.yaml",
+                                            "lerna.json", "pubspec.yaml"}
+                                     or (fn.startswith(("tsconfig", "jsconfig")) and fn.endswith(".json"))):
+                small_texts[rel] = text
             files[rel] = entry
 
-    py_files = {p for p, f in files.items() if f["language"] == "python"}
-    js_files = {p for p, f in files.items() if f["language"] in {"javascript", "typescript"}}
-
-    # internal edges: which repo file imports which repo file
-    edges = []
+    # ---- imports: resolve each one to repo files, or record why not
+    resolver = Resolver(files, facts, small_texts.get, hidden=skipped_secrets)
+    edges = set()
     for p, f in files.items():
-        targets = set()
-        for imp in f["imports"]:
-            t = (_resolve_python(p, imp, py_files) if f["language"] == "python"
-                 else _resolve_js(p, imp, js_files))
-            if t and t != p:
-                targets.add(t)
-        f["imports_internal"] = sorted(targets)
-        edges += [{"from": p, "to": t} for t in sorted(targets)]
-    for f in files.values():
-        f["imported_by"] = []
+        internal = []
+        for rec in facts[p].get("imports", []):
+            f["imports"].append({"spec": rec["spec"], "line": rec["line"]})
+            targets, reason = resolver.resolve(p, rec)
+            targets = [t for t in targets if t in files and t != p]
+            if targets or reason is None:
+                for t in targets:
+                    if t not in internal:
+                        internal.append(t)
+                rec["_status"] = "resolved"
+            else:
+                f["unresolved"].append({"spec": rec["spec"], "line": rec["line"], "reason": reason})
+                rec["_status"] = reason
+        f["imports_internal"] = sorted(internal)
+        for t in internal:
+            edges.add((p, t))
+    edges = [{"from": a, "to": b} for a, b in sorted(edges)]
     for e in edges:
         files[e["to"]]["imported_by"].append(e["from"])
+    for f in files.values():
+        f["imported_by"].sort()
 
-    # modules: groups of files, with module-to-module dependencies
+    # ---- entry points
+    for p, f in files.items():
+        f["entry"] = f["kind"] == "code" and f["language"] != "text" and (
+            Path(p).name in ENTRY_NAMES or f["is_script"]
+            or (f["language"] == "shell" and Path(p).parts[0] in SCRIPT_DIRS))
+    entry_points = sorted(p for p, f in files.items() if f["entry"])
+
+    # ---- too many files to explain in full: the smallest beyond the cap become summaries
+    full = sorted((p for p, f in files.items() if f["explain"] == "full"),
+                  key=lambda p: (-files[p]["lines"], p))
+    for p in full[MAX_FILES_EXPLAINED:]:
+        files[p]["explain"] = "summary"
+
+    folders = _folders(files)
+    modules = _modules(files, folders, edges)
+    readme = next((p for p in sorted(files) if Path(p).name.lower().startswith("readme") and "/" not in p),
+                  None)
+    return {
+        "version": VERSION,
+        "root_name": root.name,
+        "files": files,
+        "folders": folders,
+        "modules": modules,
+        "edges": edges,
+        "entry_points": entry_points,
+        "readme": readme,
+        "tree": tree_text(files),
+        "skipped_secrets": skipped_secrets,
+        "skipped_binary": skipped_binary,
+        "skipped_links": skipped_links,
+        "resolvers": resolver.resolvers,
+        "import_audit": _audit(files, facts, modules),
+        "has_package_json": "package.json" in files,
+    }
+
+
+def _folders(files: dict) -> dict:
+    folders = {"": {"path": "", "parent": None, "depth": 0, "module": "(root)", "files": [],
+                    "subfolders": [], "code_lines": 0}}
+    for p in sorted(files):
+        parts = p.split("/")
+        for depth in range(1, len(parts)):
+            d = "/".join(parts[:depth])
+            if d not in folders:
+                parent = "/".join(parts[:depth - 1])
+                folders[d] = {"path": d, "parent": parent, "depth": depth, "module": _folder_module(d),
+                              "files": [], "subfolders": [], "code_lines": 0}
+                folders[parent]["subfolders"].append(d)
+        folder = "/".join(parts[:-1])
+        folders[folder]["files"].append(p)
+        if files[p]["kind"] == "code":
+            d = folder
+            while True:
+                folders[d]["code_lines"] += files[p]["lines"]
+                if d == "":
+                    break
+                d = folders[d]["parent"]
+    return folders
+
+
+def _rank(files, p):
+    return (-len(files[p]["imported_by"]), p)
+
+
+def tour_order(files: dict, members: list) -> list:
+    """A module's files in tour order (SPEC.md "Repo map v2"): entry points first, then files
+    nothing else in the module imports, then breadth-first along imports_internal; ties go to
+    more imported_by, then path; files not reached are appended by path.
+
+    The rule runs over the module's code and notebook files that will be explained; its
+    other files (docs, config, data) follow by path, and skipped files come last, so a tour
+    built from the first stops starts in the code."""
+    core = [p for p in members if files[p]["kind"] in {"code", "notebook"} and files[p]["explain"] != "skip"]
+    core_set = set(core)
+    imported_inside = {t for p in core for t in files[p]["imports_internal"] if t in core_set and t != p}
+    entries = sorted((p for p in core if files[p]["entry"]), key=lambda p: _rank(files, p))
+    roots = sorted((p for p in core if p not in imported_inside and not files[p]["entry"]),
+                   key=lambda p: _rank(files, p))
+    order, seen = [], set()
+    queue = deque()
+    for p in entries + roots:
+        if p not in seen:
+            seen.add(p)
+            order.append(p)
+            queue.append(p)
+    while queue:
+        p = queue.popleft()
+        nxt = sorted((t for t in files[p]["imports_internal"] if t in core_set and t not in seen),
+                     key=lambda t: _rank(files, t))
+        for t in nxt:
+            seen.add(t)
+            order.append(t)
+            queue.append(t)
+    order += sorted(p for p in core if p not in seen)
+    order += sorted(p for p in members if p not in core_set and files[p]["explain"] != "skip")
+    order += sorted(p for p in members if p not in core_set and files[p]["explain"] == "skip")
+    return order
+
+
+def _modules(files: dict, folders: dict, edges: list) -> dict:
     modules = {}
     for p, f in files.items():
         m = modules.setdefault(f["module"], {"id": f["module"], "files": [], "code_lines": 0,
                                              "depends_on": set(), "used_by": set()})
         m["files"].append(p)
-        if f["language"] in CODE_LANGUAGES:
+        if f["kind"] == "code":
             m["code_lines"] += f["lines"]
     for e in edges:
         a, b = files[e["from"]]["module"], files[e["to"]]["module"]
         if a != b:
             modules[a]["depends_on"].add(b)
             modules[b]["used_by"].add(a)
-    for m in modules.values():
+    for mid, m in modules.items():
+        m["files"].sort()
         m["depends_on"], m["used_by"] = sorted(m["depends_on"]), sorted(m["used_by"])
         m["sha"] = hashlib.sha1("".join(files[p]["sha"] for p in m["files"]).encode()).hexdigest()[:12]
+        m["folders"] = sorted(d for d, info in folders.items() if info["module"] == mid)
+        m["entry_files"] = sorted(p for p in m["files"] if files[p]["entry"])
+        m["isolated"] = not m["depends_on"] and not m["used_by"]
+        m["tour_order"] = tour_order(files, m["files"])
+    return dict(sorted(modules.items(), key=lambda kv: (-kv[1]["code_lines"], kv[0])))
 
-    entry_points = sorted(
-        p for p, f in files.items()
-        if f["language"] in CODE_LANGUAGES and (
-            Path(p).name in ENTRY_NAMES or f["is_script"]
-            or (f["language"] == "shell" and Path(p).parts[0] in SCRIPT_DIRS))
-    )
-    package_json = files.get("package.json")
-    readme = next((p for p in files if Path(p).name.lower().startswith("readme") and "/" not in p), None)
 
-    return {
-        "root_name": root.name,
-        "files": files,
-        "edges": edges,
-        "modules": dict(sorted(modules.items(), key=lambda kv: -kv[1]["code_lines"])),
-        "entry_points": entry_points,
-        "readme": readme,
-        "has_package_json": package_json is not None,
-        "skipped_secrets": skipped_secrets,
-        "tree": tree_text(files),
-    }
+def _audit(files: dict, facts: dict, modules: dict) -> dict:
+    audit = {}
+    for mid, m in modules.items():
+        a = {"resolved": 0, "external": 0, "system": 0, "unresolved": 0, "dynamic": 0,
+             "unresolved_examples": []}
+        for p in m["files"]:
+            for rec in facts[p].get("imports", []):
+                st = rec.get("_status", "unresolved")
+                a[st] = a.get(st, 0) + 1
+                if st == "unresolved" and len(a["unresolved_examples"]) < 20:
+                    ex = f"{p}:{rec['line']} {rec['spec']}"
+                    if ex not in a["unresolved_examples"]:
+                        a["unresolved_examples"].append(ex)
+        audit[mid] = a
+    return audit
 
 
 def tree_text(files: dict, max_lines: int = 300) -> str:
@@ -305,13 +435,40 @@ def tree_text(files: dict, max_lines: int = 300) -> str:
 
 def summary(repo_map: dict) -> str:
     """A short text version of the map, small enough to put in a prompt."""
+    files = repo_map["files"]
+    langs = Counter(f["language"] for f in files.values())
+    kinds = Counter(f["kind"] for f in files.values())
+    explain = Counter(f["explain"] for f in files.values())
+    skips = Counter(f["skip_reason"] for f in files.values() if f["skip_reason"])
     out = [f"Repository: {repo_map['root_name']}",
-           f"Files: {len(repo_map['files'])}, internal import edges: {len(repo_map['edges'])}",
-           f"Entry points: {', '.join(repo_map['entry_points']) or 'none found'}",
-           f"README: {repo_map['readme'] or 'none'}", "", "Modules (largest first):"]
+           f"Files: {len(files)}, folders: {len(repo_map.get('folders', {}))}, "
+           f"internal import edges: {len(repo_map['edges'])}",
+           "Languages: " + ", ".join(f"{k} {v}" for k, v in langs.most_common(12)),
+           "Kinds: " + ", ".join(f"{k} {v}" for k, v in kinds.most_common()),
+           "Explain: " + ", ".join(f"{k} {v}" for k, v in explain.most_common())
+           + (" (skipped: " + ", ".join(f"{k} {v}" for k, v in skips.most_common()) + ")" if skips else ""),
+           f"Not listed: {len(repo_map.get('skipped_secrets', []))} possible secrets, "
+           f"{len(repo_map.get('skipped_binary', []))} binary, {len(repo_map.get('skipped_links', []))} symlinks",
+           f"Entry points: {', '.join(repo_map['entry_points'][:20]) or 'none found'}"
+           + (f" (+{len(repo_map['entry_points']) - 20} more)" if len(repo_map['entry_points']) > 20 else ""),
+           f"README: {repo_map['readme'] or 'none'}"]
+    if repo_map.get("resolvers"):
+        out.append("Resolvers: " + "; ".join(repo_map["resolvers"][:8]))
+    audit = repo_map.get("import_audit") or {}
+    if audit:
+        tot = Counter()
+        for a in audit.values():
+            for k in ("resolved", "external", "system", "unresolved", "dynamic"):
+                tot[k] += a.get(k, 0)
+        out.append("Imports: " + ", ".join(f"{k} {tot[k]}" for k in
+                                            ("resolved", "external", "system", "unresolved", "dynamic")))
+    out += ["", "Modules (largest first):"]
     for m in repo_map["modules"].values():
         dep = f" -> uses {', '.join(m['depends_on'])}" if m["depends_on"] else ""
-        out.append(f"- {m['id']}: {len(m['files'])} files, {m['code_lines']} code lines{dep}")
+        iso = " (isolated)" if m.get("isolated") else ""
+        a = audit.get(m["id"], {})
+        unr = f", {a['unresolved']} unresolved imports" if a.get("unresolved") else ""
+        out.append(f"- {m['id']}: {len(m['files'])} files, {m['code_lines']} code lines{dep}{iso}{unr}")
     return "\n".join(out)
 
 
