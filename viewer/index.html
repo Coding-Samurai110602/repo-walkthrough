@@ -26,6 +26,8 @@
     --code-bg: #0A0E10;
     --code-text: #E4EAE6;
     /* derived, all measured for AA (see the viewer-builder report) */
+    --dot: #A3ADA8;             /* map dots: quiet neutral */
+    --link: #4FA39A;            /* import links: muted teal, 6.21:1 on --page, 5.71:1 on --surface */
     --warn-tint: rgba(229,160,75,0.08);
     --cited: rgba(91,140,255,0.12);
     --glass: rgba(22,29,33,0.88); /* --surface at 88%; with --muted lifted to #AAB4AF inside the glass panel,
@@ -137,13 +139,23 @@
   .map-svg .nstat { font-size: 11px; }
   .map-svg .rowlabel { font-size: 11px; fill: var(--muted); letter-spacing: .04em; }
   .map-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .85rem; margin: 10px 0 0; padding: 0; list-style: none; }
-  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1.5px solid var(--muted); background: var(--raised); }
-  .legend i.cur { background: var(--accent-fill); border-color: var(--accent); }
-  .legend i.vis { background: #22314A; border-color: var(--accent); }
-  .legend i.route { height: 0; border: 0; border-top: 2.5px solid var(--accent); border-radius: 0; }
-  .legend i.nv { background: var(--raised); border: 1.5px dashed var(--warn); }
-  .legend i.dot { width: 10px; border-radius: 50%; border: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--body); font-size: .85rem; margin: 10px 0 0; padding: 0; list-style: none; }
+  .legend li { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { display: inline-block; flex: none; position: relative; }
+  .sw.mod, .sw.cur, .sw.vis, .sw.nv { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+  .sw.cur { background: var(--accent); box-shadow: 0 0 0 2px rgba(91,140,255,.35), 0 0 8px 2px rgba(91,140,255,.55); }
+  .sw.vis { box-shadow: 0 0 0 2px rgba(91,140,255,.5), 0 0 6px 1px rgba(91,140,255,.3); }
+  .sw.nv { background: var(--warn); box-shadow: 0 0 0 2px rgba(229,160,75,.35); }
+  .sw.imp, .sw.rt { width: 22px; height: 0; border-top: 2px solid var(--link); margin-right: 4px; }
+  .sw.rt { border-top: 3px solid var(--accent); }
+  .sw.imp::after, .sw.rt::after { content: ""; position: absolute; right: -5px; top: -6px; border: 5px solid transparent; border-left: 7px solid var(--link); border-right: 0; }
+  .sw.rt::after { top: -6.5px; border-left-color: var(--accent); }
+  .sw.box.mod, .sw.box.cur, .sw.box.vis, .sw.box.nv { width: 16px; height: 10px; border-radius: 3px; box-shadow: none; border: 1.5px solid var(--muted); background: var(--raised); }
+  .sw.box.cur { background: var(--accent-fill); border-color: var(--accent); }
+  .sw.box.vis { background: #22314A; border-color: var(--accent); }
+  .sw.box.nv { border: 1.5px dashed var(--warn); }
+  .seg { display: inline-flex; gap: 4px; }
+  .seg .btn[aria-pressed="true"] { background: var(--visited); border-color: var(--accent); }
   .map-info { color: var(--body); font-size: .92rem; margin: 10px 0 0; min-height: 1.5em; }
 
   /* ---- 3D map ---- */
@@ -151,16 +163,28 @@
   .map-stage { height: clamp(420px, 68vh, 760px); background: var(--surface); }
   .tour-stage { height: clamp(500px, calc(100vh - 160px), 1000px); }
   .g3, .g3-canvas { position: absolute; inset: 0; }
+  .g3 { isolation: isolate; z-index: 0; }   /* keep the overlay's dot z-order under the floating panel */
   .g3-canvas canvas { display: block; }
-  .g3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .g3-label {
-    position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 11.5px/1.3 var(--mono); color: var(--text);
-    background: rgba(15,20,23,0.85); border-radius: 6px; padding: 1px 6px; will-change: transform;
+  .g3-over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  /* one flat dot per module, all the same size; glow marks hover, selection and the tour */
+  .g3-dot {
+    position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--dot); pointer-events: auto; cursor: pointer; will-change: transform;
+    transition: box-shadow .15s ease, background-color .15s ease;
   }
-  .g3-label.cur { color: var(--on-accent); background: var(--accent-fill); font-weight: 600; }
-  .g3-label.cur.failed { color: #1A1206; background: var(--warn); }
-  .g3-label.vis { border: 1px solid var(--accent); }
-  .g3-tip { background: var(--raised); color: var(--text); padding: 6px 8px; border-radius: 8px; font: 12px/1.4 var(--sans); border: 1px solid var(--muted); }
+  .g3-dot.empty { background: #5E6A65; }
+  .g3-dot:hover { box-shadow: 0 0 0 3px rgba(201,209,205,.14), 0 0 10px 3px rgba(201,209,205,.3); }
+  .g3-dot.vis { box-shadow: 0 0 0 2px rgba(91,140,255,.45), 0 0 8px 2px rgba(91,140,255,.3); }
+  .g3-dot.cur, .g3-dot.sel { background: var(--accent); box-shadow: 0 0 0 3px rgba(91,140,255,.35), 0 0 16px 6px rgba(91,140,255,.55); }
+  .g3-dot.cur.failed { background: var(--warn); box-shadow: 0 0 0 3px rgba(229,160,75,.35), 0 0 16px 6px rgba(229,160,75,.5); }
+  .g3-name {
+    position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 11px/1.2 var(--mono); color: var(--muted);
+    will-change: transform; text-shadow: 0 0 3px var(--page), 0 0 3px var(--page);
+  }
+  .g3-name.cur, .g3-name.sel { color: var(--accent); font-weight: 600; }
+  .g3-name.cur.failed { color: var(--warn); }
+  .g3-tip { position: absolute; left: 0; top: 0; z-index: 200000; pointer-events: none; max-width: 260px; overflow-wrap: anywhere;
+    background: var(--raised); color: var(--text); padding: 6px 8px; border-radius: 8px; font: 12px/1.4 var(--sans); border: 1px solid var(--muted); }
   .g3-tip .mono { font-size: 12px; }
   .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
   .float-panel {
@@ -309,7 +333,7 @@
     ['tours', 'Tours'], ['glossary', 'Glossary'], ['first-steps', 'First steps'],
   ];
   const S = { data: null, links: false, source: '', commit: '', fetchable: false,
-              showAllMap: false, showAllModules: false, lastSec: null, force2D: false,
+              showAllMap: false, showAllModules: false, lastSec: null, view: 'flat',   // view: 'flat' (default) | '3d' | 'svg'
               sheetCollapsed: false, selected: null };
   const fileCache = new Map();
   const narrow = window.matchMedia('(max-width: 600px)');           // fewer 2D map columns on phones
@@ -323,8 +347,10 @@
     sri: 'sha384-GBG/VW3/k9nOKHgDlgS2DFk3HDPeNndiVa5280Guy62u3QEpZQPuAuB4POI5giZN',
     state: 'idle', // idle | loading | ready | failed
   };
-  const COL = { neutral: '#8E9A95', empty: '#4F5B57', accent: '#5B8CFF', fill: '#3A6AD9', warn: '#E5A04B',
-                link: '#56635E', routeAhead: '#34487A', selected: '#E6EAE8' };
+  // Map colours. Import links are a muted teal: 6.21:1 on --page, 5.71:1 on --surface, and clearly
+  // apart from the neutral dots, the tour blue and the warning amber.
+  const COL = { accent: '#5B8CFF', fill: '#3A6AD9', warn: '#E5A04B',
+                link: '#4FA39A', particle: '#8FD3C9', routeAhead: '#4E67AA' };   // route ahead: 3.39:1 on --page
 
   // ---------- DOM helpers ----------
   function setAttrs(el, attrs) {
@@ -647,8 +673,8 @@
   }
   function mapMode() {
     const a = autoMode();
-    if (S.force2D && (a.mode === '3d' || a.loading)) return { mode: '2d', why: '', chosen: true, can3d: true };
-    return Object.assign({ can3d: a.mode === '3d' || !!a.loading }, a);
+    if (S.view === 'svg' && (a.mode === '3d' || a.loading)) return { mode: '2d', why: '', chosen: true, can3d: true };
+    return Object.assign({ can3d: a.mode === '3d' || !!a.loading, flat: S.view === 'flat' }, a);
   }
   function loadLib() {
     if (LIB.state !== 'idle') return;
@@ -669,8 +695,10 @@
   }
   function modeTools(mm) {
     return [
-      mm.can3d ? h('button', { type: 'button', class: 'btn', id: 'toggle-2d', 'aria-pressed': String(S.force2D),
-        onclick: () => { S.force2D = !S.force2D; render(); }, text: S.force2D ? 'Use the 3D map' : 'Use the 2D map' }) : null,
+      mm.can3d ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Map view' },
+        [['3d', '3D'], ['flat', 'Flat'], ['svg', '2D boxes']].map(([v, label]) =>
+          h('button', { type: 'button', class: 'btn sm', id: 'view-' + v, 'aria-pressed': String(S.view === v),
+                        onclick: () => { S.view = v; render(); }, text: label }))) : null,
       mm.why ? h('span', { class: 'stat', text: mm.why }) : null,
     ];
   }
@@ -711,102 +739,121 @@
     return G3.ctl;
   }
 
+  // Nodes are drawn as flat dots in an HTML overlay (one size for every module, CSS glow), not as
+  // the library's shaded spheres: three.js is bundled inside 3d-force-graph and not exposed, so
+  // sprites would need a second copy of three. The library draws the links, arrowheads and
+  // particles; nodeVisibility(false) hides its spheres but keeps them in the layout, and the
+  // arrowheads still stop nodeRelSize short of the target (checked in the 1.80.2 bundle).
   function make3D(spec) {
     const byId = nodeById();
-    const el = h('div', { class: 'g3', 'data-g3': 'starting' });
+    const flat = !!spec.flat;
+    const motion = !reduceMotion.matches;            // particles only when motion is welcome
+    const el = h('div', { class: 'g3' + (flat ? ' flat' : ''), 'data-g3': 'starting', 'data-view': flat ? 'flat' : '3d' });
     const host = h('div', { class: 'g3-canvas' });
-    const labelsEl = h('div', { class: 'g3-labels', 'aria-hidden': 'true' });
-    el.append(host, labelsEl);
+    const over = h('div', { class: 'g3-over', 'aria-hidden': 'true' });
+    const tip = h('div', { class: 'g3-tip', hidden: true });
+    el.append(host, over, tip);
     const nodes = spec.ids.map(id => { const n = byId.get(id); return { id, files: n.files, lines: n.code_lines }; });
     const nodeMap = new Map(nodes.map(n => [n.id, n]));
-    const valOf = n => 1 + n.lines / 40;
-    // label the bigger modules, and every module on a tour route
-    const routeIds = new Set(spec.links.filter(l => l.routeIdx.length).flatMap(l => [l.source, l.target]));
+    const R = 5;                                     // world radius used for arrow placement
+    const routeIds = new Set(spec.links.filter(l => l.kind === 'route').flatMap(l => [l.source, l.target]));
     const ranked = nodes.slice().sort((a, b) => b.lines - a.lines);
-    const labelled = new Set(nodes.length <= 30 ? nodes.map(n => n.id) : ranked.slice(0, 20).map(n => n.id));
+    const labelled = new Set(nodes.length <= 40 ? nodes.map(n => n.id) : ranked.slice(0, 30).map(n => n.id));
     for (const id of routeIds) labelled.add(id);
-    const labels = new Map();
-    for (const id of labelled) {
-      const lab = h('span', { class: 'g3-label', text: shortLabel(id) });
-      labels.set(id, lab); labelsEl.appendChild(lab);
-    }
-    const ctl = { key: spec.key, el, graph: null, ready: false, state: {}, raf: 0, timer: 0, ro: null, destroyed: false, flies: 0 };
+    const ctl = { key: spec.key, el, graph: null, ready: false, state: {}, raf: 0, timer: 0, ro: null, destroyed: false, flies: 0, tipId: null };
 
-    function nodeColor(n) {
-      const st = ctl.state;
-      if (spec.kind === 'tour') {
-        if (n.id === st.current) return st.failed ? COL.warn : COL.accent;
-        if (st.visited && st.visited.has(n.id)) return COL.fill;
-      } else if (n.id === st.selected) return COL.selected;
-      return n.lines ? COL.neutral : COL.empty;
+    const marks = new Map();
+    for (const n of nodes) {
+      const dot = h('span', { class: 'g3-dot' });
+      const lab = labelled.has(n.id) ? h('span', { class: 'g3-name', text: shortLabel(n.id) }) : null;
+      dot.addEventListener('pointerenter', () => showTip(n.id));
+      dot.addEventListener('pointerleave', () => { if (ctl.tipId === n.id) hideTip(); });
+      dot.addEventListener('click', () => { showTip(n.id); if (spec.onNode) spec.onNode(n.id); });
+      over.appendChild(dot); if (lab) over.appendChild(lab);
+      marks.set(n.id, { dot, lab, cls: '' });
     }
-    const routeDone = l => l.routeIdx.some(i => i + 1 <= (ctl.state.stop || 0));
-    const linkColor = l => !l.routeIdx.length ? COL.link : routeDone(l) ? COL.accent : COL.routeAhead;
-    const linkWidth = l => (l.routeIdx.length && routeDone(l) ? 1.6 : 0);
+    function showTip(id) {
+      const n = nodeMap.get(id);
+      ctl.tipId = id;
+      tip.replaceChildren(h('div', { class: 'mono', text: n.id }),
+        h('div', { text: `${n.files} file${n.files === 1 ? '' : 's'} · ${n.lines} lines of code` }));
+      tip.hidden = false;
+    }
+    function hideTip() { ctl.tipId = null; tip.hidden = true; }
+
+    const done = l => l.kind === 'route' && l.routeIdx.some(i => i + 1 <= (ctl.state.stop || 0));
+    const linkColor = l => l.kind === 'import' ? COL.link : done(l) ? COL.accent : COL.routeAhead;
+    const linkWidth = l => (done(l) ? 1.6 : 0);
+    const arrowLen = l => l.kind === 'import' ? 5 : done(l) ? 7 : 4;
+    const particles = l => !motion ? 0 : l.kind === 'import' ? 2 : done(l) ? 3 : 0;
+    const particleColor = l => (l.kind === 'import' ? COL.particle : COL.accent);
 
     function start() {
       const w = el.clientWidth, hgt = el.clientHeight;
       if (!w || !hgt) return;
       try {
-        ctl.graph = new window.ForceGraph3D(host, { controlType: 'orbit' })
+        const g = ctl.graph = new window.ForceGraph3D(host, { controlType: 'orbit' })
           .width(w).height(hgt)
           .backgroundColor(spec.bg)
           .showNavInfo(false)
-          .nodeRelSize(4)
-          .nodeVal(valOf)
-          .nodeResolution(16)
-          .nodeOpacity(0.95)
-          .nodeColor(nodeColor)
-          .nodeLabel(n => h('div', { class: 'g3-tip' }, h('div', { class: 'mono', text: n.id }),
-                                     h('div', { text: `${n.files} file${n.files === 1 ? '' : 's'} · ${n.lines} lines of code` })))
-          .linkColor(linkColor)
-          .linkWidth(linkWidth)
-          .linkOpacity(0.9)
-          .linkCurvature(l => (l.edge ? 0 : 0.25))
-          .linkDirectionalArrowLength(4)
-          .linkDirectionalArrowRelPos(0.6)
-          .linkDirectionalArrowColor(linkColor)
+          .numDimensions(flat ? 2 : 3)              // set first: changing it resets the charge strength
+          .nodeRelSize(R).nodeVal(1)
+          .nodeVisibility(false)                    // dots are drawn in the overlay
+          .enablePointerInteraction(false)          // no raycasting needed: the overlay handles pointer events
           .enableNodeDrag(false)
+          .linkColor(linkColor).linkWidth(linkWidth).linkOpacity(1)
+          .linkCurvature(l => (l.kind === 'route' ? 0.25 : 0))
+          .linkDirectionalArrowLength(arrowLen)
+          .linkDirectionalArrowRelPos(1)
+          .linkDirectionalArrowResolution(12)
+          .linkDirectionalArrowColor(linkColor)
+          .linkDirectionalParticles(particles)
+          .linkDirectionalParticleSpeed(l => (l.kind === 'route' ? 0.006 : 0.0035))
+          .linkDirectionalParticleWidth(l => (l.kind === 'route' ? 2.6 : 1.6))
+          .linkDirectionalParticleColor(particleColor)
+          .linkDirectionalParticleResolution(8)
           .warmupTicks(nodes.length > 200 ? 120 : 300)
           .cooldownTicks(0)
-          .onEngineStop(onReady)
-          .onNodeClick(n => spec.onNode && spec.onNode(n.id));
-        // d3-force-3d forces (README: d3Force follows simulation.force). Spread the connected modules
-        // and pull unlinked ones gently towards the middle so they do not drift off and shrink the fit.
-        const charge = ctl.graph.d3Force('charge'), link = ctl.graph.d3Force('link');
+          .onEngineStop(onReady);
+        // flat colours: keep only the ambient light, at full strength, so arrows and particles are unshaded
+        const amb = g.lights().find(l => l.isAmbientLight);
+        if (amb) { amb.intensity = Math.PI; g.lights([amb]); }
+        if (flat) { const c = g.controls(); if (c && 'enableRotate' in c) c.enableRotate = false; }
+        // d3-force-3d forces. Route links have zero strength, so a tour never changes the layout.
+        const id = x => (x && typeof x === 'object' ? x.id : x);
+        const deg = new Map();
+        for (const l of spec.links) if (l.kind === 'import') for (const k of [l.source, l.target]) deg.set(k, (deg.get(k) || 0) + 1);
+        const charge = g.d3Force('charge'), link = g.d3Force('link');
         if (charge && charge.strength) charge.strength(-140).distanceMax(400);
         if (link && link.distance) {
-          const rad = x => 4 * Math.cbrt(valOf((x && typeof x === 'object' ? x : nodeMap.get(x)) || { lines: 0 }));
-          link.distance(l => 45 + rad(l.source) + rad(l.target));
+          link.distance(55);
+          link.strength(l => l.kind === 'route' ? 0 : 1 / Math.max(1, Math.min(deg.get(id(l.source)) || 1, deg.get(id(l.target)) || 1)));
         }
-        ctl.graph.d3Force('gravity', alpha => {
-          for (const n of nodes) { n.vx -= n.x * 0.06 * alpha; n.vy -= n.y * 0.06 * alpha; n.vz -= (n.z || 0) * 0.06 * alpha; }
+        g.d3Force('gravity', alpha => {
+          for (const n of nodes) { n.vx -= n.x * 0.06 * alpha; n.vy -= n.y * 0.06 * alpha; if (!flat) n.vz -= (n.z || 0) * 0.06 * alpha; }
         });
-        ctl.graph.graphData({ nodes, links: spec.links.map(l => Object.assign({}, l)) });
-        const canvas = ctl.graph.renderer().domElement;
+        g.graphData({ nodes, links: spec.links.map(l => Object.assign({}, l)) });
+        const canvas = g.renderer().domElement;
         canvas.setAttribute('aria-hidden', 'true');
         canvas.addEventListener('webglcontextlost', () => { if (!ctl.destroyed) fail3D('WebGL context lost'); });
       } catch (err) { fail3D(err); return; }
-      ctl.raf = requestAnimationFrame(tickLabels);
+      ctl.raf = requestAnimationFrame(tickOverlay);
     }
     function onReady() {
       if (ctl.ready || ctl.fitting || ctl.destroyed) return;
       // the engine also "stops" once before our data is laid out; wait for real positions
-      if (!nodes.length || !nodes.every(n => Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z))) return;
-      // onEngineStop fires before the library copies positions into the scene objects (same tick),
-      // and zoomToFit measures the objects, so fit on the next frame.
+      if (!nodes.length || !nodes.every(n => Number.isFinite(n.x) && Number.isFinite(n.y))) return;
       ctl.fitting = true;
       ctl.timer = setTimeout(() => {
         if (ctl.destroyed) return;
         ctl.ready = true;
-        fitAll();                                // start zoomed out on the whole map
+        fitAll();                                  // start zoomed out on the whole map
         el.setAttribute('data-g3', 'ready');
         if (spec.kind === 'tour') ctl.timer = setTimeout(() => fly(ctl.state.current, 1200), 600);
       }, 50);
     }
-    // Put point p in the middle of the left half (the panel covers the right half), seen from
-    // the current viewing direction at distance dist.
-    function frameAt(p, dist, ms) {
+    // Camera basis from the current view: d points from the target back to the camera, r right, u up.
+    function basis() {
       const g = ctl.graph, cam = g.camera(), cp = g.cameraPosition();
       let d = [cp.x - cp.lookAt.x, cp.y - cp.lookAt.y, cp.z - cp.lookAt.z];
       let len = Math.hypot(...d) || 1; d = d.map(v => v / len);
@@ -814,56 +861,80 @@
       let r = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]];
       len = Math.hypot(...r);
       r = len > 1e-6 ? r.map(v => v / len) : [1, 0, 0];
+      const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
       const W = g.width(), H = g.height();
-      const halfW = dist * Math.tan((cam.fov || 50) * Math.PI / 360) * (W / H);
-      const shift = spec.kind === 'tour' && W >= 640 ? 0.5 * halfW : 0;   // aim right of p so p sits left
-      const target = { x: p.x + r[0] * shift, y: p.y + r[1] * shift, z: p.z + r[2] * shift };
-      const pos = { x: target.x + d[0] * dist, y: target.y + d[1] * dist, z: target.z + d[2] * dist };
-      g.cameraPosition(pos, target, ms);
+      const vt = Math.tan((cam.fov || 50) * Math.PI / 360), ht = vt * (W / H);
+      // the panel covers the right half of a tour: the usable view is the left half
+      const left = spec.kind === 'tour' && W >= 640;
+      return { d, r, u, vt, ht: left ? ht / 2 : ht, htFull: ht, left };
     }
-    // The whole map; on a tour, squeezed into the left half.
+    // Put point p in the middle of the usable view (the left half on a tour), at distance dist.
+    function frameAt(p, dist, ms) {
+      const { d, r, htFull, left } = basis();
+      const shift = left ? 0.5 * dist * htFull : 0;   // aim right of p so p sits in the left half
+      const pz = p.z || 0;
+      const target = { x: p.x + r[0] * shift, y: p.y + r[1] * shift, z: pz + r[2] * shift };
+      const pos = { x: target.x + d[0] * dist, y: target.y + d[1] * dist, z: target.z + d[2] * dist };
+      ctl.graph.cameraPosition(pos, target, ms);
+    }
+    // The whole map, solved from node positions in camera space (the library's zoomToFit measures
+    // the hidden spheres): the nearest distance at which every dot, plus room for its label, fits.
     function fitAll() {
-      const g = ctl.graph;
-      g.zoomToFit(0, 40);
-      if (spec.kind !== 'tour' || g.width() < 640) return;
-      const b = g.getGraphBbox();
-      if (!b) return;
-      const c = { x: (b.x[0] + b.x[1]) / 2, y: (b.y[0] + b.y[1]) / 2, z: (b.z[0] + b.z[1]) / 2 };
-      const cp = g.cameraPosition();
-      frameAt(c, 1.5 * Math.hypot(cp.x - c.x, cp.y - c.y, cp.z - c.z), 0);
+      const { d, r, u, vt, ht } = basis();
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const P = nodes.map(n => [n.x, n.y, n.z || 0]);
+      const px = P.map(v => dot(v, r)), py = P.map(v => dot(v, u)), pz = P.map(v => dot(v, d));
+      const cx = (Math.min(...px) + Math.max(...px)) / 2, cy = (Math.min(...py) + Math.max(...py)) / 2;
+      const cz = pz.reduce((a, b) => a + b, 0) / pz.length;
+      const c = { x: r[0] * cx + u[0] * cy + d[0] * cz, y: r[1] * cx + u[1] * cy + d[1] * cz, z: r[2] * cx + u[2] * cy + d[2] * cz };
+      const mx = 0.8, my = 0.86;                    // keep a margin, wider on the right for labels
+      let D = 120;
+      for (let i = 0; i < P.length; i++) {
+        const dz = pz[i] - cz;
+        D = Math.max(D, dz + (Math.abs(px[i] - cx) + R) / (mx * ht), dz + (Math.abs(py[i] - cy) + R) / (my * vt));
+      }
+      frameAt(c, D, 0);
     }
     function fly(id, ms) {
       if (!ctl.ready || ctl.destroyed || !id) return false;
       const n = nodeMap.get(id);
       if (!n || !Number.isFinite(n.x)) return false;
-      const radius = 4 * Math.cbrt(valOf(n));
-      frameAt(n, Math.max(240, radius * 18), ms);   // close enough to read, far enough to see its neighbours
+      frameAt(n, 260, ms);                         // close enough to read, far enough to see its neighbours
       ctl.flies += 1;
       el.setAttribute('data-fly', id);
       el.setAttribute('data-flies', String(ctl.flies));
       return true;
     }
-    function tickLabels() {
+    function tickOverlay() {
       if (ctl.destroyed) return;
-      ctl.raf = requestAnimationFrame(tickLabels);
+      ctl.raf = requestAnimationFrame(tickOverlay);
       const g = ctl.graph;
       if (!g || !ctl.ready) return;
       const cam = g.camera();
       const fwd = cam.position.clone(); cam.getWorldDirection(fwd);
       const W = g.width(), H = g.height(), st = ctl.state;
-      for (const [id, lab] of labels) {
+      for (const [id, m] of marks) {
         const n = nodeMap.get(id);
-        if (!n || !Number.isFinite(n.x)) continue;
-        const ahead = (n.x - cam.position.x) * fwd.x + (n.y - cam.position.y) * fwd.y + (n.z - cam.position.z) * fwd.z;
-        const p = g.graph2ScreenCoords(n.x, n.y, n.z);
-        const show = ahead > 0 && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 20;
-        lab.style.display = show ? '' : 'none';
+        if (!Number.isFinite(n.x)) continue;
+        const nz = n.z || 0;
+        const depth = (n.x - cam.position.x) * fwd.x + (n.y - cam.position.y) * fwd.y + (nz - cam.position.z) * fwd.z;
+        const p = g.graph2ScreenCoords(n.x, n.y, nz);
+        const show = depth > 0 && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20;
+        m.dot.style.display = show ? '' : 'none';
+        if (m.lab) m.lab.style.display = show ? '' : 'none';
         if (!show) continue;
-        const off = 4 * Math.cbrt(valOf(n));
-        lab.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, ${Math.round(6 + off * 0.6)}px)`;
+        const x = Math.round(p.x), y = Math.round(p.y);
+        m.dot.style.transform = `translate(${x}px, ${y}px)`;
+        m.dot.style.zIndex = String(Math.max(1, 100000 - Math.round(depth)));
+        if (m.lab) m.lab.style.transform = `translate(${x + 10}px, ${y}px) translateY(-50%)`;
         const cur = spec.kind === 'tour' && id === st.current;
-        lab.className = 'g3-label' + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') +
-                        (!cur && st.visited && st.visited.has(id) ? ' vis' : '');
+        const cls = 'g3-dot' + (n.lines ? '' : ' empty') + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') +
+                    (!cur && st.visited && st.visited.has(id) ? ' vis' : '') + (id === st.selected ? ' sel' : '');
+        if (cls !== m.cls) {
+          m.cls = cls; m.dot.className = cls;
+          if (m.lab) m.lab.className = 'g3-name' + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') + (id === st.selected ? ' sel' : '');
+        }
+        if (ctl.tipId === id) tip.style.transform = `translate(${Math.min(x + 14, W - 220)}px, ${y + 12}px)`;
       }
     }
     ctl.attached = () => {
@@ -874,7 +945,7 @@
           const w = el.clientWidth, hgt = el.clientHeight;
           if (!w || !hgt || (w === ctl.graph.width() && hgt === ctl.graph.height())) return;
           ctl.graph.width(w).height(hgt);
-          if (spec.kind === 'tour' && !fly(ctl.state.current, 0) && !ctl.flies) fitAll();
+          if (spec.kind === 'tour' && !fly(ctl.state.current, 0) && !ctl.flies && ctl.ready) fitAll();
         });
         ctl.ro.observe(el);
       }
@@ -884,9 +955,10 @@
       const prev = ctl.state.current;
       ctl.state = st;
       if (!ctl.graph) return;
-      // new accessor functions make the library recolour without touching the layout
-      ctl.graph.nodeColor(n => nodeColor(n)).linkColor(l => linkColor(l))
-               .linkWidth(l => linkWidth(l)).linkDirectionalArrowColor(l => linkColor(l));
+      // new accessor functions make the library restyle the links without touching the layout
+      ctl.graph.linkColor(l => linkColor(l)).linkWidth(l => linkWidth(l))
+               .linkDirectionalArrowColor(l => linkColor(l)).linkDirectionalArrowLength(l => arrowLen(l))
+               .linkDirectionalParticles(l => particles(l)).linkDirectionalParticleColor(l => particleColor(l));
       // a stop with no mapped module keeps the previous framing
       if (spec.kind === 'tour' && st.current && st.current !== prev) fly(st.current, 1200);
     };
@@ -994,14 +1066,16 @@
     const svg = s('svg', { class: 'map-svg', viewBox: `0 0 ${lay.W + extra} ${lay.H}`, role: 'img',
                            style: `max-width:${lay.W + extra}px`, 'aria-labelledby': uid + '-t' });
     svg.appendChild(s('title', { id: uid + '-t', text: opts.label }));
-    const marker = (id, color) => s('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+    // fixed-size arrowheads (user units), so they read clearly on thin import lines and thick route lines alike
+    const marker = (id, color, size) => s('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: size, markerHeight: size,
+                                                      markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' },
       s('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }));
-    const edgeCol = opts.route ? '#3F4B47' : '#6B7873';
-    svg.appendChild(s('defs', null, marker(uid + '-g', edgeCol), marker(uid + '-b', COL.accent)));
+    const edgeCol = COL.link;
+    svg.appendChild(s('defs', null, marker(uid + '-g', edgeCol, 10), marker(uid + '-b', COL.accent, 13), marker(uid + '-a', COL.routeAhead, 11)));
     const ge = s('g', { fill: 'none' });
     for (const e of lay.edges) {
       const a = lay.boxes.get(e.from), b = lay.boxes.get(e.to);
-      ge.appendChild(s('path', { d: edgePath(a, b), stroke: edgeCol, 'stroke-width': 1.2, 'marker-end': `url(#${uid}-g)` }));
+      ge.appendChild(s('path', { d: edgePath(a, b), stroke: edgeCol, 'stroke-width': 1.4, 'marker-end': `url(#${uid}-g)` }));
     }
     svg.appendChild(ge);
     if (opts.route) {
@@ -1009,8 +1083,8 @@
       for (const [f, t, done] of opts.route) {
         const a = lay.boxes.get(f), b = lay.boxes.get(t);
         if (!a || !b) continue;
-        gr.appendChild(s('path', { d: edgePath(a, b), stroke: COL.accent, 'stroke-width': done ? 2.6 : 1.6,
-          'stroke-dasharray': done ? null : '5 5', opacity: done ? 1 : 0.5, 'marker-end': `url(#${uid}-b)` }));
+        gr.appendChild(s('path', { d: edgePath(a, b), stroke: done ? COL.accent : COL.routeAhead, 'stroke-width': done ? 2.6 : 1.6,
+          'stroke-dasharray': done ? null : '5 5', 'marker-end': `url(#${uid}-${done ? 'b' : 'a'})` }));
       }
       svg.appendChild(gr);
     }
@@ -1047,26 +1121,26 @@
         const outs = [...new Set(S.data.graph.edges.filter(e => e.from === id && e.to !== id && byId.has(e.to) && shown.has(e.to)).map(e => e.to))];
         const n = byId.get(id);
         return h('li', null, h('span', { class: 'path', text: id }),
-          n ? h('span', { class: 'stat', text: ` (${n.code_lines} lines)` }) : null,
+          n ? h('span', { class: 'stat', text: ` (${n.files} file${n.files === 1 ? '' : 's'}, ${n.code_lines} lines)` }) : null,
           outs.length ? ' imports ' + outs.join(', ') : ' imports no other module');
       })));
   }
 
   function graphLinks(ids, routePairs) {
-    // import edges, plus route hops that are not import edges; routeIdx = indices of tour hops on this link
-    const shown = new Set(ids), out = [], byKey = new Map();
+    // import edges, then the tour route as separate links (kind 'route'), so the route never recolours
+    // an import arrow; routeIdx = the tour hops (stop i -> stop i+1) a route link carries
+    const shown = new Set(ids), out = [], seen = new Set(), routes = new Map();
     for (const e of S.data.graph.edges) {
       const k = e.from + '\u0000' + e.to;
-      if (e.from === e.to || !shown.has(e.from) || !shown.has(e.to) || byKey.has(k)) continue;
-      const l = { source: e.from, target: e.to, edge: true, routeIdx: [] };
-      byKey.set(k, l); out.push(l);
+      if (e.from === e.to || !shown.has(e.from) || !shown.has(e.to) || seen.has(k)) continue;
+      seen.add(k); out.push({ source: e.from, target: e.to, kind: 'import', routeIdx: [] });
     }
     for (const [a, b, i] of routePairs || []) {
       if (!shown.has(a) || !shown.has(b)) continue;
-      const l = byKey.get(a + '\u0000' + b) || byKey.get(b + '\u0000' + a);   // import edge (either way) or earlier hop
-      if (l) { l.routeIdx.push(i); continue; }
-      const r = { source: a, target: b, edge: false, routeIdx: [i] };
-      byKey.set(a + '\u0000' + b, r); out.push(r);
+      const k = a + '\u0000' + b;
+      if (routes.has(k)) { routes.get(k).routeIdx.push(i); continue; }
+      const r = { source: a, target: b, kind: 'route', routeIdx: [i] };
+      routes.set(k, r); out.push(r);
     }
     return out;
   }
@@ -1081,6 +1155,19 @@
            (ins.length ? `Imported by ${ins.join(', ')}.` : 'Not imported by another module.');
   }
 
+  // Legend for every map mode: the swatches are decoration, the words carry the meaning.
+  function mapLegend(tour, boxes) {
+    const sw = cls => h('i', { class: 'sw ' + cls + (boxes ? ' box' : ''), 'aria-hidden': 'true' });
+    return h('ul', { class: 'legend', 'aria-label': 'Map legend' },
+      h('li', null, sw('mod'), 'module'),
+      h('li', null, sw('imp'), 'uses (imports)'),
+      tour ? [
+        h('li', null, sw('rt'), "blue route: the tour's data flow, in stop order"),
+        h('li', null, sw('cur'), 'current stop'),
+        h('li', null, sw('vis'), 'visited stop'),
+        h('li', null, sw('nv'), 'not verified')] : null);
+  }
+
   function viewMap() {
     const nodes = S.data.graph.nodes;
     const hidden = nodes.filter(n => n.code_lines === 0);
@@ -1090,16 +1177,16 @@
       onclick: () => { S.showAllMap = !S.showAllMap; render(); },
       text: S.showAllMap ? 'Hide modules with no code' : `Show all (${hidden.length} with no code hidden)` }) : null;
     const mm = ids.length ? mapMode() : { mode: '2d' };
-    let mapEl, legend = null;
+    let mapEl, hint = null;
     const info = h('p', { class: 'map-info', 'aria-live': 'polite' });
     if (mm.mode === '3d') {
-      const ctl = use3D({ key: 'map:' + S.showAllMap, kind: 'map', ids, links: graphLinks(ids), bg: '#161D21',
+      const ctl = use3D({ key: 'map:' + S.showAllMap + ':' + (mm.flat ? 'flat' : '3d'), kind: 'map', flat: mm.flat, ids, links: graphLinks(ids), bg: '#161D21',
         onNode: id => { S.selected = id; info.textContent = moduleInfo(id); if (G3.ctl) G3.ctl.setState({ selected: id }); } });
       ctl.setState({ selected: S.selected });
       if (S.selected && ids.includes(S.selected)) info.textContent = moduleInfo(S.selected);
       mapEl = h('div', { class: 'stage map-stage' }, ctl.el);
-      legend = h('ul', { class: 'legend' },
-        h('li', { text: 'Drag to rotate, scroll to zoom, right-drag to pan. Click a sphere for its imports. Bigger spheres hold more code.' }));
+      hint = h('p', { class: 'stat', style: 'margin:8px 0 0', text: (mm.flat ? 'Scroll to zoom, drag to pan.' : 'Drag to rotate, scroll to zoom, right-drag to pan.') +
+        ' Point at a dot for its size; click it for its imports. The list below has the same details.' });
     } else {
       mapEl = h('div', { class: 'map-wrap' }, drawMap({ ids, maxCols: narrow.matches ? 2 : 4, label: `Module map with ${ids.length} modules` }));
     }
@@ -1108,7 +1195,7 @@
       nodes.length ? [
         h('div', { class: 'map-tools' }, toggle, modeTools(mm),
           h('span', { class: 'stat', text: `${ids.length} modules · ${S.data.graph.edges.length} import links` })),
-        mapEl, legend, mm.mode === '3d' ? info : null,
+        mapEl, mapLegend(false, mm.mode !== '3d'), hint, mm.mode === '3d' ? info : null,
         moduleList(ids)]
         : empty('The walkthrough has no module graph.'));
   }
@@ -1275,15 +1362,10 @@
       f.summary ? h('p', { style: 'max-width:72ch', text: f.summary }) : null,
     ];
     const tools = h('div', { class: 'map-tools', style: 'margin:12px 0 0' }, modeTools(mm));
-    const legend = h('ul', { class: 'legend' },
-      h('li', null, h('i', { class: mm.mode === '3d' ? 'cur dot' : 'cur' }), 'current stop'),
-      h('li', null, h('i', { class: mm.mode === '3d' ? 'vis dot' : 'vis' }), 'visited'),
-      h('li', null, h('i', { class: 'route' }), 'tour route so far'),
-      h('li', null, h('i', { class: mm.mode === '3d' ? 'nv dot' : 'nv' }), 'current stop, not verified'),
-      mm.mode === '3d' ? h('li', { text: 'Drag to rotate, scroll to zoom. Click a sphere on the route to jump to its stop.' }) : null);
+    const legend = mapLegend(true, !(mm.mode === '3d' && !onPhone));
 
     if (mm.mode === '3d' && !onPhone) {
-      const ctl = use3D({ key: 'tour:' + ti + ':' + S.showAllMap, kind: 'tour', ids, links: graphLinks(ids, pairs), bg: '#0F1417',
+      const ctl = use3D({ key: 'tour:' + ti + ':' + S.showAllMap + ':' + (mm.flat ? 'flat' : '3d'), kind: 'tour', flat: mm.flat, ids, links: graphLinks(ids, pairs), bg: '#0F1417',
         onNode: id => {
           const k = f.stops.findIndex(x => x.module === id);
           if (k >= 0) location.hash = `#tour/${ti}/${k}`;

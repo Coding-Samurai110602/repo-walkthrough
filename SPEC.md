@@ -141,10 +141,32 @@ Fonts with system fallbacks. Cards 16px radius, buttons 10px.
 
 - "View on GitHub" is a real `<a>` styled as a button wherever it appears. It
   links to `https://github.com/<source>/blob/<commit>/<file>#L<s>-L<e>`.
-- 3D map: a ready-made 3D force-graph library from a CDN at a pinned exact
-  version (check its API in the version you pin). Nodes are `graph.nodes`, sized
-  by `code_lines`; links are `graph.edges`. It starts zoomed out on the whole
+- Map: a ready-made force-graph library from a CDN at a pinned exact version
+  (`3d-force-graph@1.80.2`, with SRI; check its API in that version). Nodes are
+  `graph.nodes`, and links are `graph.edges`. It starts zoomed out on the whole
   map.
+- A three-way view switch, **Flat** (the default), **3D** and **2D boxes**, uses
+  `aria-pressed`. Flat is the library's two-dimensional mode (`numDimensions`)
+  with rotation off. 2D boxes is the SVG map.
+- **Dots:**
+  - Every module is a same-size flat dot in a quiet neutral tone (`#A3ADA8`; a
+    dimmer `#5E6A65` for modules with no code). Dots are not sized by
+    `code_lines`; hover shows the file and line counts, and click shows the
+    imports.
+  - Hover gives a subtle neutral glow. A selected dot or the current tour stop
+    gets a strong `--accent` glow, visited stops a faint blue glow, and a failed
+    current stop an amber glow.
+  - Labels are small and quiet (JetBrains Mono, `--muted`).
+- **Import links** are `#4FA39A` (6.21:1 on `--page`, 5.71:1 on `--surface`),
+  neither the tour blue nor the warning amber. Each has a clear arrowhead and
+  slow directional particles moving in the import direction. Particles are off
+  under `prefers-reduced-motion`, which uses the 2D boxes view.
+- **Tour route:** drawn as its own blue link with its own particles moving in
+  stop order, so it never recolours an import arrow. Hops not yet reached are a
+  dim blue (`#4E67AA`) with no particles.
+- **Legend**, under the map so it never covers the panel: dot = module, arrow =
+  "uses (imports)", and on tours the blue route = the tour's data flow, current
+  stop, visited stop and not verified.
 - During a tour, the camera flies to the current stop's node (`stop.module`) and
   frames it in the left half of the screen. The stop panel floats over the right
   half on a translucent, blurred background so the graph shows through. The
