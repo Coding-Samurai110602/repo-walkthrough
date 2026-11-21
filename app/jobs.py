@@ -12,12 +12,13 @@ import json
 import os
 import queue
 import re
+import stat
 import threading
 import time
 from pathlib import Path
 
 from . import config
-from .github import AppError, PublicRepo, clone, make_temp, remove_clone
+from .github import FULL_NAME, AppError, PublicRepo, clone, make_temp, remove_clone
 
 JOB_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 EVENT_TYPE = re.compile(r"[a-z_]{1,32}")
@@ -140,6 +141,62 @@ def save_result(job_dir: Path, result, add_log) -> None:
             add_log("warn", f"walkthrough parts: {bad} with a bad name, {missing} missing; the viewer will skip them")
 
 
+# ---------------------------------------------------------------- persistent cache (SPEC "App changes")
+CACHE_NAME = ".cache"            # can't match JOB_ID (first character must be a letter or digit)
+
+
+def cache_dir_for(full_name: str) -> Path:
+    """app-jobs/.cache/<owner>__<repo>/ for one repo source, created 0700. The parts come from the
+    GitHub API's full_name and are re-checked against the URL pattern's owner/repo rules; owner
+    can't contain "_", so "__" can't make two sources share a folder. Raises ValueError if the
+    name is odd, if any folder on the way (app-jobs, .cache, the repo folder) is a symlink or not
+    a folder, or if the result resolves outside app-jobs/.cache."""
+    m = FULL_NAME.fullmatch(full_name or "")
+    if not m or m["repo"] in (".", ".."):
+        raise ValueError("the repo name is not a plain owner/repo")
+    jobs_dir = config.JOBS_DIR
+    root = jobs_dir / CACHE_NAME
+    leaf = root / f"{m['owner']}__{m['repo']}"
+    jobs_dir.mkdir(parents=True, exist_ok=True)
+    for d in (jobs_dir, root, leaf):
+        try:
+            os.mkdir(d, 0o700)
+        except FileExistsError:
+            pass
+        st = os.lstat(d)                                      # never follows a symlink
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+            raise ValueError(f"{d.name} is not a plain folder")
+    for d in (root, leaf):
+        os.chmod(d, 0o700)                                    # checked above: a real folder, not a link
+    real_root = root.resolve(strict=True)
+    real_leaf = leaf.resolve(strict=True)
+    if real_leaf.parent != real_root or real_root.parent != jobs_dir.resolve(strict=True):
+        raise ValueError("the cache folder resolves outside app-jobs/.cache")
+    return leaf
+
+
+def redact_tree(top: Path) -> int:
+    """The key-redaction pass over every regular file under `top` (the cache), as for job output.
+    Follows no symlinks. Returns how many files it changed."""
+    changed = 0
+    for dirpath, dirnames, filenames in os.walk(top, followlinks=False):
+        for name in filenames:
+            path = os.path.join(dirpath, name)
+            try:
+                if not stat.S_ISREG(os.lstat(path).st_mode):
+                    continue
+                with open(path, encoding="utf-8", errors="surrogateescape") as f:
+                    text = f.read()
+                clean = redact(text)
+                if clean != text:
+                    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+                        f.write(clean)
+                    changed += 1
+            except OSError as e:
+                print(f"could not check a cache file for keys: {brief(e)}", flush=True)
+    return changed
+
+
 class RedactedSink:
     """Wraps a sink and removes API key values from every event first. Events never carry keys by
     contract; this keeps a library error message from printing one to the server console."""
@@ -172,6 +229,7 @@ class Job:
         self._lock = threading.Lock()
         self._waiters: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
         self.finished = False
+        self.cache_dir: str | None = None                   # server-side only; never in info() or events
         self.open_phases: dict[str, None] = {}              # phases started and not yet ended, in order
         self._file_warned = False
 
@@ -375,11 +433,19 @@ class JobManager:
 
             # Step 6: the pipeline writes the index and its parts straight into the job folder.
             out = out_kwargs(pipeline.run, job.dir / INDEX_NAME)
+            # The pipeline's own cache (as the CLI's --cache), one folder per repo source, kept
+            # between jobs so a re-run only redoes what changed. Unsafe or unavailable: run without.
+            try:
+                cache_dir = str(cache_dir_for(job.source))
+            except Exception as e:                            # noqa: BLE001 - the job runs uncached
+                cache_dir = None
+                job.add(event("log", level="warn", msg=f"running without the cache: {brief(e)}"))
+            job.cache_dir = cache_dir
 
             def work():
                 try:
                     result["value"] = pipeline.run(model, RepoView(cl.path, repo_map), commit=cl.commit,
-                                                   cache_dir=None, max_concurrency=config.MAX_CONCURRENCY,
+                                                   cache_dir=cache_dir, max_concurrency=config.MAX_CONCURRENCY,
                                                    source=job.source, visibility="public", sink=sink, **out)
                 except BaseException as e:                    # handed to the job thread below
                     result["error"] = e
@@ -401,6 +467,14 @@ class JobManager:
             try:
                 try:
                     wait_for_worker()                         # never delete a clone the pipeline still reads
+                    if job.cache_dir:                         # same key pass as job output, after the writer ended
+                        try:
+                            n = redact_tree(Path(job.cache_dir))
+                        except Exception as e:                # noqa: BLE001 - never ends the job
+                            n = 0
+                            print(f"cache key pass failed: {brief(e)}", flush=True)
+                        if n:
+                            job.add(event("log", level="warn", msg=f"removed a key value from {n} cache file(s)"))
                     if not ok:                                # close every ring left on "started"
                         for p in list(job.open_phases):
                             job.add(event("phase", phase=p, status="failed", total=None,
