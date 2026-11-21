@@ -31,7 +31,7 @@ from .check import check_flow, clean_module, failures_of
 from .config import REQUEST_ERRORS, raise_if_setup
 from .progress import brief, log
 from .scan import module_of, summary
-from .schema import Assembly, Flow, FlowPlan, ModuleNote, Tour, Walkthrough
+from .schema import Assembly, Flow, FlowPlan, ModuleExplanation, ModuleNote, Tour, Walkthrough
 from .tools import RepoView, make_tools
 
 MAX_MODULES = 12          # explain the largest modules first; the rest are listed in the tree
@@ -138,19 +138,20 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
         cached = cache / f"module-{module.replace('/', '_')}-{sha}.json" if cache else None
         if cached and cached.exists():               # unchanged since last merge: reuse it
             log(f"  module {module}: unchanged, using cache")
-            return {"module_notes": [json.loads(cached.read_text())]}
+            # re-stamp the id: older cache files may hold a model-written module name
+            return {"module_notes": [stored_note(json.loads(cached.read_text()), module).model_dump()]}
         t0 = time.time()
         log(f"  module {module}: reading")
         try:
             notes, used = run_worker(explainer, module_task_text(repo_map, module))
-            note = structured(ModuleNote, P.TO_MODULE_NOTE.format(module=module, notes=notes))
+            note = structured(ModuleExplanation, P.TO_MODULE_NOTE.format(module=module, notes=notes))
         except REQUEST_ERRORS as e:
             raise_if_setup(e)
             log(f"  module {module}: skipped after repeated request failures ({brief(e)})")
             return {"unsupported": [f"{module}: skipped after repeated request failures"]}
         if note is None:
             return {"unsupported": [f"{module}: could not structure the module notes"], "tokens": used}
-        note, dropped = clean_module(view, note)
+        note, dropped = clean_module(view, stored_note(note, module))
         data = note.model_dump()
         if cached:
             cached.write_text(json.dumps(data))
@@ -215,6 +216,13 @@ def build_pipeline(model, view: RepoView, cache_dir: str | None = None):
     g.add_edge("trace", "assemble")
     g.add_edge("assemble", END)
     return g.compile()
+
+
+def stored_note(note: ModuleExplanation | dict, module: str) -> ModuleNote:
+    """The stored module note: its module is the repo map's id that the worker was given, set
+    here by code and never by the model, so it always matches a graph node (e.g. '(root)')."""
+    data = note if isinstance(note, dict) else note.model_dump()
+    return ModuleNote.model_validate({**data, "module": module})
 
 
 def stored_tour(flow: Flow, checks: list[str]) -> dict:

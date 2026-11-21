@@ -28,14 +28,24 @@ class FileNote(BaseModel):
     key_symbols: list[Symbol] = Field(description="The two to five symbols a newcomer should know first.")
 
 
-class ModuleNote(BaseModel):
+class ModuleExplanation(BaseModel):
     """What one module is for, written for someone on their first day."""
-    module: str = Field(description="The module id from the repo map.")
     purpose: str = Field(description="Two or three sentences: what this part of the codebase is responsible for.")
     how_it_fits: str = Field(description="How it connects to the modules it uses and that use it, from the repo map.")
     files: list[FileNote]
     gotchas: list[str] = Field(default_factory=list,
                                description="Surprises a newcomer would trip on, each tied to a file. Empty if none.")
+
+
+# ModuleExplanation above is what the explainer's structured-output call fills. Which
+# module it describes is not the model's to say: a model once wrote "root" for the
+# scanner's "(root)", and the viewer could not match the note to its map node. So, as
+# with Stop and TourStop below, the stored shape extends the model-facing one, and the
+# pipeline sets `module` from the module id it gave the worker.
+class ModuleNote(ModuleExplanation):
+    """A module's notes as stored in walkthrough.json, with the module id filled in by code."""
+    module: str = Field(description="The module id from the repo map (scan.py's module ids, e.g. '(root)'), "
+                                    "set by the pipeline from the module it explained, never by a model.")
 
 
 class Stop(BaseModel):
