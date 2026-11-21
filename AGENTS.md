@@ -43,13 +43,19 @@ When you use one, say which notebook in a code comment, as `pipeline.py` does.
 | `walkthrough/schema.py` | the walkthrough's shape; the viewer depends on it | pipeline-builder |
 | `walkthrough/prompts.py` | prompts, first drafts | pipeline-builder |
 | `walkthrough/pipeline.py`, `check.py`, `cli.py`, `config.py` | the graph, grounding check, entry point | pipeline-builder |
+| `walkthrough/events.py`, `progress.py` | progress events and their sinks (SPEC.md "Event contract") | pipeline-builder |
 | `viewer/` | static page that renders `walkthrough.json` | viewer-builder |
+| `app/` | local progress app: GitHub URL in, live events out (SPEC.md "App contract") | app-builder |
+| `requirements.txt` | dependencies | pipeline-builder; app-builder may add only the app's server lines |
+| `.gitignore` | ignored paths | pipeline-builder; app-builder may add only `app-jobs/` |
 | `.github/workflows/` | CI that rebuilds on merge and publishes | ci-builder |
 
 Stay in your own paths. If you need a change elsewhere (for example a new field
 in `schema.py` for the viewer), say what and why, and let its owner make it.
 `schema.py` is the contract between the pipeline and the viewer: change it only
-with both sides updated in the same change.
+with both sides updated in the same change. SPEC.md's "Event contract" and "App
+contract" are the contracts between the pipeline and the app, and between the app
+and the viewer. Change them only by asking first, never by drifting.
 
 ## 3. Rules that are not negotiable
 
@@ -68,6 +74,13 @@ with both sides updated in the same change.
   GitHub Actions all change. If you are unsure a parameter or field exists,
   check the installed package or make a small real call, and say you checked.
 - **Never commit `.env`** or print a key. `git status` before every commit.
+- **Nothing from a cloned repo runs.** The app's only subprocess is `git clone`
+  and `git rev-parse` with the fixed arguments in SPEC.md: no symlinks, no
+  hooks, no submodules, no LFS. No installs, no imports from the clone, no
+  scripts. Do not loosen the URL check or the clone limits.
+- **The key stays on the server.** `GOOGLE_API_KEY` never appears in an API
+  response, an event, the page, or a log line. The app binds to `127.0.0.1`.
+- **Private repos are refused** by the app, never cloned.
 
 ## 4. How to work
 
@@ -109,6 +122,13 @@ python -m http.server -d viewer                       # with walkthrough.json co
 - The viewer fetching code from the default branch instead of `commit`, so the
   lines drift from the walkthrough.
 - Publishing a private repo's walkthrough to public Pages. See SPEC.md.
+- Timing a model call from `on_chat_model_start` alone. That callback fires
+  before the rate-limit gate, so it counts waiting as request time. See
+  "Timing" in SPEC.md.
+- A URL check that matches with `in` or `startswith`, so
+  `https://github.com.evil.example/...` or `https://github.com/a/b/../../x`
+  slips through. Match the whole string, then rebuild the URL from its parts.
+- An error message or event that echoes request headers or the environment.
 
 ## 6. When to escalate to a deep agent
 
