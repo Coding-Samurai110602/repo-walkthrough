@@ -4,3 +4,4 @@ __pycache__/
 .walkthrough-cache/
 walkthrough.json
 _site/
+app-jobs/

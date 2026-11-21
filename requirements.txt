@@ -4,3 +4,7 @@ langgraph>=1.2.11
 langchain-google-genai>=4.3.7
 langchain-ollama>=1.1.0
 python-dotenv>=1.2.3
+# Local progress app (app/, SPEC.md "App contract")
+fastapi>=0.165.0
+uvicorn>=0.54.0
+httpx>=0.28.1

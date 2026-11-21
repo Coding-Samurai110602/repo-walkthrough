@@ -1,0 +1,320 @@
+"""Jobs: one at a time, each a thread that clones, scans and runs the pipeline, and an event log
+that server-sent-event streams replay and follow.
+
+Threads and asyncio: the pipeline runs in a worker thread and emits into a QueueSink. The job
+thread drains that queue into Job.add(), which stores the event (memory + events.jsonl) under a
+threading lock and wakes each SSE stream through loop.call_soon_threadsafe(event.set), the
+thread-safe way to touch an asyncio object from another thread. SSE streams only read the stored
+list, so a slow or closed browser never blocks the pipeline.
+"""
+import asyncio
+import json
+import os
+import queue
+import re
+import threading
+import time
+from pathlib import Path
+
+from . import config
+from .github import AppError, PublicRepo, clone, make_temp, remove_clone
+
+JOB_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+EVENT_TYPE = re.compile(r"[a-z_]{1,32}")
+TERMINAL = ("job_done", "job_failed")
+SECRET_ENV = ("GOOGLE_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
+
+
+def redact(text: str) -> str:
+    """Remove any API key value from text. Events never carry keys by contract; this is a second
+    guard for error messages that come from libraries."""
+    for name in SECRET_ENV:
+        value = os.environ.get(name, "")
+        if len(value) >= 8 and value in text:
+            text = text.replace(value, "[redacted]")
+    return text
+
+
+def brief(e: BaseException, limit: int = 200) -> str:
+    text = " ".join(str(e).split())
+    return redact(f"{type(e).__name__}: {text[:limit]}{'...' if len(text) > limit else ''}")
+
+
+def event(type_: str, **fields) -> dict:
+    return {"v": 1, "type": type_, "t": time.time(), **fields}
+
+
+class RedactedSink:
+    """Wraps a sink and removes API key values from every event first. Events never carry keys by
+    contract; this keeps a library error message from printing one to the server console."""
+
+    def __init__(self, sink):
+        self._sink = sink
+
+    def emit(self, ev: dict) -> None:
+        try:
+            # Lone surrogates (from odd file names) become "?" so printing them can't raise.
+            text = json.dumps(ev, default=str, ensure_ascii=False).encode("utf-8", "replace").decode("utf-8")
+            self._sink.emit(json.loads(redact(text)))
+        except Exception as e:                                # noqa: BLE001 - the console is best effort
+            print(f"console sink skipped one event: {brief(e)}", flush=True)
+
+
+class Job:
+    def __init__(self, job_id: str, owner: str, repo: str, public: PublicRepo):
+        self.id = job_id
+        self.owner, self.repo = owner, repo
+        self.source = public.full_name
+        self.size_kb = public.size_kb
+        self.status = "queued"
+        self.commit = ""
+        self.viewer_url = None
+        self.error = None
+        self.dir = config.JOBS_DIR / job_id
+        self.dir.mkdir(parents=True, exist_ok=False)
+        self._events: list[tuple[int, str, str]] = []      # (seq, type, json line)
+        self._lock = threading.Lock()
+        self._waiters: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
+        self.finished = False
+        self.open_phases: dict[str, None] = {}              # phases started and not yet ended, in order
+        self._file_warned = False
+
+    def info(self) -> dict:
+        return {"job_id": self.id, "status": self.status, "source": self.source, "commit": self.commit,
+                "viewer_url": self.viewer_url, "error": self.error}
+
+    def add(self, ev) -> None:
+        """Store one event with the app's `seq` and `job`, then wake the streams. Any thread.
+        Never raises: an event that can't be serialised is replaced by a `log` warning, and a
+        failed file write leaves the event in memory (SPEC.md "App contract", Rules)."""
+        with self._lock:
+            seq = len(self._events) + 1
+            try:
+                ev = dict(ev)
+                ev.pop("seq", None)
+                ev.pop("job", None)
+                etype = ev["type"] if isinstance(ev.get("type"), str) and EVENT_TYPE.fullmatch(ev["type"]) else "unknown"
+                ev["seq"], ev["job"] = seq, self.id
+                # ensure_ascii: lone surrogates and other odd characters become \\u escapes, so
+                # the line is plain ASCII for both the file and the stream.
+                line = redact(json.dumps(ev, default=str, ensure_ascii=True))
+            except Exception as e:                            # noqa: BLE001 - one event never ends a job
+                etype = "log"
+                ev = event("log", level="warn", msg=f"one event could not be saved: {brief(e)}")
+                ev["seq"], ev["job"] = seq, self.id
+                line = json.dumps(ev, ensure_ascii=True)
+            self._events.append((seq, etype, line))
+            try:
+                with open(self.dir / "events.jsonl", "a", encoding="ascii") as f:
+                    f.write(line + "\n")
+            except Exception as e:                            # noqa: BLE001 - memory copy still streams
+                if not self._file_warned:
+                    self._file_warned = True
+                    print(f"events.jsonl write failed for {self.id}: {brief(e)}", flush=True)
+            if etype == "phase" and isinstance(ev.get("phase"), str):
+                if ev.get("status") == "started":
+                    self.open_phases[ev["phase"]] = None
+                else:
+                    self.open_phases.pop(ev["phase"], None)
+            if etype in TERMINAL:
+                self.finished = True
+            waiters = list(self._waiters)
+        for loop, waiter in waiters:
+            try:
+                loop.call_soon_threadsafe(waiter.set)
+            except RuntimeError:                              # that loop has closed
+                pass
+
+    def since(self, after: int) -> list[tuple[int, str, str]]:
+        with self._lock:
+            return self._events[max(after, 0):]
+
+    def set_status(self, status: str, detail: str = "") -> None:
+        self.status = status
+        self.add(event("job", status=status, detail=detail))
+
+    async def stream(self, after: int):
+        """SSE lines: everything after seq `after`, then live events; ends after job_done/job_failed."""
+        loop = asyncio.get_running_loop()
+        waiter = asyncio.Event()
+        key = (loop, waiter)
+        with self._lock:
+            self._waiters.add(key)
+        try:
+            sent = after
+            while True:
+                waiter.clear()
+                batch = self.since(sent)
+                for seq, etype, line in batch:
+                    yield f"id: {seq}\nevent: {etype}\ndata: {line}\n\n"
+                    sent = seq
+                    if etype in TERMINAL:
+                        return
+                if batch:
+                    continue
+                if self.finished:                             # replay started after the end
+                    return
+                try:
+                    await asyncio.wait_for(waiter.wait(), timeout=15)
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+        finally:
+            with self._lock:
+                self._waiters.discard(key)
+
+
+class Busy(AppError):
+    def __init__(self):
+        super().__init__(409, "A job is already running. Wait for it to finish.")
+
+
+class JobManager:
+    """One job at a time. The model is created once, on the first job, and reused, so every job
+    shares one rate limiter (SPEC.md "App contract" step 5)."""
+
+    def __init__(self, model_factory=None):
+        self.jobs: dict[str, Job] = {}
+        self._busy = False
+        self._lock = threading.Lock()
+        self._model = None
+        self._model_lock = threading.Lock()
+        self._model_factory = model_factory
+
+    def reserve(self) -> None:
+        with self._lock:
+            if self._busy:
+                raise Busy()
+            self._busy = True
+
+    def release(self) -> None:
+        with self._lock:
+            self._busy = False
+
+    def model(self):
+        with self._model_lock:
+            if self._model is None:
+                factory = self._model_factory
+                if factory is None:
+                    from walkthrough.config import get_model
+                    factory = get_model
+                self._model = factory()
+            return self._model
+
+    def new_job_id(self, owner: str, repo: str) -> str:
+        # ".." is legal inside a repo name but the viewer refuses it in ?data=, so collapse it.
+        base = re.sub(r"\.{2,}", ".", f"{time.strftime('%Y%m%d-%H%M%S')}-{owner}-{repo}")
+        job_id, n = base, 2
+        while job_id in self.jobs or (config.JOBS_DIR / job_id).exists():
+            job_id, n = f"{base}-{n}", n + 1
+        assert JOB_ID.fullmatch(job_id)
+        return job_id
+
+    def start(self, owner: str, repo: str, public: PublicRepo) -> Job:
+        """Create the job and its thread. The caller has reserved the slot."""
+        job = Job(self.new_job_id(owner, repo), owner, repo, public)
+        self.jobs[job.id] = job
+        job.add(event("job", status="queued", detail=f"{public.full_name} is public, {public.size_kb:,} KB"))
+        threading.Thread(target=self._run, args=(job,), name=f"job-{job.id}", daemon=True).start()
+        return job
+
+    # ------------------------------------------------------------------ the job thread
+    def _run(self, job: Job) -> None:
+        from walkthrough.events import PrintSink, QueueSink, TeeSink
+
+        q: queue.Queue = queue.Queue()
+        sink = TeeSink(RedactedSink(PrintSink()), QueueSink(q))   # Job.add() redacts the queue side
+        tmp = None
+        worker = None
+        ok = False
+
+        def drain():
+            while True:
+                try:
+                    job.add(q.get_nowait())
+                except queue.Empty:
+                    return
+
+        def wait_for_worker():
+            """Pump events until the pipeline thread has ended. It can't be cancelled, so the
+            clone and the slot are only given up after it returns."""
+            while worker is not None and worker.is_alive():
+                try:
+                    job.add(q.get(timeout=0.2))
+                except queue.Empty:
+                    pass
+            drain()
+
+        try:
+            try:
+                model = self.model()
+            except Exception as e:
+                raise AppError(500, f"Could not set up the model: {brief(e)}") from None
+
+            job.set_status("cloning", f"cloning {job.source}")
+            job.add(event("phase", phase="clone", status="started", total=None,
+                          detail=f"https://github.com/{job.source}.git"))
+            started = time.time()
+            tmp = make_temp()
+            cl = clone(job.source, tmp)
+            job.commit = cl.commit
+            job.add(event("phase", phase="clone", status="done", total=None,
+                          detail=f"commit {cl.commit[:12]} in {time.time() - started:.1f} s"))
+
+            from walkthrough.scan import scan
+            from walkthrough.tools import RepoView
+            sink.emit(event("phase", phase="scan", status="started", total=None))
+            drain()
+            repo_map = scan(cl.path)
+            sink.emit(event("phase", phase="scan", status="done", total=len(repo_map.get("files", {})),
+                            detail=f"{len(repo_map.get('files', {}))} files, "
+                                   f"{len(repo_map.get('modules', {}))} modules"))
+            drain()
+
+            job.set_status("running", "running the pipeline")
+            from walkthrough import pipeline
+            result: dict = {}
+
+            def work():
+                try:
+                    result["value"] = pipeline.run(model, RepoView(cl.path, repo_map), commit=cl.commit,
+                                                   cache_dir=None, max_concurrency=config.MAX_CONCURRENCY,
+                                                   source=job.source, visibility="public", sink=sink)
+                except BaseException as e:                    # handed to the job thread below
+                    result["error"] = e
+
+            worker = threading.Thread(target=work, name=f"pipeline-{job.id}", daemon=True)
+            worker.start()
+            wait_for_worker()
+            if "error" in result:
+                raise result["error"]
+            walkthrough, _stats = result["value"]
+            (job.dir / "walkthrough.json").write_text(json.dumps(walkthrough, indent=2), encoding="utf-8")
+            ok = True
+        except AppError as e:
+            job.error = redact(e.message)
+        except Exception as e:
+            from walkthrough.config import SetupError
+            job.error = redact(str(e)) if isinstance(e, SetupError) else f"The run stopped: {brief(e)}"
+        finally:
+            try:
+                try:
+                    wait_for_worker()                         # never delete a clone the pipeline still reads
+                    if not ok:                                # close every ring left on "started"
+                        for p in list(job.open_phases):
+                            job.add(event("phase", phase=p, status="failed", total=None,
+                                          detail=job.error or "the run stopped"))
+                finally:
+                    if tmp:                                   # step 7: the clone goes, success or not
+                        gone = remove_clone(tmp)
+                        job.add(event("log", level="info" if gone else "warn",
+                                      msg="deleted the clone" if gone else "could not delete the clone"))
+            finally:
+                self.release()
+            if ok:
+                job.viewer_url = f"/viewer/?data={job.id}.json"
+                job.status = "done"
+                job.add(event("job_done", viewer_url=job.viewer_url))
+            else:
+                job.error = job.error or "The run stopped."
+                job.status = "failed"
+                job.add(event("job_failed", error=job.error))
