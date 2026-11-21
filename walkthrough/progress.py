@@ -1,12 +1,14 @@
-"""Progress lines with elapsed time, shared by pipeline.py and check.py (here to avoid a circular import)."""
-import time
+"""Progress lines and short error text, shared by pipeline.py and check.py (here to avoid a circular import).
 
-_START = time.time()
+log() is a `log` event sent to the current run's sink (events.py); with no run active it
+prints `[  12s] message` as it always has.
+"""
 
 
-def log(msg: str):
-    """Progress line with elapsed time, so a long run is never silent."""
-    print(f"[{time.time() - _START:6.0f}s] {msg}", flush=True)
+def log(msg: str, level: str = "info"):
+    """Progress line with elapsed time, so a long run is never silent. level: info | warn."""
+    from .events import log as emit_log
+    emit_log(msg, level)
 
 
 def brief(e: BaseException, limit: int = 200) -> str:

@@ -24,6 +24,7 @@ which counts the first request, so 3 means up to two retries. google-genai
 treats an httpx timeout as transient and retries it.
 """
 import os
+import time
 
 from dotenv import load_dotenv
 
@@ -98,11 +99,40 @@ def raise_if_setup(e: BaseException) -> None:
                          f"permissions, and the model name (WALKTHROUGH_MODEL or --model).") from e
 
 
+def _timed_limiter_class():
+    """InMemoryRateLimiter that reports when its gate opens, for SPEC "Timing".
+
+    Checked in the installed langchain-core 1.8.4: BaseChatModel.generate() fires
+    on_chat_model_start (chat_models.py L1711), then _generate_with_cache() calls
+    rate_limiter.acquire(blocking=True) (L1978) on the same thread before sending the request;
+    stream() does the same (L816, L829). Nothing is called back when the gate opens, so this
+    subclass tells events.gate_opened() on the calling thread when acquire() returns, and the
+    callback handler pairs that with the call the thread started. acquire() itself is unchanged
+    (rate_limiters.py L195: a token bucket polled every check_every_n_seconds)."""
+    from langchain_core.rate_limiters import InMemoryRateLimiter
+
+    class TimedRateLimiter(InMemoryRateLimiter):
+        reports_gate = True
+
+        def acquire(self, *, blocking: bool = True) -> bool:
+            ok = super().acquire(blocking=blocking)
+            if ok:
+                from .events import gate_opened
+                gate_opened(time.time())
+            return ok
+
+    return TimedRateLimiter
+
+
 def make_rate_limiter(rpm: float):
     if not rpm or rpm <= 0:
         return None
-    from langchain_core.rate_limiters import InMemoryRateLimiter
-    return InMemoryRateLimiter(requests_per_second=rpm / 60, check_every_n_seconds=0.1, max_bucket_size=1)
+    return _timed_limiter_class()(requests_per_second=rpm / 60, check_every_n_seconds=0.1, max_bucket_size=1)
+
+
+def is_timed(limiter) -> bool:
+    """True if the limiter reports when its gate opens (made by make_rate_limiter)."""
+    return getattr(limiter, "reports_gate", False) is True
 
 
 def get_model(name: str | None = None, rpm: float | None = None):

@@ -51,8 +51,14 @@ ENTRY_NAMES = {
 }
 MAX_READ_BYTES = 400_000  # bigger files are listed but not parsed
 
+# The span between `import` and `from` is capped (JS_IMPORT_SPAN characters). Unbounded, the lazy
+# [^'"]*? scans to the end of the file from every `import`, so a file of many quote-free `import`
+# words takes quadratic time: 'import a' * 45000 (360 KB) took 63 s. Real import lists, even
+# multi-line ones, are far shorter.
+JS_IMPORT_SPAN = 2000
 JS_IMPORT = re.compile(
-    r"""(?:import\s[^'"]*?from\s*|import\s*\(\s*|require\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]""",
+    r"""(?:import\s[^'"]{0,%d}?from\s*|import\s*\(\s*|require\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]"""
+    % JS_IMPORT_SPAN,
     re.MULTILINE,
 )
 
@@ -71,6 +77,18 @@ def is_secret(rel_path: str) -> bool:
     return any(fnmatch.fnmatch(name, p) for p in SECRET_PATTERNS)
 
 
+def link_target(path: Path, root: Path) -> str | None:
+    """For a symlink: the repo-relative path it resolves to, or None if it points outside the
+    repo, is dangling, or loops. Such links are skipped, so nothing outside the repo is read."""
+    try:
+        target = path.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if target != root and root not in target.parents:
+        return None
+    return target.relative_to(root).as_posix()
+
+
 def _read(path: Path) -> str | None:
     try:
         if path.stat().st_size > MAX_READ_BYTES:
@@ -84,7 +102,10 @@ def _python_info(text: str):
     """Imports, top-level functions and classes, and whether it runs as a script."""
     try:
         tree = ast.parse(text)
-    except SyntaxError:
+    except (SyntaxError, ValueError, MemoryError, RecursionError):
+        # crafted or generated code can overflow the parser ("Parser stack overflowed" is a
+        # MemoryError, deep expression chains a RecursionError, null bytes a ValueError):
+        # list the file like one with a syntax error instead of aborting the scan
         return [], [], False
     imports, symbols, is_script = [], [], False
     for node in ast.walk(tree):
@@ -99,9 +120,20 @@ def _python_info(text: str):
             doc = (ast.get_docstring(node) or "").strip().split("\n")[0][:160]
             symbols.append({"name": node.name, "kind": kind, "line": node.lineno,
                             "end_line": getattr(node, "end_lineno", node.lineno), "doc": doc})
-        elif isinstance(node, ast.If) and "__main__" in ast.unparse(node.test):
+        elif isinstance(node, ast.If) and _mentions_main(node.test):
             is_script = True
     return imports, symbols, is_script
+
+
+def _mentions_main(test: ast.expr) -> bool:
+    """True for `if __name__ == "__main__":`. Looks at names and string constants, without
+    ast.unparse, which recurses and can fail on a deeply nested test."""
+    for n in ast.walk(test):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and "__main__" in n.value:
+            return True
+        if isinstance(n, ast.Name) and n.id == "__main__":
+            return True
+    return False
 
 
 def _resolve_python(importer: str, target: str, py_files: dict) -> str | None:
@@ -167,12 +199,21 @@ def scan(repo_root: str) -> dict:
     files, skipped_secrets = {}, []
 
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")
-                             or d in {".github"})
+        # os.walk does not descend into symlinked folders (followlinks=False); links that point
+        # outside the repo are also dropped from the listing.
+        dirnames[:] = sorted(d for d in dirnames if (d not in SKIP_DIRS and not d.startswith(".")
+                                                     or d in {".github"})
+                             and not (os.path.islink(os.path.join(dirpath, d))
+                                      and link_target(Path(dirpath) / d, root) is None))
         for fn in sorted(filenames):
             full = Path(dirpath) / fn
             rel = full.relative_to(root).as_posix()
-            if is_secret(rel):
+            target = rel
+            if full.is_symlink():
+                target = link_target(full, root)
+                if target is None:               # outside the repo, dangling or looping: never read
+                    continue
+            if is_secret(rel) or is_secret(target):  # a link named notes.md -> .env is still a secret
                 skipped_secrets.append(rel)
                 continue
             lang = LANGUAGES.get(full.suffix.lower()) or _named_language(fn)

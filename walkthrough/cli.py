@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .events import PrintSink, event
 from .scan import scan, summary
 from .tools import RepoView
 
@@ -73,13 +74,22 @@ def main(argv=None):
     ap.add_argument("--rpm", type=float, default=None,
                     help="model calls per minute (default 14, or WALKTHROUGH_RPM); 0 turns the limit off")
     ap.add_argument("--scan-only", action="store_true")
-    ap.add_argument("--debug", action="store_true", help="print every HTTP request and its status code")
+    ap.add_argument("--debug", action="store_true",
+                    help="print every HTTP request and its status code, and one line per model and tool call")
     args = ap.parse_args(argv)
 
     if args.debug:
         enable_http_logging()
+    sink = PrintSink(debug=args.debug)
 
-    repo_map = scan(args.repo)
+    sink.emit(event("phase", phase="scan", status="started", total=None))
+    try:
+        repo_map = scan(args.repo)
+    except Exception as e:
+        from .progress import brief
+        sink.emit(event("phase", phase="scan", status="failed", total=None, detail=brief(e)))
+        raise
+    sink.emit(event("phase", phase="scan", status="done", total=len(repo_map["files"])))
     print(summary(repo_map))
     if repo_map["skipped_secrets"]:
         print(f"\nSkipped {len(repo_map['skipped_secrets'])} file(s) that may hold secrets.")
@@ -101,7 +111,7 @@ def main(argv=None):
     try:
         walkthrough, stats = run(get_model(args.model, args.rpm), RepoView(args.repo, repo_map), commit=commit,
                                  cache_dir=args.cache, max_concurrency=args.max_concurrency,
-                                 source=source, visibility=args.visibility)
+                                 source=source, visibility=args.visibility, sink=sink)
     except SetupError as e:                    # 401/403/404: every call would fail, so stop now
         print(f"\nStopped: {e}", file=sys.stderr)
         return 1
