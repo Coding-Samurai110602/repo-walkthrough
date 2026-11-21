@@ -44,6 +44,102 @@ def event(type_: str, **fields) -> dict:
     return {"v": 1, "type": type_, "t": time.time(), **fields}
 
 
+# ---------------------------------------------------------------- walkthrough data v2 on disk
+INDEX_NAME = "walkthrough.json"
+PART_FILE = re.compile(r"walkthrough\.part-[0-9]{3,4}\.json")   # SPEC "<stem>.part-NNN.json", stem "walkthrough"
+MAX_INDEX_BYTES = 64 * 1024 * 1024
+_parts_cache: dict[str, tuple[tuple[int, int], frozenset]] = {}
+_parts_lock = threading.Lock()
+
+
+def listed_parts(index: Path) -> frozenset:
+    """The part file names a job's index lists in `parts` (SPEC.md "Walkthrough data v2"), keeping
+    only names of the form walkthrough.part-NNN.json. A v1 index, a missing or unreadable index:
+    none. Cached per index by (mtime, size), so serving a part doesn't re-parse a large index."""
+    try:
+        if index.is_symlink():
+            return frozenset()
+        st = index.stat()
+        key = (st.st_mtime_ns, st.st_size)
+        with _parts_lock:
+            hit = _parts_cache.get(str(index))
+        if hit and hit[0] == key:
+            return hit[1]
+        if st.st_size > MAX_INDEX_BYTES:
+            return frozenset()
+        data = json.loads(index.read_text(encoding="utf-8"))
+        parts = data.get("parts") if isinstance(data, dict) and data.get("schema_version") == 2 else None
+        names = frozenset(p["file"] for p in parts or ()
+                          if isinstance(p, dict) and isinstance(p.get("file"), str) and PART_FILE.fullmatch(p["file"]))
+        with _parts_lock:
+            if len(_parts_cache) > 256:
+                _parts_cache.clear()
+            _parts_cache[str(index)] = (key, names)
+        return names
+    except Exception:                                         # noqa: BLE001 - unreadable: serve nothing
+        return frozenset()
+
+
+def redact_outputs(job_dir: Path) -> None:
+    """Second guard: the pipeline never writes a key, but if a value ever got into a file it wrote
+    in the job folder (walkthrough*.json: index, parts, or an index set aside), remove it. Runs on
+    success and on failure. Never follows a symlink."""
+    for path in job_dir.glob("walkthrough*.json"):
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8", errors="surrogateescape")
+            clean = redact(text)
+            if clean != text:
+                path.write_text(clean, encoding="utf-8", errors="surrogateescape")
+        except OSError as e:
+            print(f"could not check {path.name} for keys: {brief(e)}", flush=True)
+
+
+def out_kwargs(run_fn, index: Path) -> dict:
+    """How the job asks pipeline.run to write the index and its parts (SPEC.md "Walkthrough data
+    v2": the index at the out path, `<stem>.part-NNN.json` next to it). The contract names only
+    the CLI's `--out`; until the pipeline's keyword is confirmed, pass `out=` when run() takes it.
+    This is the single place to change if the pipeline names it differently."""
+    import inspect
+    try:
+        params = inspect.signature(run_fn).parameters
+    except (TypeError, ValueError):
+        return {}
+    return {"out": str(index)} if "out" in params else {}
+
+
+def save_result(job_dir: Path, result, add_log) -> None:
+    """Make sure job_dir holds walkthrough.json and every part its index lists.
+    - If the pipeline wrote the index (v2, given `out`), check it: each listed part must be a
+      walkthrough.part-NNN.json file in job_dir. Problems are logged; the viewer skips a missing part.
+    - Otherwise write the returned walkthrough (v1, or a pipeline without `out`).
+    Every walkthrough file in the folder then goes through the key redaction."""
+    index = job_dir / INDEX_NAME
+    if not index.is_file():
+        walkthrough = result[0] if isinstance(result, tuple) and result else result
+        if not isinstance(walkthrough, dict):
+            raise RuntimeError("the pipeline returned no walkthrough")
+        index.write_text(json.dumps(walkthrough, indent=2), encoding="utf-8")
+    redact_outputs(job_dir)
+    data = json.loads(index.read_text(encoding="utf-8"))
+    files = [index]
+    if isinstance(data, dict) and data.get("schema_version") == 2:
+        listed = data.get("parts") if isinstance(data.get("parts"), list) else []
+        bad = missing = 0
+        for p in listed:
+            name = p.get("file") if isinstance(p, dict) else None
+            if not isinstance(name, str) or not PART_FILE.fullmatch(name):
+                bad += 1
+            elif not (job_dir / name).is_file() or (job_dir / name).is_symlink():
+                missing += 1
+            else:
+                files.append(job_dir / name)
+        add_log("info", f"saved the walkthrough: index and {len(files) - 1} of {len(listed)} part(s)")
+        if bad or missing:
+            add_log("warn", f"walkthrough parts: {bad} with a bad name, {missing} missing; the viewer will skip them")
+
+
 class RedactedSink:
     """Wraps a sink and removes API key values from every event first. Events never carry keys by
     contract; this keeps a library error message from printing one to the server console."""
@@ -202,7 +298,10 @@ class JobManager:
 
     def new_job_id(self, owner: str, repo: str) -> str:
         # ".." is legal inside a repo name but the viewer refuses it in ?data=, so collapse it.
+        # ".part-" is reserved for walkthrough parts in /viewer/<id>.part-NNN.json, so a repo named
+        # "x.part-001" can't make its index URL look like a part.
         base = re.sub(r"\.{2,}", ".", f"{time.strftime('%Y%m%d-%H%M%S')}-{owner}-{repo}")
+        base = re.sub(r"\.part-", "-part-", base, flags=re.IGNORECASE)
         job_id, n = base, 2
         while job_id in self.jobs or (config.JOBS_DIR / job_id).exists():
             job_id, n = f"{base}-{n}", n + 1
@@ -274,11 +373,14 @@ class JobManager:
             from walkthrough import pipeline
             result: dict = {}
 
+            # Step 6: the pipeline writes the index and its parts straight into the job folder.
+            out = out_kwargs(pipeline.run, job.dir / INDEX_NAME)
+
             def work():
                 try:
                     result["value"] = pipeline.run(model, RepoView(cl.path, repo_map), commit=cl.commit,
                                                    cache_dir=None, max_concurrency=config.MAX_CONCURRENCY,
-                                                   source=job.source, visibility="public", sink=sink)
+                                                   source=job.source, visibility="public", sink=sink, **out)
                 except BaseException as e:                    # handed to the job thread below
                     result["error"] = e
 
@@ -287,8 +389,8 @@ class JobManager:
             wait_for_worker()
             if "error" in result:
                 raise result["error"]
-            walkthrough, _stats = result["value"]
-            (job.dir / "walkthrough.json").write_text(json.dumps(walkthrough, indent=2), encoding="utf-8")
+            save_result(job.dir, result["value"],
+                        lambda level, msg: job.add(event("log", level=level, msg=msg)))
             ok = True
         except AppError as e:
             job.error = redact(e.message)
@@ -303,6 +405,14 @@ class JobManager:
                         for p in list(job.open_phases):
                             job.add(event("phase", phase=p, status="failed", total=None,
                                           detail=job.error or "the run stopped"))
+                        # An index the pipeline wrote before failing is not served as a result.
+                        index = job.dir / INDEX_NAME
+                        if index.is_file() and not index.is_symlink():
+                            try:
+                                index.replace(job.dir / "walkthrough.incomplete.json")
+                            except OSError as e:
+                                print(f"could not set aside the index of {job.id}: {brief(e)}", flush=True)
+                        redact_outputs(job.dir)
                 finally:
                     if tmp:                                   # step 7: the clone goes, success or not
                         gone = remove_clone(tmp)

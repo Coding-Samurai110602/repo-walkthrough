@@ -37,9 +37,10 @@
   }
   button:disabled { background: var(--raised); color: var(--muted); border-color: var(--muted); cursor: not-allowed; }
   button.quiet { background: transparent; color: var(--text); border-color: var(--muted); }
+  button.small { font: 600 12.5px var(--sans); padding: 4px 10px; border-radius: 8px; background: transparent;
+                 color: var(--text); border-color: var(--muted); }
   .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
   #status { margin: 16px 0 0; color: var(--body); min-height: 1.5em; }
-  #status .src { font-family: var(--mono); color: var(--text); }
   .alert { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--warn); border-left-width: 6px;
            border-radius: 10px; background: var(--surface); color: var(--text); }
   .alert strong { color: var(--warn); }
@@ -49,9 +50,10 @@
   main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; margin-top: 20px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; min-width: 0; }
   .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--text); font-weight: 600; }
+  /* rings */
   .rings { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; }
-  .ring { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
-  .ring svg { width: 84px; height: 84px; }
+  .ring { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; }
+  .ring svg { width: 78px; height: 78px; }
   .ring .track { fill: none; stroke: var(--border); stroke-width: 7; }
   .ring .bar { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round;
                transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .4s; }
@@ -60,49 +62,80 @@
   .ring.spin svg .bar { animation: spin 1.4s linear infinite; }
   @keyframes spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
   @media (prefers-reduced-motion: reduce) { .ring.spin svg .bar { animation: none; } .ring .bar { transition: none; } }
-  .ring .center { font: 600 13px var(--mono); fill: var(--text); }
-  .ring .name { color: var(--text); font-weight: 600; }
-  .ring .sub { color: var(--muted); font-size: .8rem; min-height: 1.2em; overflow-wrap: anywhere; }
+  .ring .center { font: 600 12px var(--mono); fill: var(--text); }
+  .ring .name { color: var(--text); font-weight: 600; font-size: .92rem; }
+  .ring .sub { color: var(--muted); font-size: .78rem; min-height: 1.2em; overflow-wrap: anywhere; }
   .ring.failed .sub { color: var(--warn); }
-  .lists { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 18px; }
-  .lists h3 { margin: 0 0 6px; font-size: .95rem; color: var(--text); }
-  .items { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto;
-           border: 1px solid var(--border); border-radius: 10px; background: var(--raised); }
-  .items:empty::before { content: "Nothing yet"; display: block; padding: 8px 10px; color: var(--muted); font-size: .85rem; }
-  .items li { display: flex; gap: 8px; justify-content: space-between; padding: 6px 10px; border-top: 1px solid var(--border); font-size: .88rem; }
-  .items li:first-child { border-top: 0; }
-  .items .id { font-family: var(--mono); color: var(--body); overflow-wrap: anywhere; min-width: 0; }
-  .items .st { flex: none; font: 600 12px var(--mono); color: var(--muted); }
-  .items .st.active { color: var(--accent); }
-  .items .st.ok { color: var(--text); }
-  .items .st.bad { color: var(--warn); }
+  /* grouped item lists */
+  .itembar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between;
+             margin: 20px 0 8px; }
+  .itembar h3 { margin: 0; font-size: .95rem; color: var(--text); }
+  .itembar label, .logbar label { font-weight: 400; color: var(--body); font-size: .85rem; display: inline-flex; gap: 6px; align-items: center; }
+  .itembar input, .logbar input { accent-color: var(--accent); width: 16px; height: 16px; }
+  #items-sum { color: var(--muted); font-size: .82rem; font-family: var(--mono); flex-basis: 100%; }
+  #groups { max-height: 520px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); }
+  #groups:empty::before { content: "Nothing yet"; display: block; padding: 8px 10px; color: var(--muted); font-size: .85rem; }
+  #groups.hide-finished .grp.finished { display: none; }
+  .grp { border-top: 1px solid var(--border); }
+  .grp:first-child { border-top: 0; }
+  .grp > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline;
+                   padding: 7px 10px; cursor: pointer; list-style: none; }
+  .grp > summary::-webkit-details-marker { display: none; }
+  .grp > summary::before { content: "▸"; color: var(--muted); font-size: .8rem; }
+  .grp[open] > summary::before { content: "▾"; }
+  .grp .gname { font: 600 13px var(--mono); color: var(--text); overflow-wrap: anywhere; min-width: 0; }
+  .grp .gcount { font: 600 12px var(--mono); color: var(--muted); }
+  .grp.active .gcount { color: var(--accent); }
+  .grp .gsum { grid-column: 2 / 4; color: var(--muted); font-size: .78rem; font-family: var(--mono); }
+  .grp.has-bad .gsum { color: var(--warn); }
+  .rows { list-style: none; margin: 0; padding: 0 0 4px; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; padding: 4px 10px 4px 24px;
+         font-size: .84rem; border-top: 1px solid rgba(42,53,59,.6); }
+  .row .kind { font: 11px var(--mono); color: var(--muted); padding-top: 2px; }
+  .row .id { font-family: var(--mono); color: var(--body); overflow-wrap: anywhere; min-width: 0; }
+  .row .st { font: 600 12px var(--mono); color: var(--muted); text-align: right; }
+  .row .st.active { color: var(--accent); }
+  .row .st.ok { color: var(--text); }
+  .row .st.bad { color: var(--warn); }
+  .row .note { grid-column: 2 / 4; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+  .row .checks { grid-column: 2 / 4; font-size: .78rem; color: var(--muted); }
+  .row .checks summary { cursor: pointer; }
+  .row .checks.bad summary { color: var(--warn); }
+  .row .checks ul { margin: 2px 0 2px; padding-left: 16px; }
+  .row .checks li { overflow-wrap: anywhere; }
+  .row .checks .ref { font-family: var(--mono); color: var(--body); }
+  .more { margin: 2px 0 6px 24px; }
+  /* log */
   .logcard { display: flex; flex-direction: column; }
   .logbar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 10px; color: var(--muted); font-size: .85rem; }
-  .logbar label { font-weight: 400; color: var(--body); font-size: .85rem; display: inline-flex; gap: 6px; align-items: center; }
-  .logbar input { accent-color: var(--accent); width: 16px; height: 16px; }
   .stats { font-family: var(--mono); color: var(--body); }
+  .logmore { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 6px; color: var(--muted); font-size: .82rem; min-height: 28px; }
   #log { background: var(--code-bg); color: var(--code-text); font: 12.5px/1.55 var(--mono);
          border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
          height: 560px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-  #log.hide-early .early { display: none; }
-  #log.hide-tools .tool { display: none; }
   #log .ln { padding: 1px 0; }
   #log .ts { color: var(--muted); }
   #log .k { display: inline-block; min-width: 6ch; font-weight: 600; color: var(--accent); }
-  #log .tool .k { color: var(--muted); }
+  #log .tool .k, #log .item .k { color: var(--muted); }
   #log .log .k, #log .job .k { color: var(--body); }
   #log .warn, #log .warn .k { color: var(--warn); }
   #log .agent { color: var(--text); font-weight: 600; }
   #log .dim { color: var(--muted); }
+  #log .step { color: var(--text); }
+  #log .step.notable { color: var(--warn); font-weight: 600; }
+  #log .rep { color: var(--muted); font-style: italic; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 900px) {
     main { grid-template-columns: 1fr; }
     #log { height: 420px; }
+    #groups { max-height: 420px; }
   }
   @media (max-width: 420px) {
     .wrap { padding: 16px 12px 40px; }
-    .ring svg { width: 72px; height: 72px; }
+    .ring svg { width: 66px; height: 66px; }
+    .ring .name { font-size: .82rem; }
     form button { width: 100%; }
+    .row { padding-left: 12px; }
   }
 </style>
 </head>
@@ -135,16 +168,12 @@
     <section class="card" aria-labelledby="progress-h">
       <h2 id="progress-h">Progress</h2>
       <ol class="rings" id="rings"></ol>
-      <div class="lists">
-        <div>
-          <h3 id="explain-h">Modules (explain)</h3>
-          <ul class="items" id="items-explain" aria-labelledby="explain-h"></ul>
-        </div>
-        <div>
-          <h3 id="trace-h">Tours (trace)</h3>
-          <ul class="items" id="items-trace" aria-labelledby="trace-h"></ul>
-        </div>
+      <div class="itembar">
+        <h3 id="items-h">Files, folders, modules and tours</h3>
+        <label><input type="checkbox" id="hide-finished"> hide finished groups</label>
+        <span id="items-sum"></span>
       </div>
+      <div id="groups" aria-labelledby="items-h"></div>
     </section>
 
     <section class="card logcard" aria-labelledby="log-h">
@@ -155,6 +184,11 @@
         <label><input type="checkbox" id="show-tools" checked> tool calls</label>
         <label><input type="checkbox" id="follow" checked> follow</label>
       </div>
+      <div class="logmore">
+        <button id="log-older" class="small" type="button" hidden>Show older</button>
+        <span id="log-count"></span>
+        <button id="log-newest" class="small" type="button" hidden>Jump to newest</button>
+      </div>
       <div id="log" role="log" aria-label="Run log" tabindex="0"></div>
     </section>
   </main>
@@ -163,19 +197,37 @@
 <script>
 (() => {
   'use strict';
-  // Every string from the server (repo names, module ids, tour titles, log lines, errors) goes in
-  // with textContent or createTextNode, never innerHTML.
-  const PHASES = ['clone', 'scan', 'plan', 'explain', 'trace', 'assemble'];
-  const ITEM_PHASES = ['explain', 'trace'];
-  const FINISHED = { explain: ['cached', 'done', 'skipped'], trace: ['done', 'dropped'] };
-  const BAD = ['skipped', 'dropped', 'failed', 'error'];
-  const TYPES = ['job', 'run_start', 'phase', 'item', 'model_call', 'tool_call', 'log',
+  // Every string from the server (repo names, paths, module ids, tour titles, check reasons, log
+  // lines, errors) goes in with textContent or createTextNode, never innerHTML.
+  //
+  // Rendering is batched: events only update the in-memory state and mark what changed; one
+  // flush per animation frame (or 250 ms when frames are paused) touches the DOM. Collapsed
+  // groups hold no rows, an open group shows at most ROWS_PAGE rows per page, and the log keeps
+  // every line in memory but renders only the newest LOG_CAP (plus pages the user asks for).
+  const PHASES = ['clone', 'scan', 'plan', 'files', 'folders', 'modules', 'module_tours', 'flows', 'assemble'];
+  const LEGACY = ['explain', 'trace'];                      // v1 event streams
+  const LABEL = { module_tours: 'module tours' };
+  const FIN = {
+    files: ['cached', 'done', 'skipped', 'failed'], folders: ['cached', 'done', 'skipped', 'failed'],
+    modules: ['cached', 'done', 'skipped', 'failed'], module_tours: ['done', 'dropped'],
+    flows: ['done', 'dropped', 'duplicate'], explain: ['cached', 'done', 'skipped'], trace: ['done', 'dropped'],
+  };
+  const ITEM_PHASES = Object.keys(FIN);
+  const BAD = new Set(['skipped', 'dropped', 'failed', 'error', 'duplicate']);
+  const STATUS_ORDER = ['started', 'checking', 'retrying', 'done', 'cached', 'skipped', 'failed', 'dropped', 'duplicate'];
+  const PLAN_TOTAL = {
+    files: (p) => sum(p.files_full, p.files_summary), folders: (p) => num(p.folders), modules: (p) => num(p.modules),
+    module_tours: (p) => num(p.module_tours), flows: (p) => num(p.flows_max),
+  };
+  const NOTABLE_STEPS = new Set(['writeup', 'retry']);
+  const TYPES = ['job', 'run_start', 'phase', 'item', 'check', 'model_call', 'tool_call', 'log',
                  'run_done', 'run_error', 'job_done', 'job_failed', 'unknown'];
   const JOB_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
   const R = 34, C = 2 * Math.PI * R, SVG = 'http://www.w3.org/2000/svg';
+  const ROWS_PAGE = 100, MAX_AUTO_OPEN = 4, LOG_CAP = 1000, LOG_PAGE = 500;
   const $ = (id) => document.getElementById(id);
 
-  let es = null, jobId = null, lastSeq = 0, openTimer = null, state = null;
+  let es = null, jobId = null, lastSeq = 0, openTimer = null, state = null, log = null;
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -185,6 +237,7 @@
   }
   const str = (v) => (v == null ? '' : String(v));
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+  function sum(...vs) { const n = vs.map(num).filter((v) => v != null); return n.length ? n.reduce((a, b) => a + b, 0) : null; }
   const secs = (v) => (num(v) == null ? '–' : num(v).toFixed(2) + 's');
   function clock(t) {
     if (num(t) == null) return '–';
@@ -192,49 +245,91 @@
     return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(Math.floor(d.getMilliseconds() / 100), 1)}`;
   }
 
+  // ---------------------------------------------------------------- batching
+  let scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    let ran = false;
+    const run = () => { if (ran) return; ran = true; flush(); };
+    requestAnimationFrame(run);
+    setTimeout(run, 250);                                     // rAF pauses in background tabs
+  }
+  function flush() {
+    scheduled = false;
+    for (const p of state.dirtyRings) drawRing(p);
+    state.dirtyRings.clear();
+    for (const g of state.dirtyGroups) renderGroup(g);
+    state.dirtyGroups.clear();
+    flushLog();
+    $('stats').textContent = `${state.calls.toLocaleString()} model calls · ${state.tokens.toLocaleString()} tokens · ` +
+      `${state.tools.toLocaleString()} tool calls` + (state.repeated ? ` (${state.repeated} repeated)` : '') +
+      (state.failedChecks ? ` · ${state.failedChecks} failed check(s)` : '');
+    let fin = 0, active = 0;
+    for (const g of state.groups.values()) { if (g.finished) fin += 1; else active += 1; }
+    $('items-sum').textContent = state.items.size ? `${state.items.size.toLocaleString()} items in ${state.groups.size} groups · ` +
+      `${fin} groups finished · ${active} in progress` : '';
+  }
+
   // ---------------------------------------------------------------- rings
-  function buildRings() {
-    const list = $('rings');
-    list.textContent = '';
-    state = { phases: {}, items: { explain: new Map(), trace: new Map() }, totals: {}, calls: 0, tokens: 0, tools: 0 };
-    for (const p of PHASES) {
-      const li = el('li', 'ring');
-      li.id = 'ring-' + p;
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('viewBox', '0 0 84 84');
-      svg.setAttribute('aria-hidden', 'true');
-      const track = document.createElementNS(SVG, 'circle');
-      const bar = document.createElementNS(SVG, 'circle');
-      for (const c of [track, bar]) { c.setAttribute('cx', '42'); c.setAttribute('cy', '42'); c.setAttribute('r', String(R)); }
-      track.setAttribute('class', 'track');
-      bar.setAttribute('class', 'bar');
-      bar.style.strokeDasharray = `${C} ${C}`;
-      bar.style.strokeDashoffset = String(C);
-      const center = document.createElementNS(SVG, 'text');
-      center.setAttribute('x', '42'); center.setAttribute('y', '46'); center.setAttribute('text-anchor', 'middle');
-      center.setAttribute('class', 'center');
-      svg.append(track, bar, center);
-      li.append(svg, el('span', 'name', p), el('span', 'sub', 'waiting'));
-      list.append(li);
-      state.phases[p] = 'waiting';
-      drawRing(p);
-    }
-    $('items-explain').textContent = '';
-    $('items-trace').textContent = '';
+  function reset() {
+    state = { phases: {}, items: new Map(), groups: new Map(), autoOpen: [], checks: new Map(),
+              dirtyRings: new Set(), dirtyGroups: new Set(), plan: null,
+              calls: 0, tokens: 0, tools: 0, repeated: 0, failedChecks: 0 };
+    log = { lines: [], view: [], from: 0, to: 0, cap: LOG_CAP, early: $('show-early').checked, tools: $('show-tools').checked };
+    $('rings').textContent = '';
+    $('groups').textContent = '';
+    $('log').textContent = '';
+    for (const p of PHASES) ensureRing(p);
+    flush();
+  }
+
+  function ensureRing(p) {
+    if (state.phases[p]) return state.phases[p];
+    // seen/fin/bad leave out items skipped by rule (first status `skipped`, never started), such
+    // as lock files: the plan's and the phase's totals don't count them. They show as ruleSkipped.
+    const ph = { status: 'waiting', detail: '', total: null, planTotal: null, seen: 0, fin: 0, bad: 0, ruleSkipped: 0 };
+    state.phases[p] = ph;
+    const li = el('li', 'ring');
+    li.id = 'ring-' + p;
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 84 84');
+    svg.setAttribute('aria-hidden', 'true');
+    const track = document.createElementNS(SVG, 'circle');
+    const bar = document.createElementNS(SVG, 'circle');
+    for (const c of [track, bar]) { c.setAttribute('cx', '42'); c.setAttribute('cy', '42'); c.setAttribute('r', String(R)); }
+    track.setAttribute('class', 'track');
+    bar.setAttribute('class', 'bar');
+    bar.style.strokeDasharray = `${C} ${C}`;
+    bar.style.strokeDashoffset = String(C);
+    const center = document.createElementNS(SVG, 'text');
+    center.setAttribute('x', '42'); center.setAttribute('y', '46'); center.setAttribute('text-anchor', 'middle');
+    center.setAttribute('class', 'center');
+    svg.append(track, bar, center);
+    li.append(svg, el('span', 'name', LABEL[p] || p), el('span', 'sub', 'waiting'));
+    // v1 phases (explain, trace) appear only when a v1 stream sends them, before assemble.
+    const before = LEGACY.includes(p) ? $('ring-assemble') : null;
+    $('rings').insertBefore(li, before);
+    ph.bar = bar; ph.center = center; ph.sub = li.querySelector('.sub'); ph.li = li;
+    state.dirtyRings.add(p);
+    return ph;
   }
 
   function drawRing(p) {
-    const li = $('ring-' + p);
-    const bar = li.querySelector('.bar'), center = li.querySelector('.center'), sub = li.querySelector('.sub');
-    const status = state.phases[p];
+    const ph = state.phases[p];
+    const status = ph.status;
+    const total = ph.total != null ? ph.total : ph.planTotal;
     let frac = 0, mid = '', label = status, spin = false;
-    if (ITEM_PHASES.includes(p) && state.totals[p] != null && status !== 'waiting') {
-      const total = state.totals[p];
-      const done = [...state.items[p].values()].filter((s) => FINISHED[p].includes(s)).length;
-      frac = total > 0 ? Math.min(done / total, 1) : (status === 'done' ? 1 : 0);
-      mid = `${done}/${total}`;
-      label = status === 'started' ? `${done} of ${total} finished` : `${status}: ${done} of ${total}`;
-      if (status === 'done' || status === 'failed') frac = 1;   // failed: full warn ring, the centre keeps the count
+    if (ITEM_PHASES.includes(p) && (total != null || ph.seen || ph.ruleSkipped)) {
+      // Totals: the phase's own `total` once it starts, the run plan's before that. Items the
+      // plan didn't count (for example skipped files) raise the total rather than overflow it.
+      const all = Math.max(total || 0, ph.seen);
+      frac = all > 0 ? Math.min(ph.fin / all, 1) : (status === 'done' ? 1 : 0);
+      if (status === 'done' || status === 'failed') frac = 1;
+      mid = `${ph.fin}/${all}`;
+      label = status === 'waiting' ? `waiting · ${all} planned` : `${status === 'started' ? 'running' : status}: ${ph.fin} of ${all}`;
+      if (ph.bad) label += ` · ${ph.bad} not ok`;
+      if (ph.ruleSkipped) label += ` · ${ph.ruleSkipped} skipped by rule`;
     } else if (status === 'started') {
       frac = 0.25; spin = true; mid = '…'; label = 'running';
     } else if (status === 'done') {
@@ -244,51 +339,280 @@
     } else if (status === 'failed') {
       frac = 1; mid = '!';
     }
-    const detail = state.phases[p + ':detail'];
-    if (detail && status !== 'started') label += ' · ' + detail;
-    li.className = 'ring ' + status + (spin ? ' spin' : '');
-    bar.style.strokeDashoffset = String(C * (1 - frac));
-    center.textContent = mid;
-    sub.textContent = label;
-    li.setAttribute('aria-label', `${p}: ${label}`);
+    if (ph.detail && status !== 'started') label += ' · ' + ph.detail;
+    ph.li.className = 'ring ' + status + (spin ? ' spin' : '');
+    ph.bar.style.strokeDashoffset = String(C * (1 - frac));
+    ph.center.textContent = mid;
+    ph.sub.textContent = label;
+    ph.li.setAttribute('aria-label', `${LABEL[p] || p}: ${label}`);
   }
 
-  function setItem(phase, id, status, extra) {
-    const map = state.items[phase];
-    map.set(id, status);
-    const list = $('items-' + phase);
-    let li = [...list.children].find((x) => x.dataset.id === id);
-    if (!li) {
-      li = el('li');
-      li.dataset.id = id;
-      li.append(el('span', 'id', id), el('span', 'st'));
-      list.append(li);
+  // ---------------------------------------------------------------- grouped items
+  function groupOf(ev, phase) {
+    if (typeof ev.group === 'string' && ev.group) return ev.group;
+    if (phase === 'flows' || phase === 'trace') return 'flows';
+    if (phase === 'explain') return 'modules';
+    return '(no group)';
+  }
+
+  function getGroup(name) {
+    let g = state.groups.get(name);
+    if (!g) {
+      g = { name, items: [], counts: new Map(), fin: 0, bad: 0, finished: false, userOpen: null, expect: false,
+            shown: ROWS_PAGE, rendered: 0, dirtyItems: new Set(), el: null };
+      state.groups.set(name, g);
     }
-    const st = li.querySelector('.st');
-    st.textContent = status + (extra ? ' ' + extra : '');
-    st.className = 'st ' + (BAD.includes(status) ? 'bad' : FINISHED[phase].includes(status) ? 'ok' : 'active');
-    drawRing(phase);
+    return g;
+  }
+
+  function touchActive(g) {
+    // Unfinished groups auto-open, at most MAX_AUTO_OPEN at a time, most recently active first.
+    const a = state.autoOpen, i = a.indexOf(g);
+    if (i === 0) return;
+    if (i > 0) a.splice(i, 1);
+    a.unshift(g);
+    if (a.length > MAX_AUTO_OPEN) state.dirtyGroups.add(a.pop());
+  }
+
+  function setItem(ev) {
+    const phase = str(ev.phase);
+    if (!FIN[phase]) return;
+    ensureRing(phase);
+    const id = str(ev.id), status = str(ev.status), key = phase + '\u0000' + id;
+    const ph = state.phases[phase];
+    let it = state.items.get(key);
+    const g = it ? it.group : getGroup(groupOf(ev, phase));
+    if (!it) {
+      it = { key, phase, id, kind: '', status: '', detail: '', extra: '', group: g, row: null, checks: null,
+             ruleSkip: status === 'skipped' };
+      state.items.set(key, it);
+      g.items.push(it);
+      if (!it.ruleSkip) ph.seen += 1;
+      if (phase === 'module_tours' || phase === 'flows' || phase === 'trace') {
+        const pend = state.checks.get(id);
+        if (pend) { it.checks = pend; state.checks.delete(id); }
+      }
+    } else {
+      bump(g, ph, it, it.status, -1);
+      if (it.ruleSkip && status !== 'skipped') { it.ruleSkip = false; ph.seen += 1; }
+    }
+    it.status = status;
+    it.kind = str(ev.kind) || it.kind || ({ explain: 'module', trace: 'flow', flows: 'flow', module_tours: 'tour' }[phase] || '');
+    it.detail = ev.detail ? str(ev.detail) : '';
+    it.extra = [num(ev.tokens) != null ? `${ev.tokens} tok` : '', num(ev.seconds) != null ? `${ev.seconds}s` : ''].filter(Boolean).join(' ');
+    bump(g, ph, it, status, +1);
+    g.finished = g.fin === g.items.length;
+    if (g.finished) {
+      const i = state.autoOpen.indexOf(g);
+      if (i >= 0) state.autoOpen.splice(i, 1);
+    } else {
+      touchActive(g);
+    }
+    g.dirtyItems.add(it);
+    state.dirtyGroups.add(g);
+    state.dirtyRings.add(phase);
+  }
+
+  function bump(g, ph, it, status, d) {
+    if (!status) return;
+    g.counts.set(status, (g.counts.get(status) || 0) + d);
+    if (FIN[it.phase].includes(status)) g.fin += d;
+    if (BAD.has(status) && !it.ruleSkip) g.bad += d;       // a lock file skipped by rule is not a problem
+    if (it.ruleSkip) { ph.ruleSkipped += d; return; }
+    if (FIN[it.phase].includes(status)) ph.fin += d;
+    if (BAD.has(status)) ph.bad += d;
+  }
+
+  function setCheck(ev) {
+    const tour = str(ev.tour), stop = num(ev.stop);
+    const kinds = ev.tour_kind === 'flow' ? ['flows', 'trace'] : ['module_tours'];
+    let it = null;
+    for (const k of kinds) { it = state.items.get(k + '\u0000' + tour); if (it) break; }
+    const c = { stop: stop == null ? 0 : stop, title: str(ev.title), ref: str(ev.ref), status: str(ev.status), reason: str(ev.reason) };
+    if (it) {
+      if (!it.checks) it.checks = new Map();
+      it.checks.set(c.stop, c);
+      it.group.dirtyItems.add(it);
+      state.dirtyGroups.add(it.group);
+    } else {
+      // No item with this tour's title (yet): keep the checks until one appears.
+      if (!state.checks.has(tour)) state.checks.set(tour, new Map());
+      state.checks.get(tour).set(c.stop, c);
+    }
+  }
+
+  function renderGroup(g) {
+    if (!g.el) {
+      const d = el('details', 'grp');
+      const s = el('summary');
+      g.nameEl = el('span', 'gname', g.name);
+      g.countEl = el('span', 'gcount');
+      g.sumEl = el('span', 'gsum');
+      s.append(g.nameEl, g.countEl, g.sumEl);
+      g.rowsEl = el('ul', 'rows');
+      g.moreEl = el('button', 'small more', '');
+      g.moreEl.type = 'button';
+      g.moreEl.hidden = true;
+      g.moreEl.addEventListener('click', () => { g.shown += ROWS_PAGE; renderGroup(g); });
+      d.append(s, g.rowsEl, g.moreEl);
+      d.addEventListener('toggle', () => {
+        if (d.open !== g.expect) g.userOpen = d.open;         // a click, not our own change
+        g.expect = d.open;
+        renderGroup(g);
+      });
+      g.el = d;
+      $('groups').append(d);
+    }
+    g.countEl.textContent = `${g.fin}/${g.items.length}`;
+    const parts = [];
+    for (const s of STATUS_ORDER) { const n = g.counts.get(s); if (n) parts.push(`${n} ${s}`); }
+    for (const [s, n] of g.counts) if (n && !STATUS_ORDER.includes(s)) parts.push(`${n} ${s}`);
+    g.sumEl.textContent = parts.join(' · ');
+    g.el.className = 'grp' + (g.finished ? ' finished' : ' active') + (g.bad ? ' has-bad' : '');
+    const want = g.userOpen != null ? g.userOpen : (!g.finished && state.autoOpen.includes(g));
+    if (g.el.open !== want) { g.expect = want; g.el.open = want; }
+    if (!want) {
+      if (g.rendered) {
+        g.rowsEl.textContent = '';
+        for (let i = 0; i < g.rendered; i++) g.items[i].row = null;
+        g.rendered = 0;
+      }
+      g.moreEl.hidden = true;
+      g.dirtyItems.clear();
+      return;
+    }
+    for (const it of g.dirtyItems) if (it.row) drawRow(it);
+    g.dirtyItems.clear();
+    const n = Math.min(g.items.length, g.shown);
+    if (g.rendered < n) {
+      const frag = document.createDocumentFragment();
+      for (let i = g.rendered; i < n; i++) { const it = g.items[i]; it.row = el('li', 'row'); drawRow(it); frag.append(it.row); }
+      g.rowsEl.append(frag);
+      g.rendered = n;
+    }
+    const hidden = g.items.length - g.rendered;
+    g.moreEl.hidden = hidden <= 0;
+    if (hidden > 0) g.moreEl.textContent = `Show ${Math.min(hidden, ROWS_PAGE)} more (${hidden} not shown)`;
+  }
+
+  function drawRow(it) {
+    const li = it.row;
+    li.textContent = '';
+    const st = el('span', 'st', it.status + (it.extra ? ' ' + it.extra : ''));
+    st.className = 'st ' + (it.ruleSkip ? '' : BAD.has(it.status) ? 'bad' : FIN[it.phase].includes(it.status) ? 'ok' : 'active');
+    li.append(el('span', 'kind', it.kind), el('span', 'id', it.id), st);
+    if (it.detail) li.append(el('span', 'note', it.detail));    // skip reasons, failures, retries
+    if (it.checks && it.checks.size) li.append(checksEl(it.checks));
+  }
+
+  function checksEl(checks) {
+    // Quiet: one line with the counts; failed stops and their reasons behind a disclosure.
+    let passed = 0, unchecked = 0;
+    const failed = [];
+    for (const c of [...checks.values()].sort((a, b) => a.stop - b.stop)) {
+      if (c.status === 'passed') passed += 1; else if (c.status === 'failed') failed.push(c); else unchecked += 1;
+    }
+    const text = [`${passed} stop(s) passed`, failed.length ? `${failed.length} failed` : '', unchecked ? `${unchecked} unchecked` : '']
+      .filter(Boolean).join(' · ');
+    if (!failed.length) return el('span', 'checks', text);
+    const d = el('details', 'checks bad');
+    d.append(el('summary', null, text));
+    const ul = el('ul');
+    for (const c of failed) {
+      const li = el('li');
+      li.append(document.createTextNode(`stop ${c.stop}: ${c.title} `), el('span', 'ref', c.ref),
+                document.createTextNode(c.reason ? ' · ' + c.reason : ''));
+      ul.append(li);
+    }
+    d.append(ul);
+    return d;
   }
 
   // ---------------------------------------------------------------- log
-  function logLine(cls, t, kind, parts) {
-    const log = $('log');
-    const follow = $('follow').checked && log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-    const line = el('div', 'ln ' + cls);
-    line.append(el('span', 'ts', clock(t) + ' '), el('span', 'k', kind), document.createTextNode(' '));
-    for (const p of parts) {
+  // log.lines: every line ever (in memory). log.view: indices of lines that pass the filters.
+  // The DOM holds view[from .. to). New lines are appended only when the reader is at the
+  // bottom or there is room under the cap; otherwise they wait behind "Jump to newest".
+  function passes(line) { return (log.early || !line.early) && (log.tools || !line.tool); }
+
+  function logLine(cls, t, kind, parts, flags) {
+    const line = { cls, t, kind, parts, early: !!(flags && flags.early), tool: !!(flags && flags.tool) };
+    log.lines.push(line);
+    if (passes(line)) log.view.push(log.lines.length - 1);
+    schedule();
+  }
+
+  function lineEl(line) {
+    const d = el('div', 'ln ' + line.cls);
+    d.append(el('span', 'ts', clock(line.t) + ' '), el('span', 'k', line.kind), document.createTextNode(' '));
+    for (const p of line.parts) {
       if (p == null || p === '') continue;
-      if (typeof p === 'string') line.append(document.createTextNode(p));
-      else line.append(el('span', p[0], p[1]));
+      if (typeof p === 'string') d.append(document.createTextNode(p));
+      else d.append(el('span', p[0], p[1]));
     }
-    log.append(line);
-    while (log.childElementCount > 6000) log.firstElementChild.remove();
-    if (follow || $('follow').checked && log.childElementCount < 3) log.scrollTop = log.scrollHeight;
+    return d;
   }
+
+  function atBottom(box) { return box.scrollHeight - box.scrollTop - box.clientHeight < 40; }
+
+  function renderRange(box, a, b) {
+    const frag = document.createDocumentFragment();
+    for (let i = a; i < b; i++) frag.append(lineEl(log.lines[log.view[i]]));
+    return frag;
+  }
+
+  function flushLog(force) {
+    const box = $('log');
+    const pending = log.view.length - log.to;
+    const follow = $('follow').checked && (atBottom(box) || box.childElementCount === 0);
+    if (pending > 0 || force) {
+      if (follow || force) {
+        // Newest LOG_CAP lines; skip building nodes that would be trimmed straight away.
+        log.cap = LOG_CAP;
+        const from = Math.max(0, log.view.length - LOG_CAP);
+        if (from >= log.to || from < log.from) {
+          box.textContent = '';
+          box.append(renderRange(box, from, log.view.length));
+        } else {
+          for (let i = log.from; i < from; i++) box.firstElementChild.remove();
+          box.append(renderRange(box, log.to, log.view.length));
+        }
+        log.from = from; log.to = log.view.length;
+        if ($('follow').checked || force) box.scrollTop = box.scrollHeight;
+      } else if (log.to - log.from + pending <= log.cap) {
+        box.append(renderRange(box, log.to, log.view.length));   // fits: appending below doesn't move what the reader sees
+        log.to = log.view.length;
+      }
+    }
+    const waiting = log.view.length - log.to;
+    $('log-newest').hidden = waiting <= 0;
+    if (waiting > 0) $('log-newest').textContent = `Jump to newest (${waiting.toLocaleString()} new)`;
+    $('log-older').hidden = log.from <= 0;
+    if (log.from > 0) $('log-older').textContent = `Show ${Math.min(LOG_PAGE, log.from)} older`;
+    const shown = log.to - log.from;
+    $('log-count').textContent = log.view.length ? `${shown.toLocaleString()} of ${log.view.length.toLocaleString()} lines shown` : '';
+  }
+
+  function showOlder() {
+    const box = $('log');
+    const a = Math.max(0, log.from - LOG_PAGE);
+    if (a === log.from) return;
+    const before = box.scrollHeight;
+    box.insertBefore(renderRange(box, a, log.from), box.firstChild);
+    log.cap += log.from - a;
+    log.from = a;
+    box.scrollTop += box.scrollHeight - before;              // keep the reader's place
+    flushLog();
+  }
+
+  function refilter() {
+    log.early = $('show-early').checked; log.tools = $('show-tools').checked;
+    log.view = [];
+    for (let i = 0; i < log.lines.length; i++) if (passes(log.lines[i])) log.view.push(i);
+    log.from = 0; log.to = 0;
+    flushLog(true);
+  }
+
   const sep = ['dim', ' · '];
-  function updateStats() {
-    $('stats').textContent = `${state.calls} model calls · ${state.tokens.toLocaleString()} tokens · ${state.tools} tool calls`;
-  }
 
   // ---------------------------------------------------------------- events
   function handle(ev) {
@@ -300,45 +624,66 @@
         setStatus(`${str(ev.status)}${ev.detail ? ': ' + str(ev.detail) : ''}`);
         logLine('job', t, 'job', [str(ev.status), ev.detail ? sep : null, str(ev.detail)]);
         break;
-      case 'run_start':
+      case 'run_start': {
         logLine('run', t, 'run', ['started ', ['agent', str(ev.source || ev.repo)], sep, 'commit ', str(ev.commit).slice(0, 12),
           sep, 'model ', str(ev.model), sep, num(ev.rpm) ? `${ev.rpm} calls/min` : 'no rate limit',
           sep, `max concurrency ${str(ev.max_concurrency)}`]);
+        const p = ev.plan && typeof ev.plan === 'object' ? ev.plan : null;
+        if (p) {
+          state.plan = p;
+          for (const [phase, f] of Object.entries(PLAN_TOTAL)) {
+            const n = f(p);
+            if (n != null) { ensureRing(phase).planTotal = n; state.dirtyRings.add(phase); }
+          }
+          logLine('run', t, 'plan', [`${str(p.files_full)} files full, ${str(p.files_summary)} summarised, ` +
+            `${str(p.files_skipped)} skipped`, sep, `${str(p.folders)} folders`, sep, `${str(p.modules)} modules`, sep,
+            `${str(p.module_tours)} module tours`, sep, `up to ${str(p.flows_max)} flows`, sep,
+            `about ${str(p.est_calls)} calls, ${num(p.est_tokens) != null ? p.est_tokens.toLocaleString() : str(p.est_tokens)} tokens`]);
+        }
         break;
+      }
       case 'phase': {
         const p = str(ev.phase);
-        if (!PHASES.includes(p)) break;
-        state.phases[p] = str(ev.status);
-        state.phases[p + ':detail'] = ev.detail ? str(ev.detail) : '';
-        if (ITEM_PHASES.includes(p) && num(ev.total) != null) state.totals[p] = ev.total;
-        drawRing(p);
+        if (PHASES.includes(p) || LEGACY.includes(p)) {
+          const ph = ensureRing(p);
+          ph.status = str(ev.status);
+          ph.detail = ev.detail ? str(ev.detail) : '';
+          if (num(ev.total) != null && ITEM_PHASES.includes(p)) ph.total = ev.total;
+          state.dirtyRings.add(p);
+        }
         logLine(ev.status === 'failed' ? 'warn' : 'phase', t, 'phase',
-          [`${p} ${str(ev.status)}`, num(ev.total) != null ? ` (${ev.total})` : '', ev.detail ? sep : null, str(ev.detail)]);
+          [`${LABEL[p] || p} ${str(ev.status)}`, num(ev.total) != null ? ` (${ev.total})` : '', ev.detail ? sep : null, str(ev.detail)]);
         break;
       }
       case 'item': {
-        const p = str(ev.phase);
-        if (!ITEM_PHASES.includes(p)) break;
-        const extra = [num(ev.tokens) != null ? `${ev.tokens} tok` : '', num(ev.seconds) != null ? `${ev.seconds}s` : '']
-          .filter(Boolean).join(' ');
-        setItem(p, str(ev.id), str(ev.status), extra);
-        logLine(BAD.includes(ev.status) ? 'warn' : 'item', t, 'item',
-          [`${p} `, ['agent', str(ev.id)], ' ', str(ev.status), ev.detail ? sep : null, str(ev.detail),
-           extra ? sep : null, extra]);
+        setItem(ev);
+        const it = state.items.get(str(ev.phase) + '\u0000' + str(ev.id));
+        logLine(BAD.has(ev.status) && !(it && it.ruleSkip) ? 'item warn' : 'item', t, 'item',
+          [`${str(ev.kind) || str(ev.phase)} `, ['agent', str(ev.id)], ' ', str(ev.status), ev.detail ? sep : null, str(ev.detail),
+           it && it.extra ? sep : null, it ? it.extra : '']);
+        break;
+      }
+      case 'check': {
+        setCheck(ev);
+        const failed = ev.status === 'failed';
+        if (failed) state.failedChecks += 1;
+        logLine(failed ? 'warn' : 'item', t, 'check',
+          [`${str(ev.tour_kind)} tour `, ['agent', str(ev.tour)], sep, `stop ${str(ev.stop)}`, sep, str(ev.title), sep, str(ev.ref),
+           sep, str(ev.status), ev.reason ? sep : null, str(ev.reason)]);
         break;
       }
       case 'model_call': {
-        const stage = str(ev.stage);
-        const head = [['agent', str(ev.agent)], sep, str(ev.step), sep];
+        const stage = str(ev.stage), step = str(ev.step);
+        const stepText = step + (ev.part ? ' ' + str(ev.part) : '');   // chunk k/n
+        const head = [['agent', str(ev.agent)], sep, [NOTABLE_STEPS.has(step) ? 'step notable' : 'step', stepText], sep];
         if (stage === 'queued') {
-          logLine('model early', t, 'model', [...head, 'queued at ', clock(ev.queued_at), sep, str(ev.model)]);
+          logLine('model', t, 'model', [...head, 'queued at ', clock(ev.queued_at), sep, str(ev.model)], { early: true });
         } else if (stage === 'sent') {
-          logLine('model early', t, 'model', [...head, 'sent at ', clock(ev.sent_at), sep, 'gate wait ', secs(ev.gate_wait_s)]);
+          logLine('model', t, 'model', [...head, 'sent at ', clock(ev.sent_at), sep, 'gate wait ', secs(ev.gate_wait_s)], { early: true });
         } else {
           state.calls += 1;
           const tk = ev.tokens && typeof ev.tokens === 'object' ? ev.tokens : null;
           if (tk && num(tk.total) != null) state.tokens += tk.total;
-          updateStats();
           const tokText = tk ? `tokens ${str(tk.input)} in / ${str(tk.output)} out / ${str(tk.total)}` : 'tokens –';
           logLine(stage === 'error' ? 'model warn' : 'model', t, 'model',
             [...head, stage, sep, 'gate ', secs(ev.gate_wait_s), sep, 'sent ', clock(ev.sent_at), sep,
@@ -347,21 +692,28 @@
         }
         break;
       }
-      case 'tool_call':
+      case 'tool_call': {
         if (ev.stage !== 'done') break;
         state.tools += 1;
-        updateStats();
+        const rep = ev.status === 'repeated';
+        if (rep) state.repeated += 1;
         logLine(ev.status === 'error_result' ? 'tool warn' : 'tool', t, 'tool',
-          [['agent', str(ev.agent)], sep, str(ev.tool), ' ', str(ev.args), sep, str(ev.status),
-           sep, `${str(ev.output_chars)} chars`, sep, secs(ev.duration_s)]);
+          [['agent', str(ev.agent)], sep, str(ev.tool), ' ', str(ev.args), sep,
+           rep ? ['rep', 'repeated: not run again, the agent was pointed to its earlier result'] : str(ev.status),
+           sep, `${str(ev.output_chars)} chars`, sep, secs(ev.duration_s)], { tool: true });
         break;
+      }
       case 'log':
         logLine(ev.level === 'warn' ? 'log warn' : 'log', t, 'log', [str(ev.msg)]);
         break;
-      case 'run_done':
-        logLine('run', t, 'run', [`done: ${str(ev.modules)} modules, ${str(ev.flows)} tours, ` +
-          `${str(ev.unsupported)} unsupported, ${str(ev.tokens)} tokens, ${str(ev.seconds)} s`]);
+      case 'run_done': {
+        // v2 adds counters; show every number the event carries.
+        const skip = new Set(['v', 'type', 't', 'seq', 'job']);
+        const bits = Object.entries(ev).filter(([k, v]) => !skip.has(k) && (typeof v === 'number' || typeof v === 'string'))
+          .map(([k, v]) => `${k} ${typeof v === 'number' ? v.toLocaleString() : v}`);
+        logLine('run', t, 'run', ['done: ' + bits.join(', ')]);
         break;
+      }
       case 'run_error':
         logLine('warn', t, 'run', [`${str(ev.kind)} error: ${str(ev.error)}`]);
         break;
@@ -379,6 +731,7 @@
       default:
         logLine('dim', t, str(ev.type).slice(0, 12) || '?', []);
     }
+    schedule();
   }
 
   function viewerUrl() { return '/viewer/?data=' + encodeURIComponent(jobId + '.json'); }
@@ -415,9 +768,7 @@
     if (es) es.close();
     jobId = id; lastSeq = 0;
     clearMessages();
-    buildRings();
-    $('log').textContent = '';
-    updateStats();
+    reset();
     $('go').disabled = true;
     setStatus('Connecting…');
     es = new EventSource('/api/jobs/' + encodeURIComponent(id) + '/events');
@@ -476,8 +827,12 @@
     $('done-text').textContent = 'The walkthrough is ready.';
     $('open').focus();
   });
-  $('show-early').addEventListener('change', (e) => $('log').classList.toggle('hide-early', !e.target.checked));
-  $('show-tools').addEventListener('change', (e) => $('log').classList.toggle('hide-tools', !e.target.checked));
+  $('show-early').addEventListener('change', refilter);
+  $('show-tools').addEventListener('change', refilter);
+  $('log-older').addEventListener('click', showOlder);
+  $('log-newest').addEventListener('click', () => { $('follow').checked = true; flushLog(true); });
+  $('log').addEventListener('scroll', () => { if (atBottom($('log')) && log.to < log.view.length) schedule(); }, { passive: true });
+  $('hide-finished').addEventListener('change', (e) => $('groups').classList.toggle('hide-finished', e.target.checked));
 
   // Fonts load after the page works: a render-blocking stylesheet from a CDN would hold this
   // script until it arrives, and offline it never does. System fonts are the fallback.
@@ -486,7 +841,7 @@
   fonts.href = 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap';
   document.head.append(fonts);
 
-  buildRings();
+  reset();
   const fromUrl = new URLSearchParams(location.search).get('job');
   if (fromUrl && JOB_ID.test(fromUrl)) attach(fromUrl);
 })();
