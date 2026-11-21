@@ -410,8 +410,386 @@ design tokens.
 - After a crash or `SetupError`, every phase that started gets a final `phase`
   event with status `failed` before `job_failed`.
 
+## Phase 1c: deep walkthrough
+
+Phase 1b produced shallow walkthroughs: one agent with about 15 tool calls per
+module, so most files were never opened; exactly two cross-module tours; a map of
+top-level folders only; and import parsing for Python and JS/TS only. Phase 1c
+explains every file, folder and module in plain language, gives every module a
+tour, and lets the viewer drill down from modules to folders to files to
+symbols. Where this section and earlier sections disagree, this section wins.
+
+### Ownership
+
+| Piece | Owner | Paths |
+|---|---|---|
+| Scanner: languages, symbols, import resolution, import audit | scanner-builder (new) | `walkthrough/scan.py`, `walkthrough/langs/` (new package) |
+| Explanations, tours, caching, events, estimate, CLI | pipeline-builder | the rest of `walkthrough/` |
+| Drill-down viewer | viewer-builder | `viewer/` |
+| Progress app | app-builder | `app/` |
+
+The scanner and the pipeline meet only at the repo map below. Neither changes
+it without asking.
+
+### Diagnosis that shaped this: why every Comanche055 stop failed
+
+In job `20261121-023358-chrislgarry-Apollo-11`, all 4 stops failed before and
+after the retry, and the job made **0 checker calls**. The stops failed the
+code-only reference lookup (`check.ref_problem`), never reaching the model.
+`.agc` was not a known language, so the scanner listed those files with
+`lines: 0` and never read them. `read_file` read the real files, so the tracer
+quoted real line numbers, and `ref_problem` rejected every one ("has 0 lines,
+but the claim cites up to line 40"). The same cause gave "0 of 0" modules. Rule
+from now on: **`lines` in the repo map is the real line count of every text
+file**, whatever its language.
+
+### Repo map v2 (scanner → pipeline contract)
+
+`scan(repo_root) -> dict`. It uses the standard library only and makes no model
+calls. The secret guard, the symlink guard, `MAX_READ_BYTES` and the crash
+resistance from Phase 1b all stay.
+
+Top level: `version` (2), `root_name`, `files`, `folders`, `modules`, `edges`,
+`entry_points`, `readme`, `tree`, `skipped_secrets`, `skipped_binary`,
+`skipped_links`, `resolvers`, `import_audit`.
+
+**Text or binary.** A file is binary if its first 8192 bytes contain a NUL
+byte. Binary files go in `skipped_binary` and are not in `files`. Every other
+file is text and counts, whatever its extension. A text file over
+`MAX_READ_BYTES` is listed and its lines are counted (streamed), but it is not
+parsed.
+
+**`files[path]`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `path` | str | repo path |
+| `language` | str | e.g. `python`, `go`, `agc-assembly`; `text` for unknown text extensions |
+| `kind` | `code`\|`doc`\|`config`\|`notebook`\|`data` | what kind of file it is. Unknown text extensions count as `code`. |
+| `explain` | `full`\|`summary`\|`skip` | how the pipeline treats it (see "Files"). Set by code. |
+| `skip_reason` | str or null | e.g. `lock file`, `minified`, `generated`, `over MAX_EXPLAIN_LINES` |
+| `lines` | int | real line count |
+| `sha` | str | content hash (the cache key) |
+| `module`, `folder` | str | `module_of(path)` and the parent folder (`""` for the root) |
+| `symbols` | list | `{name, kind, line, end_line, parent, exact}`. `kind` is one of function, method, class, struct, interface, enum, trait, type, constant, macro, label, section, module. `parent` is the enclosing class or type, or null. `exact` is false when `end_line` is a heuristic: brace matching, indentation, or the next symbol's line minus one. At most `MAX_SYMBOLS_PER_FILE` = 300, largest first. |
+| `imports` | list | every import as written: `{spec, line}` |
+| `imports_internal` | list of paths | the imports resolved to repo files |
+| `unresolved` | list | `{spec, line, reason}`. `reason` is `external` (a package from outside the repo), `system` (standard library or system header), `unresolved` (looks local but no file matched), or `dynamic` (computed at runtime) |
+| `imported_by` | list of paths | the reverse of `imports_internal` |
+| `is_script`, `entry` | bool | as now; `entry` marks entry points |
+
+**Notebooks** (`.ipynb`): the scanner reads the code and markdown cells, not the
+JSON. Imports in code cells are resolved for the graph. `lines` is the raw file's
+line count. Notebooks get a summary and no symbol references.
+
+**`folders[path]`** covers every folder at every depth, plus `""` for the root:
+`{path, parent, depth, module, files, subfolders, code_lines}`. `files` and
+`subfolders` are direct children only; `code_lines` is recursive.
+
+**`modules[id]`**: as now, plus:
+- `folders`: the folders in the module;
+- `entry_files`;
+- `isolated` (bool): no internal imports in or out;
+- `tour_order`: the module's files in tour order, computed by code. Entry
+  points come first, then files nothing else in the module imports, then
+  breadth-first along `imports_internal`. Ties go to more `imported_by`, then by
+  path. Files not reached are appended by path.
+
+**`edges`**: file-to-file `{from, to}`, as now.
+
+**`resolvers`**: what the scanner detected and used, for example
+`["go.mod: github.com/x/y", "tsconfig paths: @/*", "composer psr-4: App\\"]`.
+
+**`import_audit`**: per module, `{resolved, external, system, unresolved,
+dynamic}` counts, plus up to 20 example `unresolved` specs.
+
+**Languages.** Each language below is detected, and symbols are extracted for the
+code languages: Python; JavaScript and TypeScript (`.js .jsx .ts .tsx .mjs .cjs`);
+Go; Rust; Java; Kotlin; Scala; C; C++; C#; Swift; Objective-C; Ruby; PHP; Dart;
+Lua; R; Julia; Elixir; Haskell; shell; PowerShell; SQL; Terraform/HCL; YAML,
+TOML and JSON configs; Dockerfile; Makefile; assembly (`.s .S .asm .agc`);
+notebooks; Markdown and other docs.
+
+**Import resolution**, to repo files:
+- **Python:** absolute imports, relative imports, `src/` layout and namespace packages.
+- **JS/TS:** relative imports, index files, `tsconfig`/`jsconfig` `paths` (such as `@/`), `package.json` workspaces, `import()` and `require()`.
+- **Go:** the module path from `go.mod`.
+- **Rust:** `mod` and `use` with `crate::`, `super::` and `self::`.
+- **Java, Kotlin, Scala:** package paths.
+- **C/C++:** `#include "..."` and `#include <...>`. Quoted includes are tried against the including file's folder first. Both forms are then tried against include/src-style folders, nearest first, then the repo root. Folders above the including file are never walked: that linked FreeRTOS's `task.h` to libuv's own `test/task.h`.
+- **C#:** namespaces where they map to folders.
+- **Ruby:** `require_relative`.
+- **PHP:** `require`/`include`, plus PSR-4 from `composer.json`.
+- **Shell:** `source` and `.`.
+- **AGC/assembly:** `$FILE` includes.
+- **Anything else:** a heuristic only if the scanner-builder shows it works on a real repo.
+
+Code split out into `walkthrough/langs/` stays standard library only.
+
+### Walkthrough data v2 (pipeline → viewer and app contract)
+
+The data is split so the viewer can load deeper levels lazily. The CLI's
+`--out walkthrough.json` writes the index there and one part per module next to
+it. A part is named `<stem>.part-NNN.json`, where `NNN` is a three- or
+four-digit number and `<stem>` is the index file's name without `.json`.
+
+**Index** (`walkthrough.json`), `schema_version: 2`:
+- **Metadata:** `repo`, `source`, `visibility`, `commit`, `generated_at`, `model`.
+- **`stats`:** `{files_explained, files_summarized, files_skipped, folders, modules, module_tours, flows, unsupported_stops, tokens, seconds}`.
+- **Repo-level content:** `tree`, `graph` (module level: `nodes: [{id, files, code_lines, isolated}]`, `edges: [{from, to, count}]`), `overview`, `directories`, `glossary`, `first_steps`.
+- **`modules`:** a list of `ModuleSummary` `{module, plain, how_it_fits, technical, entry_files, file_count, code_lines, isolated, part, tour_stops}`.
+- **`flows`:** the cross-module tours, in full (`Tour` with `kind: "flow"`).
+- **`unsupported`:** a list of strings, as now.
+- **`parts`:** `[{module, file}]`.
+
+**Part** (`<stem>.part-NNN.json`): `{schema_version: 2, module, folders: [FolderNote], files: [FileNote], tour: Tour | null, file_edges: [{from, to, external_module | null}]}`.
+`file_edges` holds the edges inside the module, plus edges to and from other
+modules marked with `external_module`.
+
+- **`FileNote`:** `{path, language, kind, lines, sha, explained (full|summary|skipped), skip_reason, plain, how_it_fits, technical, symbols: [SymbolNote], imports, imported_by, unresolved, gotchas}`.
+- **`SymbolNote`:** `{name, kind, parent, ref, plain, technical}`.
+- **`FolderNote`:** `{path, parent, subfolders, files, plain, technical}`.
+- **`Tour`:** `{kind: "module"|"flow", module (module tours only), title, summary, stops: [TourStop]}`.
+- **`TourStop`:** as now (`title`, `explanation`, `ref`, `module`, `check`), plus `technical` and `check_reason`. `check_reason` is set by code for failed stops: the `ref_problem` text, or the start of the checker's reasoning.
+
+Fields set by code, never by a model: every `ref` whose symbol is in the
+scanner's table; `module`, `check`, `check_reason`, `kind`; and every `imports`,
+`imported_by`, `unresolved`, `lines` and `sha`. A model may supply a `ref` only
+for a symbol the scanner did not find. That ref is checked with `ref_problem`
+and dropped if it fails.
+
+Files without `schema_version` are v1. The viewer keeps rendering v1 with the
+existing views.
+
+### Pipeline stages
+
+| Phase | Work | Model calls |
+|---|---|---|
+| `scan` | the repo map | none |
+| `plan` | cross-module flows from the scanner summary and entry points | 1 |
+| `files` | every file with `explain != skip` | `full`: 1 per file, or for files over `CHUNK_LINES` = 500 lines, 1 per chunk (40-line overlap) plus 1 merge. `summary` (docs, config, notebooks, data): 1 call on the first `DOC_HEAD_LINES` = 300 lines, or the notebook's cells. |
+| `folders` | bottom-up, deepest first, each from its children's notes | 1 per folder. A folder holding exactly one file and no subfolders takes that file's note, with no call. |
+| `modules` | each from its top folders' summaries and the scanner's module edges | 1 per module |
+| `module_tours` | every module with at least one explained file: stops are the first `MAX_MODULE_TOUR_STOPS` = 12 files of `tour_order`, written from their file notes. The model picks each stop's symbol by name; code fills the ref. Then a check per stop and one retry for failed stops. | 1 to write, 1 per stop to check, 1 to retry |
+| `flows` | tracer agents with tools, as now. Planned up to `MAX_FLOWS` = 8. Code drops a traced flow whose stop files overlap an earlier flow's by more than half (Jaccard over 0.5), and logs it as a duplicate. | as now |
+| `assemble` | overview, folder guide, glossary and first steps from the module summaries | 1 |
+
+`plan` and `flows` run alongside `files`. The order `files → folders → modules
+→ assemble` holds, and a module's tour starts once its files are done.
+
+**Skip rules** (`explain: skip`, set by the scanner):
+- lock files (`*.lock`, `package-lock.json`, `pnpm-lock.yaml`, `go.sum` and similar);
+- minified files (`*.min.js` and `*.min.css`, or an average line over 300 characters);
+- files marked generated in their first 5 lines;
+- files over `MAX_EXPLAIN_LINES` = 20,000 lines.
+
+Each one is listed with its reason, and none costs a model call. If a repo has
+more than `MAX_FILES_EXPLAINED` = 1,500 `full` files, the smallest beyond the
+cap become `summary`.
+
+**Why at most 8 flows:**
+- Each traced flow costs about 20–40 calls, including its check and retry, so 8 flows stay under a third of a mid-sized run.
+- Module tours already cover what's inside each module. Flows exist only for paths that cross modules, and few repos have more than 8 distinct ones.
+- The planner is told to propose one per genuinely distinct path, scaled to the entry points, never padding.
+- Code keeps the cap and the de-duplication. The prompt alone is not trusted for either.
+
+**Why at most 12 stops in a module tour:** every stop costs a check call. A
+tour longer than 12 stops stops being a tour. Files past the 12th are listed
+under the tour as "also in this module", and every file still has its own note.
+
+**Prompts** ask for plain language: what it is for, why it exists, and how it
+works. An everyday analogy only where it genuinely helps. Jargon explained or
+avoided. A separate short `technical` note. No padding, and nothing the code
+does not show. Workers still cite code read in this run.
+
+**Workers that hit the step limit** (`MAX_TOOL_ROUNDS`) never crash the run:
+- The worker gets one final call, with no tools, to write up what it already read (step `writeup`).
+- If that call fails, only that piece is dropped, with a note in `unsupported`.
+- A `GraphRecursionError` is handled like a request failure, never a crash.
+
+**Repeated tool calls.** An identical tool call (same tool, same normalised
+arguments) within one worker returns a short note: "You already ran <tool>
+<args> in this task; its result is above. Try a different file, range or
+pattern." The tool is not run again.
+
+**Caching** (`--cache`, under `<cache>/v2/`; tours of flows are not cached). The file cache stores only what the model wrote: plain, how it fits, technical, gotchas, and the per-symbol drafts. Paths, refs, imports, lines and sha are rebuilt from the scanner for the current path on every hit. The key has no path, so identical files share an entry, and this rule is what keeps their notes apart. A cache entry that fails to load or validate counts as a miss.
+
+| Item | Key |
+|---|---|
+| file | hash of the file's `sha`, its `imports_internal` and `imported_by` paths, `NOTES_VERSION` and the model name |
+| folder | hash of its children's keys |
+| module | hash of its folders' keys |
+| module tour | hash of its module's key and `tour_order` |
+
+After a merge, only changed files are re-explained, and summaries only above a
+change. `NOTES_VERSION` changes when the prompts change. Without it, edited
+prompts would never take effect on cached repos.
+
+**Estimate.** `python -m walkthrough.cli <repo> --estimate` prints, with no
+model calls:
+- the planned calls per phase;
+- estimated input and output tokens;
+- the time at 14, 60, 150 and 1000 calls per minute.
+
+`run_start` carries the same plan, so the app can show real totals before the
+first model call.
+
+### Event contract additions (v1 fields unchanged)
+
+- **Phases:** `clone`, `scan`, `plan`, `files`, `folders`, `modules`,
+  `module_tours`, `flows`, `assemble`. Phases may overlap; each still sends
+  `started` with `total`, then `done`, `skipped` or `failed`.
+- **`run_start` adds `plan`:** `{files_full, files_summary, files_skipped,
+  folders, modules, module_tours, flows_max, est_calls, est_tokens}`.
+- **`item` adds:**
+  - `group`: the module id, or `"flows"`;
+  - `kind`: `file`, `doc`, `folder`, `module`, `module_tour` or `flow`.
+
+  Statuses by phase:
+  - `files`, `folders`, `modules`: `started`, `cached`, `done`, `skipped`, `failed`;
+  - `module_tours`: `started`, `checking`, `retrying`, `done`, `dropped`;
+  - `flows`: those five plus `duplicate`.
+- **New `check` event:** `{tour, tour_kind, stop (1-based), title, ref
+  ("file:s-e"), status (passed|failed|unchecked), reason}`.
+  - Sent for every stop after every check.
+  - `reason` is the `ref_problem` text, or up to 300 characters of the
+    checker's reasoning, cut by code.
+  - This is the one place model output may appear in an event, so failed stops
+    can be explained. Redaction applies as everywhere.
+  - Every failed stop also gets a `warn` log line with its reason.
+- **`model_call` agent roles:**
+
+  | Label | Role |
+  |---|---|
+  | `planner` | plans the flows |
+  | `explainer: <file path>` | file notes |
+  | `summarizer: <folder path>` | folder summaries |
+  | `module: <id>` | module summaries |
+  | `guide: <module id>` | module tours |
+  | `tracer: <title>` | traces a flow |
+  | `checker: <tour title>` | checks tour stops |
+  | `assembler` | the overview, folder guide, glossary and first steps |
+
+  `step` adds `chunk`, `merge`, `writeup` and `retry`, and an optional `part`
+  field gives `"k/n"` for chunks.
+- **`tool_call`:** `status` adds `repeated`.
+
+### Viewer v2
+
+- **Routes** (hash, so the browser's back button works):
+  - `#map`, `#map/<module>`, `#map/<module>/<folder path>`;
+  - `#file/<path>`, `#file/<path>/<symbol>`;
+  - `#module/<id>`;
+  - `#tour/flow/<i>/<k>`, `#tour/module/<id>/<k>`.
+
+  Breadcrumbs sit at the top of every level.
+- **Drill-down:**
+  - The repo map shows modules.
+  - A module shows its subfolders and direct files.
+  - A folder shows the next level down.
+  - Edges are aggregated to the level shown (folder to folder, folder to file, file to file).
+  - A file shows its symbols with their explanations.
+
+  Same dot style, glow states, link colour, arrowheads and particles as the
+  current map.
+- **Pages:** every module, folder, file and symbol has a page or panel with:
+  - its plain explanation and its technical note;
+  - its code, with the cited lines highlighted, fetched at `commit`;
+  - View on GitHub.
+- **Module tours:** every module page has "Take the tour", which opens the
+  existing floating-panel tour screen with the camera fly-to.
+- **Unresolved imports** show quietly on each file, with their reasons.
+- **Map polish:**
+  - Labels keep clear of link lines.
+  - Modules with no links are pulled in close instead of pushed to the edges.
+- **Large repos:**
+  - Parts load lazily when a module is opened.
+  - A level shows at most 150 nodes. Above that, it switches to the 2D view and the list.
+- **Part filenames:** the viewer accepts only names listed in the index's
+  `parts`. A listed name must match `^<stem>\.part-\d{3,4}\.json$`, or be exactly
+  `walkthrough.part-NNN.json` when the index was loaded under another name. That
+  second case is the app: it serves an index saved as `walkthrough.json` under
+  the name `<job_id>.json`. The viewer always builds the name it fetches as
+  `<loaded stem>.part-NNN.json`, from the stem and the digits, never from the
+  data. The app serves `<job_id>.part-NNN.json` only when the job's index lists
+  `walkthrough.part-NNN.json`.
+- **All existing rules hold:** no `innerHTML` with data, code at `commit`, the 2D
+  fallback, reduced motion, the phone layout, AA contrast. v1 data still renders.
+
+### App changes
+
+- **Rings and lists:** one ring per new phase, with real totals from
+  `run_start.plan` and the phase totals. Item lists are grouped by `group`.
+  Finished groups collapse, and lists stay usable with hundreds of items.
+- **Log:** keeps everything in memory but renders at most the last 1,000 lines,
+  with a "show older" control.
+- **Serving parts:** `GET /viewer/{job_id}.part-{NNN}.json` serves
+  `app-jobs/<job_id>/walkthrough.part-NNN.json`. It uses the same job-id check
+  as now, `NNN` must match `^\d{3,4}$`, and the file must be listed in that
+  job's index.
+
+### As built: details the contract left open
+
+The builders and the reviewer settled these. They are now part of the contract.
+
+- **Repo map:**
+  - `folders` lists only folders that contain at least one listed file. A
+    folder's `module` is `module_of(folder + "/_")`.
+  - `isolated` means no import edges to or from other modules; edges inside the
+    module don't count.
+  - The audit's examples key is `unresolved_examples`, a list of
+    `"path:line spec"` strings.
+  - `has_package_json` is kept from v1.
+  - Symbols are always ordered largest first.
+  - `sha` is the SHA-1 of the raw bytes, 12 hex characters.
+  - The minified rule applies only to files of at least 2 KB, and never to
+    notebooks.
+  - Files demoted by `MAX_FILES_EXPLAINED` have `skip_reason` null.
+- **Lines:** every line number (`lines`, symbol and import lines, `read_file`,
+  refs, chunks) counts `"\n"` only, as GitHub does. `"\r\n"` is one break; a
+  lone `"\r"`, form feed and Unicode line separators stay inside their line.
+- **`tour_order`:**
+  - The rule runs over the module's explained code and notebook files first,
+    then other non-skipped files by path, then skipped files.
+  - A module tour stops at the first `MAX_MODULE_TOUR_STOPS` fully explained code
+    files in that order, if the module has any, and otherwise at its first
+    explained files.
+- **Data v2 additions:**
+  - `Tour.also_in_module` (paths beyond the tour).
+  - `TourStop.symbol` (the symbol name a stop's ref came from, or null).
+  - `SymbolNote.kind` is `"other"` for a symbol the model found that the
+    scanner didn't.
+  - `Pointer.ref` may be null.
+  - A module tour's title is `Tour of <module>`, set by code.
+- **Events:**
+  - A module tour reused from the cache sends `done` with detail "reused from
+    cache".
+  - A `check` event's `title` is built by code (`path · symbol`), not taken from
+    the model.
+  - `check.tour` equals the tour's `item.id`: the module id, or the flow's
+    planned title.
+  - A flow stop with no valid reference sends `title` "(no valid reference)"
+    and `ref` "". The model's path appears only in the warn line and in
+    `unsupported`.
+- **Scheduling:** a small scheduler (`walkthrough/scheduler.py`) replaces
+  LangGraph's `Send` fan-out for the stages. With `Send`, every node waits for
+  its whole step, so no folder could start until the slowest file finished, and
+  flows couldn't run alongside files. Tracers are still the course's
+  StateGraph/ToolNode loop. Every call still goes through the one rate-limited
+  model, and concurrency stays within `max_concurrency`. Flow checks run one at a
+  time in plan order: each waits for its trace and for every earlier flow's
+  check, so de-duplication depends only on plan order and the traces.
+
+### Known limitations
+
+- **File, folder and module explanations are not model-checked.** Only their
+  references are checked, by code (`ref_problem` and the scanner's symbol
+  table). Tour stops are still checked by the model. A sampled model check of
+  explanations can come later if needed.
+
 ## Out of scope for phase 1
 
 PR blast radius, the "ask about this stop" chat, goal-based tours on request,
-hosted private walkthroughs, languages beyond Python and JS/TS import parsing,
-private repos in the live app, more than one job at a time, caching tours.
+hosted private walkthroughs,
+private repos in the live app, more than one job at a time, caching cross-module flows
+(module tours are cached).

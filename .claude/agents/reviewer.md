@@ -18,6 +18,11 @@ For the change in front of you, check:
 - Does anything run, import or install code from the cloned repo?
 - Can `GOOGLE_API_KEY`, request headers or environment values reach an API response, an event, the page or a log? Grep for them, and check that the server binds to `127.0.0.1`.
 - Do events match SPEC.md's "Event contract", and does model-call timing separate gate wait from time in flight?
+- Does the repo map match SPEC.md "Repo map v2"? Is `lines` real for every text file? Are new scanner regexes bounded on crafted input, is the scanner still standard library only, and is anything still read through a symlink that leaves the repo?
+- Are references filled by code from the symbol table, and is any model-supplied ref checked by `ref_problem`?
+- Can a step limit, a failed chunk or a bad file still crash the run?
+- Do cache keys include the prompt version and the model?
+- Does the viewer load only the part files listed in the index, by the strict filename pattern, and does the app serve only those?
 
 Run `python -m walkthrough.scan` on a sample repo and `python -m py_compile walkthrough/*.py` to confirm nothing broke.
 

@@ -38,7 +38,7 @@ When you use one, say which notebook in a code comment, as `pipeline.py` does.
 
 | Path | What it is | Owner subagent |
 |---|---|---|
-| `walkthrough/scan.py` | the code map, standard library only, no model calls | pipeline-builder |
+| `walkthrough/scan.py`, `walkthrough/langs/` | the repo map (SPEC.md "Repo map v2"): languages, symbols, import resolution, import audit; standard library only, no model calls | scanner-builder |
 | `walkthrough/tools.py` | read-only repo tools with the secret guard | pipeline-builder |
 | `walkthrough/schema.py` | the walkthrough's shape; the viewer depends on it | pipeline-builder |
 | `walkthrough/prompts.py` | prompts, first drafts | pipeline-builder |
@@ -53,14 +53,23 @@ When you use one, say which notebook in a code comment, as `pipeline.py` does.
 Stay in your own paths. If you need a change elsewhere (for example a new field
 in `schema.py` for the viewer), say what and why, and let its owner make it.
 `schema.py` is the contract between the pipeline and the viewer: change it only
-with both sides updated in the same change. SPEC.md's "Event contract" and "App
+with both sides updated in the same change. SPEC.md's "Repo map v2" is the contract between the scanner and the
+pipeline. "Walkthrough data v2" replaces `schema.py`'s old shape as the contract
+with the viewer and the app. SPEC.md's "Event contract" and "App
 contract" are the contracts between the pipeline and the app, and between the app
 and the viewer. Change them only by asking first, never by drifting.
 
 ## 3. Rules that are not negotiable
 
-- **The map is code, not a model.** `scan.py` never calls a model. If the graph
-  is wrong, fix the parser.
+- **The map is code, not a model.** `scan.py` and `walkthrough/langs/` never call a
+  model and use only the standard library. If the graph is wrong, fix the parser.
+  `lines` is the real line count of every text file. A 0-line entry for a real
+  file made every Comanche055 stop fail.
+- **References come from code.** A symbol's line range comes from the
+  scanner's symbol table, not from a model. A model may cite a range only for
+  a symbol the scanner did not find, and that range is checked by code.
+- **No single piece crashes the run.** A worker that hits its step limit gets one
+  tool-free write-up call. If that fails, only that piece is dropped, with a note.
 - **Read before you explain.** Prompts must keep telling workers to cite code
   they read in this run. Never weaken the grounding check to make a run pass.
 - **Secrets stay unread.** Do not loosen `SECRET_PATTERNS` or `RepoView._safe`.
@@ -130,6 +139,14 @@ python -m http.server -d viewer                       # with walkthrough.json co
   `https://github.com.evil.example/...` or `https://github.com/a/b/../../x`
   slips through. Match the whole string, then rebuild the URL from its parts.
 - An error message or event that echoes request headers or the environment.
+- A file the scanner lists with fewer lines than it really has, so every
+  reference into it fails `ref_problem` before any model check. This is what
+  happened with Apollo-11's `.agc` files.
+- A cache key that ignores the prompt version or the model, so improved prompts
+  never reach repos that are already cached.
+- Tours that repeat the same path. Code de-duplicates flows; don't trust the
+  prompt to do it.
+- Rendering hundreds of nodes or loading every part at once in the viewer.
 
 ## 6. When to escalate to a deep agent
 
