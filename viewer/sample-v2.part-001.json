@@ -1,0 +1,999 @@
+{
+ "schema_version": 2,
+ "module": "tests",
+ "folders": [
+  {
+   "path": "tests",
+   "parent": "",
+   "subfolders": [],
+   "files": [
+    "tests/__init__.py",
+    "tests/test_api.py",
+    "tests/test_chunker.py",
+    "tests/test_graph.py",
+    "tests/test_mcp_server.py",
+    "tests/test_vector_store.py"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "tests/__init__.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 0,
+   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "tests/test_api.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 92,
+   "sha": "670a199c9c58d62cefe2e00489ffd2fb6eacda98",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "app",
+     "kind": "other",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 6,
+      "end_line": 6
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "t"
+    },
+    {
+     "name": "MOCK_RESPONSE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 19,
+      "end_line": 37
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MOCK_PAPERS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 39,
+      "end_line": 48
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_health",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 51,
+      "end_line": 54
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_query_success",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 57,
+      "end_line": 64
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_query_empty_question_rejected",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 67,
+      "end_line": 69
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_query_missing_body",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 72,
+      "end_line": 74
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_papers_list",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 77,
+      "end_line": 83
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_query_core_exception_returns_500",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_api.py",
+      "start_line": 86,
+      "end_line": 92
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/api/main.py",
+    "src/research_assistant/core.py"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "unittest.mock",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "fastapi.testclient",
+     "line": 12,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "tests/test_chunker.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 187,
+   "sha": "1ec56536835fda59844826c9b7fea75d9c04e8e1",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "_make_doc",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 15,
+      "end_line": 22
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "SHORT_BODY",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 25,
+      "end_line": 25
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "LONG_SECTION",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 26,
+      "end_line": 26
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "CAPTION_TEXT",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 27,
+      "end_line": 27
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_short_body_produces_one_chunk",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 30,
+      "end_line": 38
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_long_section_splits_into_multiple_chunks",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 41,
+      "end_line": 51
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_caption_becomes_standalone_chunk",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 54,
+      "end_line": 66
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_references_excluded",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 69,
+      "end_line": 77
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_chunk_metadata_populated",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 80,
+      "end_line": 91
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_chunk_indices_are_monotonic",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 94,
+      "end_line": 102
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_token_count_within_limit",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 105,
+      "end_line": 114
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_overlap_carry_does_not_overflow",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 117,
+      "end_line": 164
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_untagged_header_fallback",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_chunker.py",
+      "start_line": 167,
+      "end_line": 187
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/ingestion/chunker.py",
+    "src/research_assistant/ingestion/pdf_parser.py"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 9,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "tests/test_graph.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 257,
+   "sha": "369a9996a3dcca5aef2c6d46f033b7280417157d",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "_base_state",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 17,
+      "end_line": 33
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_analyze_query_first_pass",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 38,
+      "end_line": 50
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_analyze_query_on_retry_uses_rewrite_prompt",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 53,
+      "end_line": 65
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_grade_relevance_filters_irrelevant",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 70,
+      "end_line": 95
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_generate_with_no_graded_chunks_returns_decline",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 100,
+      "end_line": 107
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_generate_with_chunks_returns_answer",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 110,
+      "end_line": 125
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_conditional_edge_routes_to_generate_when_chunks_sufficient",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 130,
+      "end_line": 133
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_conditional_edge_routes_to_retry_when_chunks_insufficient",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 136,
+      "end_line": 139
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_conditional_edge_gives_up_after_max_retries",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 142,
+      "end_line": 146
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_retry_loop_replaces_not_accumulates_chunks",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_graph.py",
+      "start_line": 151,
+      "end_line": 257
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/config.py",
+    "src/research_assistant/rag/graph.py",
+    "src/research_assistant/rag/nodes.py",
+    "src/research_assistant/rag/state.py"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "unittest.mock",
+     "line": 12,
+     "reason": "system"
+    },
+    {
+     "spec": "langgraph.graph",
+     "line": 166,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "tests/test_mcp_server.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 184,
+   "sha": "afbe6b67d526070e4ff8ff6029586432248aa63b",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "MOCK_RESPONSE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 24,
+      "end_line": 42
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MOCK_PAPERS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 44,
+      "end_line": 53
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_mcp_endpoint_mounted",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 56,
+      "end_line": 65
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "test_list_tools_returns_two_tools",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 69,
+      "end_line": 76
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_query_research_papers_tool",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 80,
+      "end_line": 102
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_list_ingested_papers_tool",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 106,
+      "end_line": 119
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_unknown_tool_returns_error_result",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 123,
+      "end_line": 130
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "FORBIDDEN_MODULES",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 133,
+      "end_line": 138
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_check_no_forbidden_imports",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 141,
+      "end_line": 157
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_mcp_server_imports_only_from_core",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 160,
+      "end_line": 170
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_ast_guard_catches_plain_import",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_mcp_server.py",
+      "start_line": 173,
+      "end_line": 184
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/core.py",
+    "src/research_assistant/mcp_server/server.py"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 12,
+     "reason": "system"
+    },
+    {
+     "spec": "json",
+     "line": 14,
+     "reason": "system"
+    },
+    {
+     "spec": "unittest.mock",
+     "line": 15,
+     "reason": "system"
+    },
+    {
+     "spec": "pytest",
+     "line": 17,
+     "reason": "external"
+    },
+    {
+     "spec": "mcp",
+     "line": 18,
+     "reason": "external"
+    },
+    {
+     "spec": "ast",
+     "line": 143,
+     "reason": "system"
+    },
+    {
+     "spec": "pathlib",
+     "line": 167,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "tests/test_vector_store.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 130,
+   "sha": "1db12b5ce1b222954a900aeab2ea85901882bd45",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "PGVECTOR_IMAGE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 22,
+      "end_line": 22
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "DIM",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 23,
+      "end_line": 23
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "pg_engine",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 27,
+      "end_line": 38
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "session",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 42,
+      "end_line": 52
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_make_paper",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 55,
+      "end_line": 66
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_insert_and_exact_neighbor",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 69,
+      "end_line": 106
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "test_top_k_returns_correct_count",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "tests/test_vector_store.py",
+      "start_line": 109,
+      "end_line": 130
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/db/models.py",
+    "src/research_assistant/db/vector_store.py",
+    "src/research_assistant/ingestion/chunker.py"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "numpy",
+     "line": 10,
+     "reason": "external"
+    },
+    {
+     "spec": "pytest",
+     "line": 11,
+     "reason": "external"
+    },
+    {
+     "spec": "sqlalchemy",
+     "line": 15,
+     "reason": "external"
+    },
+    {
+     "spec": "sqlalchemy.orm",
+     "line": 16,
+     "reason": "external"
+    },
+    {
+     "spec": "testcontainers.postgres",
+     "line": 17,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "tests",
+  "title": "Tour of tests",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "tests/test_api.py",
+     "start_line": 19,
+     "end_line": 37
+    },
+    "symbol": "MOCK_RESPONSE",
+    "module": "tests",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "tests/test_chunker.py",
+     "start_line": 15,
+     "end_line": 22
+    },
+    "symbol": "_make_doc",
+    "module": "tests",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "tests/test_graph.py",
+     "start_line": 17,
+     "end_line": 33
+    },
+    "symbol": "_base_state",
+    "module": "tests",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "tests/test_mcp_server.py",
+     "start_line": 24,
+     "end_line": 42
+    },
+    "symbol": "MOCK_RESPONSE",
+    "module": "tests",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "tests/test_vector_store.py",
+     "start_line": 22,
+     "end_line": 22
+    },
+    "symbol": "PGVECTOR_IMAGE",
+    "module": "tests",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": []
+ },
+ "file_edges": [
+  {
+   "from": "tests/test_api.py",
+   "to": "src/research_assistant/api/main.py",
+   "external_module": "src/research_assistant/api"
+  },
+  {
+   "from": "tests/test_api.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "tests/test_chunker.py",
+   "to": "src/research_assistant/ingestion/chunker.py",
+   "external_module": "src/research_assistant/ingestion"
+  },
+  {
+   "from": "tests/test_chunker.py",
+   "to": "src/research_assistant/ingestion/pdf_parser.py",
+   "external_module": "src/research_assistant/ingestion"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/rag/graph.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/rag/nodes.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/rag/state.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "tests/test_mcp_server.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "tests/test_mcp_server.py",
+   "to": "src/research_assistant/mcp_server/server.py",
+   "external_module": "src/research_assistant/mcp_server"
+  },
+  {
+   "from": "tests/test_vector_store.py",
+   "to": "src/research_assistant/db/models.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "tests/test_vector_store.py",
+   "to": "src/research_assistant/db/vector_store.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "tests/test_vector_store.py",
+   "to": "src/research_assistant/ingestion/chunker.py",
+   "external_module": "src/research_assistant/ingestion"
+  }
+ ]
+}

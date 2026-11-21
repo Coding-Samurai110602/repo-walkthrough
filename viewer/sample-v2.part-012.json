@@ -1,0 +1,321 @@
+{
+ "schema_version": 2,
+ "module": "(root)",
+ "folders": [
+  {
+   "path": "",
+   "parent": null,
+   "subfolders": [
+    ".github",
+    "data",
+    "frontend",
+    "infra",
+    "scripts",
+    "src",
+    "tests"
+   ],
+   "files": [
+    ".env.example",
+    ".gitignore",
+    "Dockerfile.api",
+    "Dockerfile.mcp",
+    "PROGRESS.md",
+    "README.md",
+    "docker-compose.yml",
+    "pyproject.toml",
+    "uv.lock"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "src",
+   "parent": "",
+   "subfolders": [
+    "src/research_assistant"
+   ],
+   "files": [],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": ".env.example",
+   "language": "text",
+   "kind": "config",
+   "lines": 41,
+   "sha": "8c0eecf0f147187a210a2df1343cc20d70597567",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".gitignore",
+   "language": "text",
+   "kind": "config",
+   "lines": 43,
+   "sha": "be01947c8ffb7566ffe442dc04c55464dacef6de",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "Dockerfile.api",
+   "language": "dockerfile",
+   "kind": "config",
+   "lines": 34,
+   "sha": "38f0c0ed0f265de93874c6668e487a56acbdd031",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "Dockerfile.mcp",
+   "language": "dockerfile",
+   "kind": "config",
+   "lines": 31,
+   "sha": "e09c56dffe32aa2cf28af0552dea02564a97e157",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "PROGRESS.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 224,
+   "sha": "d1ff1f5fc2b83d74d18c543524fc7360d53e40a4",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "README.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 173,
+   "sha": "7578834cfa5ee01e7864b0655eb77461c83b56de",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "docker-compose.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 53,
+   "sha": "d3396ebdeb54c3b9f4752d7693bd9aa57f47ed9e",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "pyproject.toml",
+   "language": "toml",
+   "kind": "config",
+   "lines": 82,
+   "sha": "857105ec847cc4ef59be06e4bfb84f60a80c17ac",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "uv.lock",
+   "language": "text",
+   "kind": "code",
+   "lines": 5324,
+   "sha": "eb7456415c78c60a0df486e4710047ce8583731f",
+   "explained": "skipped",
+   "skip_reason": "lock file",
+   "plain": "",
+   "how_it_fits": "",
+   "technical": "",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "(root)",
+  "title": "Tour of (root)",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".env.example",
+     "start_line": 1,
+     "end_line": 41
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".gitignore",
+     "start_line": 1,
+     "end_line": 43
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "Dockerfile.api",
+     "start_line": 1,
+     "end_line": 34
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "Dockerfile.mcp",
+     "start_line": 1,
+     "end_line": 31
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "PROGRESS.md",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "README.md",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "docker-compose.yml",
+     "start_line": 1,
+     "end_line": 53
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "pyproject.toml",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "(root)",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": [
+   "uv.lock"
+  ]
+ },
+ "file_edges": []
+}

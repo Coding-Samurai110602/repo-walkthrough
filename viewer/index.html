@@ -290,6 +290,48 @@
   ol.steps > li { counter-increment: s; }
   ol.steps h3::before { content: counter(s) ". "; color: var(--muted); }
 
+  /* ---- v2: breadcrumbs, drill-down, pages ---- */
+  .crumbs ol { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; font-size: .92rem; }
+  .crumbs li { display: inline-flex; align-items: center; min-width: 0; }
+  .crumbs li + li::before { content: "›"; color: var(--muted); padding: 0 8px; }
+  .crumbs a { display: inline-block; padding: 4px 2px; font-family: var(--mono); font-size: .86rem; overflow-wrap: anywhere; }
+  .crumbs a.sec { font-family: var(--sans); font-size: .92rem; }
+  .crumbs [aria-current="page"] { color: var(--text); font-family: var(--mono); font-size: .86rem; font-weight: 600; overflow-wrap: anywhere; }
+  .crumbs [aria-current="page"].sec { font-family: var(--sans); font-size: .92rem; }
+  .meta { color: var(--muted); font-size: .9rem; margin: 0 0 12px; overflow-wrap: anywhere; }
+  .tech { border-left: 3px solid var(--border); padding: 2px 0 2px 12px; color: var(--body); font-size: .95rem; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 14px 0 4px; }
+  .g3-dot.stub { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .g3-dot.stub:hover { box-shadow: inset 0 0 0 1.5px var(--muted), 0 0 10px 3px rgba(201,209,205,.3); }
+  .g3-name.stub { font-style: italic; }
+  .sw.stub { width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .sw.box.stub { width: 16px; height: 10px; border-radius: 3px; box-shadow: none; border: 1.5px dashed var(--muted); background: transparent; }
+  .map-scroll { max-height: 72vh; overflow: auto; }
+  .map-svg a { cursor: pointer; }
+  .map-svg a:focus { outline: none; }
+  .map-svg a:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+  .map-svg a:hover rect { fill: #26323A; }
+  ul.lvl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+  ul.lvl > li { padding: 7px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+  ul.lvl > li:first-child { border-top: 0; }
+  ul.lvl a.item { font-family: var(--mono); font-size: .9rem; }
+  ul.lvl .rel { color: var(--body); font-size: .9rem; }
+  ul.syml { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+  ul.syml li { border-left: 2px solid var(--border); padding-left: 12px; }
+  ul.syml a { font-family: var(--mono); font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+  ul.syml p { margin: 2px 0 0; font-size: .95rem; }
+  ul.links { margin: 6px 0 0; padding-left: 20px; }
+  ul.links li { margin: 2px 0; overflow-wrap: anywhere; }
+  ul.links a { font-family: var(--mono); font-size: .88rem; }
+  .reason { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
+  .reason b { color: var(--body); font-weight: 600; }
+  .tech-claim { color: var(--body); font-style: italic; margin: 8px 0 0; font-size: .95rem; }
+  .tech-claim::before { content: "Unconfirmed technical note: "; font-style: normal; font-weight: 600; color: var(--text); }
+  .modtours { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .modtours li { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; }
+  .modtours .path { font-size: .86rem; }
+  .also { margin-top: 14px; }
+
   @media (max-width: 1060px) {
     .tour-grid { grid-template-columns: minmax(0, 1fr); }
     .tour-map { position: static; }
@@ -332,16 +374,19 @@
     ['overview', 'Overview'], ['folders', 'Folders'], ['map', 'Map'], ['modules', 'Modules'],
     ['tours', 'Tours'], ['glossary', 'Glossary'], ['first-steps', 'First steps'],
   ];
-  const S = { data: null, links: false, source: '', commit: '', fetchable: false,
-              showAllMap: false, showAllModules: false, lastSec: null, view: 'flat',   // view: 'flat' (default) | '3d' | 'svg'
-              sheetCollapsed: false, selected: null };
+  const MAX_NODES = 150;       // SPEC.md "Viewer v2": a level shows at most 150 nodes, then 2D boxes and the list
+  const MAX_STUBS = 16;        // cross-module stubs drawn per level; the rest are in the list
+  const S = { data: null, v2: false, links: false, source: '', commit: '', fetchable: false,
+              showAllMap: false, showAllModules: false, lastKey: null, view: 'flat',   // view: 'flat' (default) | '3d' | 'svg'
+              sheetCollapsed: false, selected: null,
+              stem: 'walkthrough', parts: new Map(), refused: new Map(), partCache: new Map(), need: new Set() };
   const fileCache = new Map();
   const narrow = window.matchMedia('(max-width: 600px)');           // fewer 2D map columns on phones
   const phone = window.matchMedia('(max-width: 760px)');            // 2D map, bottom-sheet tour panel
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // 3D map library: pinned exact version, with Subresource Integrity. API checked against
-  // this version's README and dist/3d-force-graph.d.ts on jsDelivr.
+  // this version's README, dist/3d-force-graph.d.ts and the bundled d3-force-3d on jsDelivr.
   const LIB = {
     url: 'https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js',
     sri: 'sha384-GBG/VW3/k9nOKHgDlgS2DFk3HDPeNndiVa5280Guy62u3QEpZQPuAuB4POI5giZN',
@@ -377,17 +422,33 @@
   const arr = x => (Array.isArray(x) ? x : []);
   const str = x => (typeof x === 'string' ? x : x == null ? '' : String(x));
   function int(x) { const n = parseInt(x, 10); return Number.isFinite(n) && n > 0 ? n : 0; }
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const dirname = p => (p.lastIndexOf('/') >= 0 ? p.slice(0, p.lastIndexOf('/')) : '');
+  const basename = p => p.slice(p.lastIndexOf('/') + 1);
   function normRef(r) {
     if (!r || typeof r !== 'object') return null;
-    const file = str(r.file).trim().replace(/^\/+/, '');
+    const file = str(r.file).trim();
     if (!file) return null;
     let start = int(r.start_line), end = int(r.end_line);
     if (start && end && end < start) [start, end] = [end, start];
     if (start && !end) end = start;
     return { file, start, end };
   }
-  function normalise(d) {
-    if (!d || typeof d !== 'object') throw new Error('walkthrough is not a JSON object');
+  const CHECKS = ['passed', 'failed', 'unchecked'];
+  function normTour(t, kind) {
+    return {
+      kind: t && (t.kind === 'module' || t.kind === 'flow') ? t.kind : kind,
+      module: str(t && t.module), title: str(t && t.title), summary: str(t && t.summary),
+      also: t && Array.isArray(t.also_in_module) ? t.also_in_module.map(str).filter(Boolean) : null,
+      stops: arr(t && t.stops).map(st => ({
+        title: str(st && st.title), explanation: str(st && st.explanation), technical: str(st && st.technical),
+        ref: normRef(st && st.ref), module: str(st && st.module), symbol: str(st && st.symbol).trim(),
+        check: CHECKS.includes(st && st.check) ? st.check : 'unchecked',
+        check_reason: str(st && st.check_reason).trim(),
+      })),
+    };
+  }
+  function normCommon(d) {
     const g = d.graph && typeof d.graph === 'object' ? d.graph : {};
     const seen = new Set();
     return {
@@ -399,13 +460,22 @@
       tree: str(d.tree),
       graph: {
         nodes: arr(g.nodes).filter(n => n && n.id != null && !seen.has(str(n.id)) && seen.add(str(n.id))).map(n => ({
-          id: str(n.id), files: int(n.files), code_lines: Number(n.code_lines) || 0 })),
-        edges: arr(g.edges).filter(e => e && e.from != null && e.to != null).map(e => ({ from: str(e.from), to: str(e.to) })),
+          id: str(n.id), files: int(n.files), code_lines: Number(n.code_lines) || 0, isolated: n.isolated === true })),
+        edges: arr(g.edges).filter(e => e && e.from != null && e.to != null)
+          .map(e => ({ from: str(e.from), to: str(e.to), count: int(e.count) || 1 })),
       },
       overview: { summary: str(d.overview && d.overview.summary),
                   stack: arr(d.overview && d.overview.stack).map(str),
                   how_to_run: arr(d.overview && d.overview.how_to_run).map(str) },
       directories: arr(d.directories).map(x => ({ path: str(x && x.path), purpose: str(x && x.purpose) })),
+      glossary: arr(d.glossary).map(t => ({ term: str(t && t.term), meaning: str(t && t.meaning), ref: normRef(t && t.ref) })),
+      first_steps: arr(d.first_steps).map(p => ({ task: str(p && p.task), where: str(p && p.where), ref: normRef(p && p.ref) })),
+      unsupported: arr(d.unsupported).map(str).filter(Boolean),
+    };
+  }
+  // v1: walkthrough/schema.py before Phase 1c (no schema_version)
+  function normaliseV1(d) {
+    return Object.assign(normCommon(d), {
       modules: arr(d.modules).map(m => ({
         module: str(m && m.module), purpose: str(m && m.purpose), how_it_fits: str(m && m.how_it_fits),
         files: arr(m && m.files).map(f => ({
@@ -414,29 +484,87 @@
         })),
         gotchas: arr(m && m.gotchas).map(str),
       })),
-      flows: arr(d.flows).map(f => ({
-        title: str(f && f.title), summary: str(f && f.summary),
-        stops: arr(f && f.stops).map(st => ({
-          title: str(st && st.title), explanation: str(st && st.explanation), ref: normRef(st && st.ref),
-          module: str(st && st.module),
-          check: ['passed', 'failed', 'unchecked'].includes(st && st.check) ? st.check : 'unchecked',
-        })),
-      })).filter(f => f.stops.length),
-      glossary: arr(d.glossary).map(t => ({ term: str(t && t.term), meaning: str(t && t.meaning), ref: normRef(t && t.ref) })),
-      first_steps: arr(d.first_steps).map(p => ({ task: str(p && p.task), where: str(p && p.where), ref: normRef(p && p.ref) })),
-      unsupported: arr(d.unsupported).map(str).filter(Boolean),
+      flows: arr(d.flows).map(f => normTour(f, 'flow')).filter(f => f.stops.length),
+    });
+  }
+  // v2: SPEC.md "Walkthrough data v2", the index
+  function normaliseV2(d) {
+    const st = d.stats && typeof d.stats === 'object' ? d.stats : {};
+    const stats = {};
+    for (const k of ['files_explained', 'files_summarized', 'files_skipped', 'folders', 'modules', 'module_tours',
+                     'flows', 'unsupported_stops', 'tokens', 'seconds']) stats[k] = Number(st[k]) >= 0 ? Number(st[k]) : null;
+    return Object.assign(normCommon(d), {
+      model: str(d.model), stats,
+      modules: arr(d.modules).filter(m => m && m.module != null).map(m => ({
+        module: str(m.module), plain: str(m.plain), how_it_fits: str(m.how_it_fits), technical: str(m.technical),
+        entry_files: arr(m.entry_files).map(str).filter(Boolean), file_count: int(m.file_count), code_lines: Number(m.code_lines) || 0,
+        isolated: m.isolated === true, part: str(m.part), tour_stops: int(m.tour_stops) })),
+      flows: arr(d.flows).map(f => normTour(f, 'flow')).filter(f => f.stops.length),
+      parts: arr(d.parts).map(p => ({ module: str(p && p.module), file: str(p && p.file) })),
+    });
+  }
+  const UNRES = { external: 'a package from outside the repo', system: 'the standard library or a system header',
+                  unresolved: 'looks local, but no file matched', dynamic: 'computed at runtime' };
+  function normImport(x) {
+    if (typeof x === 'string') return { path: x.trim(), spec: '', line: 0 };
+    if (!x || typeof x !== 'object') return null;
+    return { path: str(x.path || x.file).trim(), spec: str(x.spec).trim(), line: int(x.line) };
+  }
+  // v2: one part, <stem>.part-NNN.json
+  function normalisePart(p) {
+    const files = arr(p.files).filter(f => f && str(f.path)).map(f => {
+      const symbols = arr(f.symbols).filter(x => x && str(x.name)).map(x => ({
+        name: str(x.name), kind: str(x.kind), parent: str(x.parent), ref: normRef(x.ref),
+        plain: str(x.plain), technical: str(x.technical) }));
+      const used = new Map();
+      for (const x of symbols) {         // a stable key per symbol for #file/<path>/<symbol>
+        const base = (x.parent ? x.parent + '.' : '') + x.name;
+        const n = (used.get(base) || 0) + 1; used.set(base, n);
+        x.key = n === 1 ? base : base + '@' + (x.ref && x.ref.start ? x.ref.start : n);
+      }
+      const explained = ['full', 'summary', 'skipped'].includes(f.explained) ? f.explained : f.explained === 'skip' ? 'skipped' : 'full';
+      return {
+        path: str(f.path), language: str(f.language), kind: str(f.kind) || 'code', lines: int(f.lines), sha: str(f.sha),
+        explained, skip_reason: str(f.skip_reason), plain: str(f.plain), how_it_fits: str(f.how_it_fits), technical: str(f.technical),
+        symbols, imports: arr(f.imports).map(normImport).filter(Boolean), imported_by: arr(f.imported_by).map(str).filter(Boolean),
+        unresolved: arr(f.unresolved).filter(u => u && typeof u === 'object').map(u => ({ spec: str(u.spec), line: int(u.line), reason: str(u.reason) })),
+        gotchas: arr(f.gotchas).map(str).filter(Boolean),
+      };
+    });
+    const folders = arr(p.folders).filter(f => f && f.path != null).map(f => ({
+      path: str(f.path), parent: f.parent == null ? null : str(f.parent), subfolders: arr(f.subfolders).map(str),
+      files: arr(f.files).map(str), plain: str(f.plain), technical: str(f.technical) }));
+    const fileMap = new Map(files.map(f => [f.path, f]));
+    for (const f of files) for (const i of f.imports) if (!i.path && fileMap.has(i.spec)) i.path = i.spec;
+    // file-level edges: the part's file_edges plus every file's imports and imported_by, de-duplicated
+    const edges = [], seen = new Set();
+    const addE = (a, b, ext) => {
+      const k = a + '\u0000' + b;
+      if (!a || !b || a === b || seen.has(k)) return;
+      seen.add(k); edges.push({ from: a, to: b, ext: ext || '' });
     };
+    for (const e of arr(p.file_edges)) if (e) addE(str(e.from), str(e.to), str(e.external_module));
+    for (const f of files) {
+      for (const i of f.imports) if (i.path) addE(f.path, i.path, '');
+      for (const q of f.imported_by) addE(q, f.path, '');
+    }
+    return { module: str(p.module), files, folders, fileMap, folderMap: new Map(folders.map(f => [f.path, f])), edges,
+             tour: p.tour && typeof p.tour === 'object' ? normTour(p.tour, 'module') : null };
   }
 
   // ---------- GitHub URLs: always at the walkthrough's commit, never a branch ----------
   const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+  // A repo path that may go into a GitHub or raw URL: relative, forward slashes only, and no empty, "." or ".."
+  // segment, so a crafted data file cannot point a link or a fetch outside <source>/<commit>.
+  const safePath = p => typeof p === 'string' && p !== '' && p.indexOf('\\') === -1 &&
+    p.split('/').every(x => x !== '' && x !== '.' && x !== '..');
   function blobUrl(ref) {
-    if (!S.links || !ref) return null;
+    if (!S.links || !ref || !safePath(ref.file)) return null;
     let u = 'https://github.com/' + S.source + '/blob/' + S.commit + '/' + encPath(ref.file);
     if (ref.start) u += '#L' + ref.start + (ref.end && ref.end !== ref.start ? '-L' + ref.end : '');
     return u;
   }
-  const rawUrl = file => 'https://raw.githubusercontent.com/' + S.source + '/' + S.commit + '/' + encPath(file);
+  const rawUrl = file => (safePath(file) ? 'https://raw.githubusercontent.com/' + S.source + '/' + S.commit + '/' + encPath(file) : null);
   function refText(ref) {
     if (!ref.start) return ref.file;
     return ref.file + ':' + ref.start + (ref.end !== ref.start ? '–' + ref.end : '');
@@ -454,6 +582,13 @@
     return h('span', { class: 'ref' }, h('span', { class: 'loc', text: refText(ref) }), ghButton(ref, true));
   }
 
+  // ---------- in-page links (hash routes, SPEC.md "Viewer v2") ----------
+  const mapHref = (m, folder) => '#map/' + encPath(m) + (folder != null ? '/' + encPath(folder) : '');
+  const fileHref = (p, key) => '#file/' + encPath(p) + (key ? '/' + encodeURIComponent(key) : '');
+  const moduleHref = m => '#module/' + encPath(m);
+  const flowHref = (i, k) => (S.v2 ? '#tour/flow/' : '#tour/') + i + '/' + k;
+  const modTourHref = (m, k) => '#tour/module/' + encPath(m) + '/' + k;
+
   // ---------- data loading ----------
   function dataFile() {
     const p = new URLSearchParams(location.search).get('data');
@@ -461,6 +596,21 @@
     // same-folder file names only: no slashes, no schemes, no "..".
     if (/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/.test(p) && p.indexOf('..') === -1) return p;
     throw new Error('Refusing ?data=' + p + ': only a .json file name in this folder is allowed (for example ?data=sample-walkthrough.json).');
+  }
+  const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Parts: only names listed in the index's `parts` that match ^<stem>\.part-\d{3,4}\.json$, where <stem> is the
+  // loaded index's file name without .json. Under the app the index is <job_id>.json but was written as
+  // walkthrough.json, so it lists walkthrough.part-NNN.json; that one form is read as <stem>.part-NNN.json (the
+  // name the app serves). Either way the fetched name is built here from the stem and the digits alone.
+  function setupParts(list) {
+    const own = new RegExp('^' + reEsc(S.stem) + '\\.part-(\\d{3,4})\\.json$');
+    const cli = /^walkthrough\.part-(\d{3,4})\.json$/;
+    for (const p of list) {
+      if (!p.module) continue;
+      const m = own.exec(p.file) || (S.stem !== 'walkthrough' && cli.exec(p.file));
+      if (!m) { S.refused.set(p.module, p.file); continue; }
+      if (!S.parts.has(p.module)) S.parts.set(p.module, S.stem + '.part-' + m[1] + '.json');
+    }
   }
 
   function showError(err, file) {
@@ -484,7 +634,14 @@
       const res = await fetch(file, { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching ' + file);
       const json = await res.json();
-      S.data = normalise(json);
+      if (!json || typeof json !== 'object') throw new Error('walkthrough is not a JSON object');
+      if (json.schema_version == null) S.data = normaliseV1(json);
+      else if (Number(json.schema_version) === 2) {
+        S.v2 = true;
+        S.data = normaliseV2(json);
+        S.stem = file.replace(/\.json$/, '');
+        setupParts(S.data.parts);
+      } else throw new Error('Unsupported schema_version ' + str(json.schema_version) + ': this viewer reads v1 and v2.');
     } catch (err) {
       showError(err, file);
       return;
@@ -495,6 +652,8 @@
     S.commit = /^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$/.test(d.commit) ? d.commit : '';
     S.links = !!(S.source && S.commit);
     S.fetchable = S.links && d.visibility !== 'private';
+    S.moduleIds = d.graph.nodes.map(n => n.id).concat(S.v2 ? d.modules.map(m => m.module) : []);
+    S.moduleIds = [...new Set(S.moduleIds)].sort((a, b) => b.length - a.length);   // longest first, for prefix matching
     document.title = d.repo + ' – Repo Walkthrough';
     document.getElementById('brand-repo').textContent = d.repo;
     buildNav();
@@ -504,17 +663,95 @@
     render();
   }
 
-  // ---------- routing ----------
-  function route() {
-    let raw = location.hash.replace(/^#/, '');
-    try { raw = decodeURIComponent(raw); } catch (e) { raw = ''; }
-    const m = raw.match(/^tour\/(\d+)(?:\/(\d+))?$/);
-    if (m && S.data.flows.length) {
-      const t = Math.min(+m[1], S.data.flows.length - 1);
-      const n = S.data.flows[t].stops.length;
-      return { sec: 'tours', tour: t, stop: Math.min(m[2] ? +m[2] : 0, n - 1) };
+  // Lazy part loading: a part is fetched the first time a view asks for its module, never before.
+  function needPart(m) {
+    S.need.add(m);
+    const c = S.partCache.get(m);
+    if (c) return c;
+    const name = S.parts.get(m);
+    if (!name) {
+      return { state: 'missing', error: S.refused.has(m)
+        ? `The index lists this module's part as "${S.refused.get(m)}", which is not an allowed part name (${S.stem}.part-NNN.json), so it was not loaded.`
+        : 'The index lists no part for this module.' };
     }
-    return { sec: SECTIONS.some(x => x[0] === raw) ? raw : 'overview' };
+    const rec = { state: 'loading', name };
+    S.partCache.set(m, rec);
+    fetch(name, { cache: 'no-cache' }).then(res => {
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching ' + name);
+      return res.json();
+    }).then(j => {
+      if (!j || typeof j !== 'object' || Number(j.schema_version) !== 2) throw new Error(name + ' is not a v2 part');
+      if (str(j.module) !== m) throw new Error(name + ' is for module "' + str(j.module) + '", not "' + m + '"');
+      rec.data = normalisePart(j);
+      rec.state = 'ready';
+    }).catch(err => {
+      rec.state = 'error';
+      rec.error = String(err && err.message ? err.message : err);
+    }).then(() => { if (S.need.has(m)) render(); });
+    return rec;
+  }
+  function partStatus(c, m) {
+    if (c.state === 'loading') return h('p', { class: 'code-status', role: 'status', text: 'Loading the notes for ' + m + '…' });
+    return h('div', { class: 'quiet', role: 'note' },
+      h('p', { text: 'The notes for ' + m + ' could not be loaded. ' + (c.error || '') }),
+      c.state === 'error' ? h('button', { type: 'button', class: 'btn sm', onclick: () => { S.partCache.delete(m); render(); }, text: 'Try again' }) : null);
+  }
+  const moduleSummary = m => S.data.modules.find(x => x.module === m) || null;
+  // the module a repo path belongs to: the longest module id that is a folder prefix, else "(root)" for top-level files
+  function moduleOfPath(p) {
+    for (const m of S.moduleIds) if (m !== '(root)' && (p === m || p.startsWith(m + '/'))) return m;
+    return S.moduleIds.includes('(root)') && p.indexOf('/') === -1 ? '(root)' : null;
+  }
+
+  // ---------- routing ----------
+  function segs() {
+    const raw = location.hash.replace(/^#/, '');
+    return raw.split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return null; } });
+  }
+  function route() {
+    const sg = segs();
+    if (sg.some(x => x == null)) return { sec: 'overview', nav: 'overview' };
+    const head = sg[0], rest = sg.slice(1);
+    const flows = S.data.flows;
+    const flowRoute = (i, k) => {
+      if (!flows.length) return { sec: 'tours', nav: 'tours' };
+      const t = Math.min(i, flows.length - 1);
+      return { sec: 'tour', nav: 'tours', kind: 'flow', tour: t, stop: Math.min(k, flows[t].stops.length - 1) };
+    };
+    if (!S.v2) {
+      const m = sg.join('/').match(/^tour\/(\d+)(?:\/(\d+))?$/);
+      if (m) return flowRoute(+m[1], m[2] ? +m[2] : 0);
+      const sec = SECTIONS.some(x => x[0] === head) && sg.length === 1 ? head : 'overview';
+      return { sec, nav: sec };
+    }
+    if (head === 'tour') {
+      if (rest[0] === 'flow' && /^\d+$/.test(rest[1] || '')) return flowRoute(+rest[1], /^\d+$/.test(rest[2] || '') ? +rest[2] : 0);
+      if (/^\d+$/.test(rest[0] || '')) return flowRoute(+rest[0], /^\d+$/.test(rest[1] || '') ? +rest[1] : 0);
+      if (rest[0] === 'module' && rest.length >= 2) {
+        const last = rest[rest.length - 1], hasK = /^\d+$/.test(last) && rest.length >= 3;
+        const id = rest.slice(1, hasK ? -1 : undefined).join('/');
+        if (moduleSummary(id) || S.parts.has(id)) return { sec: 'tour', nav: 'tours', kind: 'module', module: id, stop: hasK ? +last : 0 };
+      }
+      return { sec: 'missing', nav: 'tours', what: 'tour' };
+    }
+    if (head === 'map' && rest.length && rest.join('') !== '') {
+      const full = rest.join('/');
+      const m = S.moduleIds.find(id => full === id || full.startsWith(id + '/'));
+      if (!m) return { sec: 'missing', nav: 'map', what: 'module' };
+      return { sec: 'level', nav: 'map', module: m, folder: full === m ? null : full.slice(m.length + 1) };
+    }
+    if (head === 'module') {
+      const id = rest.join('/');
+      return moduleSummary(id) || S.moduleIds.includes(id) ? { sec: 'module', nav: 'modules', module: id } : { sec: 'missing', nav: 'modules', what: 'module' };
+    }
+    if (head === 'file' && rest.length) return { sec: 'file', nav: 'map', segs: rest };
+    const sec = SECTIONS.some(x => x[0] === head) && sg.length === 1 ? head : 'overview';
+    return { sec, nav: sec };
+  }
+  function routeKey(r) {
+    // the same key keeps focus where it is; a new key moves focus to the new page's heading
+    if (r.sec === 'tour') return 'tour:' + r.kind + ':' + (r.kind === 'flow' ? r.tour : r.module);
+    return location.hash || r.sec;
   }
 
   function buildNav() {
@@ -526,37 +763,42 @@
   function render() {
     if (!S.data) return;
     const r = route();
+    S.need = new Set();
     const focusedId = document.activeElement && document.activeElement.id;
+    const onHeading = document.activeElement && document.activeElement.tagName === 'H2';
     for (const a of document.querySelectorAll('#nav a')) {
-      if (a.getAttribute('data-sec') === r.sec) a.setAttribute('aria-current', 'page');
+      if (a.getAttribute('data-sec') === r.nav) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     const main = document.getElementById('main');
-    const view = { overview: viewOverview, folders: viewFolders, map: viewMap, modules: viewModules,
-                   tours: r.tour != null ? () => viewTour(r.tour, r.stop) : viewTours,
-                   glossary: viewGlossary, 'first-steps': viewFirstSteps }[r.sec];
+    const views = { overview: viewOverview, folders: viewFolders, map: viewMap, modules: viewModules,
+                    tours: viewTours, glossary: viewGlossary, 'first-steps': viewFirstSteps,
+                    tour: () => viewTourRoute(r), level: () => viewLevel(r), module: () => viewModulePage(r.module),
+                    file: () => viewFile(r), missing: () => viewMissing(r) };
     G3.claimed = false;
     sheetRoot().replaceChildren();
     document.body.classList.remove('has-sheet', 'sheet-collapsed');
-    main.replaceChildren(masthead(), view());
+    main.replaceChildren(masthead(), views[r.sec]());
     if (!G3.claimed) destroy3D();          // leaving the map/tour: no 3D instance or animation loop survives
     else if (G3.ctl) G3.ctl.attached();
-    const key = r.sec + (r.tour != null ? '/' + r.tour : '');
+    const key = routeKey(r);
     const again = focusedId && document.getElementById(focusedId);
-    if (again && !again.disabled) again.focus({ preventScroll: true });
-    else if (focusedId === 'prev-stop' || focusedId === 'next-stop') {
+    if (again && !again.disabled && key === S.lastKey) again.focus({ preventScroll: true });
+    else if (key === S.lastKey && (focusedId === 'prev-stop' || focusedId === 'next-stop')) {
       const other = document.getElementById(focusedId === 'prev-stop' ? 'next-stop' : 'prev-stop');
       if (other) other.focus({ preventScroll: true });
-    } else if (S.lastSec !== null && S.lastSec !== key) {
+    } else if (again && !again.disabled && r.sec === 'tour' && /^(prev-stop|next-stop|sheet-toggle|stop-link-\d+)$/.test(focusedId)) {
+      again.focus({ preventScroll: true });
+    } else if (S.lastKey !== null && (S.lastKey !== key || onHeading)) {   // new page, or the same page after a part loaded
       const h2 = main.querySelector('h2');
       if (h2) { h2.setAttribute('tabindex', '-1'); h2.focus({ preventScroll: true }); }
-      const crumb = r.tour != null && main.querySelector('.crumb');   // a tour starts with its map in view
+      const crumb = r.sec === 'tour' && main.querySelector('.crumbs');   // a tour starts with its map in view
       if (crumb) crumb.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
-    } else if (S.lastSec === null && r.tour != null) {
-      const crumb = main.querySelector('.crumb');
+    } else if (S.lastKey === null && r.sec === 'tour') {
+      const crumb = main.querySelector('.crumbs');
       if (crumb) crumb.scrollIntoView({ block: 'start' });
     }
-    S.lastSec = key;
+    S.lastKey = key;
   }
 
   function onKey(e) {
@@ -565,12 +807,13 @@
     const t = e.target;
     if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('pre') || t.closest('canvas'))) return;
     const r = route();
-    if (r.tour == null) return;
-    const n = S.data.flows[r.tour].stops.length;
+    if (r.sec !== 'tour') return;
+    const ctx = tourCtx(r);
+    if (!ctx || !ctx.tour) return;
     const next = r.stop + (e.key === 'ArrowRight' ? 1 : -1);
-    if (next < 0 || next >= n) return;
+    if (next < 0 || next >= ctx.tour.stops.length) return;
     e.preventDefault();
-    location.hash = '#tour/' + r.tour + '/' + next;
+    location.hash = ctx.href(next);
   }
 
   // ---------- masthead: freshness line and quiet notes ----------
@@ -607,7 +850,7 @@
       notes.push(h('p', { class: 'quiet', text: 'Private repository: code is not fetched into this page. Reference links open GitHub, which needs access to the repo.' }));
     }
     if (d.unsupported.length) {
-      notes.push(h('details', { class: 'quiet', open: true },
+      notes.push(h('details', { class: 'quiet', open: d.unsupported.length <= 5 },
         h('summary', { text: d.unsupported.length === 1
           ? '1 claim could not be confirmed against the code and is not stated as fact'
           : d.unsupported.length + ' claims could not be confirmed against the code and are not stated as fact' }),
@@ -623,10 +866,41 @@
     return h('div', { class: 'section-head' }, h('h2', { text: title }), intro ? h('p', { text: intro }) : null);
   }
   const empty = msg => h('p', { class: 'quiet', text: msg });
+  // Breadcrumbs: real links in an ordered list; the last item is the current page.
+  function crumbs(items) {
+    return h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('ol', null, items.map((it, i) =>
+      h('li', null, i === items.length - 1
+        ? h('span', { 'aria-current': 'page', class: it.sec ? 'sec' : null, text: it.label })
+        : h('a', { href: it.href, class: it.sec ? 'sec' : null, text: it.label })))));
+  }
+  // Map › module › folder › … for a path inside module m whose top folder is `root`
+  function pathCrumbs(m, root, folder) {
+    const out = [{ label: 'Map', href: '#map', sec: true }, { label: m, href: mapHref(m) }];
+    if (folder == null || folder === root) return out;
+    const start = root === '' ? 0 : root.length + 1;
+    if (root !== '' && !folder.startsWith(root + '/')) { out.push({ label: folder, href: mapHref(m, folder) }); return out; }
+    const segsF = folder.slice(start).split('/');
+    for (let i = 0; i < segsF.length; i++) {
+      const p = (root === '' ? '' : root + '/') + segsF.slice(0, i + 1).join('/');
+      out.push({ label: segsF[i] + '/', href: mapHref(m, p) });
+    }
+    return out;
+  }
 
   // ---------- sections ----------
   function viewOverview() {
-    const o = S.data.overview;
+    const o = S.data.overview, st = S.data.stats;
+    const firstTour = S.data.flows.length ? flowHref(0, 0)
+      : S.v2 && S.data.modules.find(m => m.tour_stops) ? modTourHref(S.data.modules.find(m => m.tour_stops).module, 0) : null;
+    const n = k => (st && st[k] != null ? st[k] : null);
+    const statLine = S.v2 && st ? [
+      n('files_explained') != null ? plural(n('files_explained'), 'file') + ' explained' : null,
+      n('files_summarized') != null ? n('files_summarized') + ' summarised' : null,
+      n('files_skipped') != null ? n('files_skipped') + ' skipped' : null,
+      n('modules') != null ? plural(n('modules'), 'module') : null,
+      n('module_tours') != null ? plural(n('module_tours'), 'module tour') : null,
+      n('flows') != null ? plural(n('flows'), 'cross-module flow') : null,
+    ].filter(Boolean).join(' · ') : '';
     return h('section', null,
       sectionHead('Overview'),
       h('div', { class: 'card' },
@@ -634,16 +908,20 @@
         o.stack.length ? [h('p', { class: 'label', text: 'Stack' }), h('ul', { class: 'chips' }, o.stack.map(x => h('li', { text: x })))] : null,
         h('p', { class: 'label', text: 'How to run' }),
         o.how_to_run.length ? h('ol', { class: 'cmds' }, o.how_to_run.map(c => h('li', null, h('code', { text: c }))))
-                            : empty('The repository does not say how to run it.')),
-      S.data.flows.length ? h('p', null, h('a', { class: 'btn primary', href: '#tour/0/0', text: 'Start the first tour →' })) : null);
+                            : empty('The repository does not say how to run it.'),
+        statLine ? [h('p', { class: 'label', text: 'Coverage' }), h('p', { class: 'stat', style: 'margin:0', text: statLine })] : null),
+      h('div', { class: 'btnrow' },
+        firstTour ? h('a', { class: 'btn primary', href: firstTour, text: 'Start the first tour →' }) : null,
+        S.v2 ? h('a', { class: 'btn', href: '#map', text: 'Explore the map' }) : null));
   }
 
   function viewFolders() {
     const dirs = S.data.directories;
+    const pathEl = p => S.v2 && S.moduleIds.includes(p) ? h('a', { class: 'path', href: mapHref(p), text: p }) : h('span', { text: p });
     return h('section', null,
       sectionHead('Folders', 'What lives where, one line per folder.'),
       h('div', { class: 'card' },
-        dirs.length ? h('dl', { class: 'rows' }, dirs.map(x => [h('dt', { class: 'path', text: x.path }), h('dd', { text: x.purpose })]))
+        dirs.length ? h('dl', { class: 'rows' }, dirs.map(x => [h('dt', { class: 'path' }, pathEl(x.path)), h('dd', { text: x.purpose })]))
                     : empty('No folder notes.'),
         S.data.tree ? h('details', { style: 'margin-top:12px' }, h('summary', { text: 'Full file tree' }), h('pre', { class: 'tree', text: S.data.tree })) : null));
   }
@@ -671,7 +949,8 @@
     if (LIB.state !== 'ready') { loadLib(); return { mode: '2d', why: 'Loading the 3D map…', loading: true }; }
     return { mode: '3d' };
   }
-  function mapMode() {
+  function mapMode(count) {
+    if (count > MAX_NODES) return { mode: '2d', big: true, why: `This level has ${count} items, more than the ${MAX_NODES} the map draws, so it shows 2D boxes and the list.` };
     const a = autoMode();
     if (S.view === 'svg' && (a.mode === '3d' || a.loading)) return { mode: '2d', why: '', chosen: true, can3d: true };
     return Object.assign({ can3d: a.mode === '3d' || !!a.loading, flat: S.view === 'flat' }, a);
@@ -686,7 +965,7 @@
       clearTimeout(timer);
       LIB.state = ok && typeof window.ForceGraph3D === 'function' ? 'ready' : 'failed';
       const sec = route().sec;
-      if (sec === 'map' || sec === 'tours') render();
+      if (['map', 'tour', 'level'].includes(sec)) render();
     };
     const timer = setTimeout(() => done(false), 15000);
     sc.onload = () => done(true);
@@ -696,11 +975,137 @@
   function modeTools(mm) {
     return [
       mm.can3d ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Map view' },
-        [['3d', '3D'], ['flat', 'Flat'], ['svg', '2D boxes']].map(([v, label]) =>
+        [['flat', 'Flat'], ['3d', '3D'], ['svg', '2D boxes']].map(([v, label]) =>
           h('button', { type: 'button', class: 'btn sm', id: 'view-' + v, 'aria-pressed': String(S.view === v),
                         onclick: () => { S.view = v; render(); }, text: label }))) : null,
       mm.why ? h('span', { class: 'stat', text: mm.why }) : null,
     ];
+  }
+
+  // ---------- graph models: what a map level draws ----------
+  // model: { nodes: [{ id, label, kind: module|folder|file|stub, empty, href, stat, tip: [title, detail] }],
+  //          edges: [{ from, to, count, kind: import|stub }] }
+  function shortLabel(id) {
+    const seg = id.split('/').filter(Boolean);
+    const t = seg.length ? seg[seg.length - 1] : id;
+    return t.length > 21 ? t.slice(0, 20) + '…' : t;
+  }
+  function repoModel() {
+    const g = S.data.graph;
+    return {
+      nodes: g.nodes.map(n => ({ id: n.id, label: shortLabel(n.id), kind: 'module', empty: n.code_lines === 0,
+        href: S.v2 ? mapHref(n.id) : null, files: n.files, lines: n.code_lines,
+        stat: `${plural(n.files, 'file')} · ${n.code_lines} lines`,
+        tip: [n.id, `${plural(n.files, 'file')} · ${n.code_lines} lines of code`] })),
+      edges: g.edges.filter(e => e.from !== e.to).map(e => ({ from: e.from, to: e.to, count: e.count, kind: 'import' })),
+    };
+  }
+  // the folder a module's drill-down starts at: the module's own folder, "" for (root), else the files' common folder
+  function moduleRoot(part, m) {
+    if (part.folderMap.has(m) || part.files.some(f => f.path.startsWith(m + '/'))) return m;
+    if (m === '(root)') return '';
+    const dirs = part.files.map(f => dirname(f.path).split('/'));
+    if (!dirs.length) return '';
+    let n = dirs[0].length;
+    for (const d of dirs) { let i = 0; while (i < n && i < d.length && d[i] === dirs[0][i]) i++; n = i; }
+    return dirs[0].slice(0, n).join('/');
+  }
+  function isFolderIn(part, root, folder) {
+    if (folder === root) return true;
+    if (root !== '' && !folder.startsWith(root + '/')) return false;
+    return part.folderMap.has(folder) || part.files.some(f => f.path.startsWith(folder + '/'));
+  }
+  function fileNode(f) {
+    const skipped = f.explained === 'skipped';
+    const detail = `${f.lines} lines${f.language ? ' · ' + f.language : ''}` +
+      (skipped ? ' · not explained' + (f.skip_reason ? ' (' + f.skip_reason + ')' : '') : f.symbols.length ? ' · ' + plural(f.symbols.length, 'symbol') : '');
+    return { id: f.path, label: shortLabel(f.path), kind: 'file', empty: skipped, href: fileHref(f.path),
+             lines: f.lines, stat: `${f.lines} lines`, tip: [f.path, detail] };
+  }
+  function stubNode(id, m, other) {
+    return other
+      ? { id, kind: 'stub', module: other, label: '↗ ' + shortLabel(other), href: mapHref(other), stat: 'another module', n: 0, tip: [other, 'another module'] }
+      : { id, kind: 'stub', module: m, label: '↖ rest of ' + shortLabel(m), href: mapHref(m), stat: 'elsewhere in this module', n: 0, tip: [m, 'elsewhere in this module'] };
+  }
+  // One drill-down level: the children of `at` (folders and direct files), with file edges aggregated to them.
+  // Edges to other modules become quiet stubs (one per module); their files are never pulled in.
+  function levelModel(m, part, at) {
+    const kids = new Map(), stubs = new Map();
+    const childOf = p => {
+      if (dirname(p) === at) return p;
+      if (at === '' || p.startsWith(at + '/')) return (at === '' ? '' : at + '/') + (at === '' ? p : p.slice(at.length + 1)).split('/')[0];
+      return null;
+    };
+    for (const f of part.files) {
+      const c = childOf(f.path);
+      if (c == null) continue;
+      if (c === f.path) { kids.set(c, fileNode(f)); continue; }
+      let n = kids.get(c);
+      if (!n) { n = { id: c, label: shortLabel(c) + '/', kind: 'folder', href: mapHref(m, c), files: 0, lines: 0 }; kids.set(c, n); }
+      n.files += 1; n.lines += f.lines;
+    }
+    for (const fo of part.folders) {        // listed folders with no files of their own still show
+      if (fo.path !== at && fo.parent === at && !kids.has(fo.path) && isFolderIn(part, at, fo.path))
+        kids.set(fo.path, { id: fo.path, label: shortLabel(fo.path) + '/', kind: 'folder', href: mapHref(m, fo.path), files: 0, lines: 0 });
+    }
+    for (const n of kids.values()) if (n.kind === 'folder') {
+      n.empty = !n.files;
+      n.stat = `${plural(n.files, 'file')} · ${n.lines} lines`;
+      n.tip = [n.id + '/', n.stat];
+    }
+    const stub = other => {
+      const id = other ? 'ext:' + other : 'mod:' + m;
+      if (!stubs.has(id)) stubs.set(id, stubNode(id, m, other));
+      return stubs.get(id);
+    };
+    // subfolders that belong to other modules (the scanner lists them under this folder)
+    const note = part.folderMap.get(at);
+    for (const sf of note ? note.subfolders : []) {
+      if (kids.has(sf)) continue;
+      const om = S.moduleIds.includes(sf) ? sf : moduleOfPath(sf + '/x');
+      if (om && om !== m) { const st = stub(om); st.sub = true; }
+    }
+    const agg = new Map();
+    // an edge end at this level: a child id, or [other module | null for "elsewhere in this module"] for a stub
+    const end = (p, ext) => {
+      if (part.fileMap.has(p)) { const c = childOf(p); return c != null ? c : [null]; }
+      const om = ext || moduleOfPath(p);
+      return om && om !== m ? [om] : undefined;
+    };
+    for (const e of part.edges) {
+      let a = end(e.from, part.fileMap.has(e.from) ? '' : e.ext), b = end(e.to, part.fileMap.has(e.to) ? '' : e.ext);
+      const sa = Array.isArray(a), sb = Array.isArray(b);
+      if (a === undefined || b === undefined || (sa && sb) || a === b) continue;
+      if (sa) { const st = stub(a[0]); st.n += 1; a = st.id; }
+      if (sb) { const st = stub(b[0]); st.n += 1; b = st.id; }
+      const k = a + '\u0000' + b;
+      const x = agg.get(k) || { from: a, to: b, count: 0, kind: sa || sb ? 'stub' : 'import' };
+      x.count += 1; agg.set(k, x);
+    }
+    for (const st of stubs.values()) {
+      st.tip = [st.tip[0], (st.module === m ? 'elsewhere in this module' : 'another module') +
+        (st.n ? ` · ${plural(st.n, 'import')} across` : '') + (st.sub ? ' · a subfolder here' : '')];
+    }
+    const ranked = [...stubs.values()].sort((a, b) => (b.n - a.n) || a.id.localeCompare(b.id));
+    const drawn = new Set(ranked.slice(0, MAX_STUBS).map(x => x.id));
+    const order = [...kids.values()].sort((a, b) => (a.kind === b.kind ? a.id.localeCompare(b.id) : a.kind === 'folder' ? -1 : 1));
+    return { nodes: order.concat(ranked), edges: [...agg.values()], drawnStubs: drawn, at };
+  }
+  // A module tour's map: the module's files, file to file. Above the cap, the tour's files and their neighbours.
+  function moduleFilesModel(m, part, stopFiles) {
+    let files = part.files;
+    const inMod = new Set(files.map(f => f.path));
+    let edges = part.edges.filter(e => inMod.has(e.from) && inMod.has(e.to));
+    if (files.length > MAX_NODES) {
+      const keep = new Set(stopFiles.filter(p => inMod.has(p)));
+      const deg = new Map();
+      for (const e of edges) for (const p of [e.from, e.to]) deg.set(p, (deg.get(p) || 0) + 1);
+      for (const e of edges) if (keep.size < MAX_NODES && (keep.has(e.from) || keep.has(e.to))) { keep.add(e.from); keep.add(e.to); }
+      for (const f of files.slice().sort((a, b) => (deg.get(b.path) || 0) - (deg.get(a.path) || 0))) { if (keep.size >= MAX_NODES) break; keep.add(f.path); }
+      files = files.filter(f => keep.has(f.path));
+      edges = edges.filter(e => keep.has(e.from) && keep.has(e.to));
+    }
+    return { nodes: files.map(fileNode), edges: edges.map(e => ({ from: e.from, to: e.to, count: 1, kind: 'import' })), trimmed: part.files.length - files.length };
   }
 
   // ---------- 3D map (3d-force-graph 1.80.2) ----------
@@ -730,7 +1135,7 @@
     setTimeout(render, 0);
   }
 
-  // spec: { key, kind: 'map'|'tour', ids, links:[{source,target,edge,routeIdx:[]}], bg, onNode(id) }
+  // spec: { key, kind: 'map'|'tour', flat, model, ids, links:[{source,target,kind,routeIdx:[]}], bg, onNode(id) }
   function use3D(spec) {
     if (G3.ctl && G3.ctl.key === spec.key) { G3.claimed = true; return G3.ctl; }
     destroy3D();
@@ -739,13 +1144,28 @@
     return G3.ctl;
   }
 
-  // Nodes are drawn as flat dots in an HTML overlay (one size for every module, CSS glow), not as
+  // Liang-Barsky: does segment (x1,y1)-(x2,y2) cross rectangle r?
+  function segHitsRect(x1, y1, x2, y2, r) {
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dy = y2 - y1;
+    const p = [-dx, dx, -dy, dy], q = [x1 - r.x, r.x + r.w - x1, y1 - r.y, r.y + r.h - y1];
+    for (let i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return false; continue; }
+      const t = q[i] / p[i];
+      if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+      else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return true;
+  }
+  const rectsOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  // Nodes are drawn as flat dots in an HTML overlay (one size for every node, CSS glow), not as
   // the library's shaded spheres: three.js is bundled inside 3d-force-graph and not exposed, so
   // sprites would need a second copy of three. The library draws the links, arrowheads and
   // particles; nodeVisibility(false) hides its spheres but keeps them in the layout, and the
   // arrowheads still stop nodeRelSize short of the target (checked in the 1.80.2 bundle).
   function make3D(spec) {
-    const byId = nodeById();
+    const byId = new Map(spec.model.nodes.map(n => [n.id, n]));
     const flat = !!spec.flat;
     const motion = !reduceMotion.matches;            // particles only when motion is welcome
     const el = h('div', { class: 'g3' + (flat ? ' flat' : ''), 'data-g3': 'starting', 'data-view': flat ? 'flat' : '3d' });
@@ -753,40 +1173,45 @@
     const over = h('div', { class: 'g3-over', 'aria-hidden': 'true' });
     const tip = h('div', { class: 'g3-tip', hidden: true });
     el.append(host, over, tip);
-    const nodes = spec.ids.map(id => { const n = byId.get(id); return { id, files: n.files, lines: n.code_lines }; });
+    const deg = new Map();
+    for (const l of spec.links) if (l.kind !== 'route') for (const k of [l.source, l.target]) deg.set(k, (deg.get(k) || 0) + 1);
+    // isolated = no links at this level; they are pulled in close to the centre instead of drifting out
+    const nodes = spec.ids.map(id => ({ id, iso: !deg.get(id) }));
     const nodeMap = new Map(nodes.map(n => [n.id, n]));
     const R = 5;                                     // world radius used for arrow placement
     const routeIds = new Set(spec.links.filter(l => l.kind === 'route').flatMap(l => [l.source, l.target]));
-    const ranked = nodes.slice().sort((a, b) => b.lines - a.lines);
-    const labelled = new Set(nodes.length <= 40 ? nodes.map(n => n.id) : ranked.slice(0, 30).map(n => n.id));
-    for (const id of routeIds) labelled.add(id);
-    const ctl = { key: spec.key, el, graph: null, ready: false, state: {}, raf: 0, timer: 0, ro: null, destroyed: false, flies: 0, tipId: null };
+    const ctl = { key: spec.key, el, graph: null, ready: false, state: {}, raf: 0, timer: 0, ro: null, destroyed: false, flies: 0, tipId: null,
+                  sig: '', dirty: true, lastMove: 0, lastPlace: 0, placeDue: true };
 
     const marks = new Map();
     for (const n of nodes) {
-      const dot = h('span', { class: 'g3-dot' });
-      const lab = labelled.has(n.id) ? h('span', { class: 'g3-name', text: shortLabel(n.id) }) : null;
+      const info = byId.get(n.id);
+      const stub = info.kind === 'stub';
+      const dot = h('span', { class: 'g3-dot' + (stub ? ' stub' : '') });
+      const lab = h('span', { class: 'g3-name' + (stub ? ' stub' : ''), text: info.label });
       dot.addEventListener('pointerenter', () => showTip(n.id));
       dot.addEventListener('pointerleave', () => { if (ctl.tipId === n.id) hideTip(); });
       dot.addEventListener('click', () => { showTip(n.id); if (spec.onNode) spec.onNode(n.id); });
-      over.appendChild(dot); if (lab) over.appendChild(lab);
-      marks.set(n.id, { dot, lab, cls: '' });
+      over.appendChild(dot); over.appendChild(lab);
+      marks.set(n.id, { dot, lab, cls: '', x: 0, y: 0, show: false, w: 0, ldx: 10, ldy: -7, labShow: true,
+                        prio: (routeIds.has(n.id) ? 2 : 0) + (stub ? -1 : 0) + Math.min(1, (deg.get(n.id) || 0) / 10) });
     }
     function showTip(id) {
-      const n = nodeMap.get(id);
+      const n = byId.get(id);
       ctl.tipId = id;
-      tip.replaceChildren(h('div', { class: 'mono', text: n.id }),
-        h('div', { text: `${n.files} file${n.files === 1 ? '' : 's'} · ${n.lines} lines of code` }));
+      tip.replaceChildren(h('div', { class: 'mono', text: n.tip[0] }), h('div', { text: n.tip[1] }));
       tip.hidden = false;
+      ctl.dirty = true;
     }
     function hideTip() { ctl.tipId = null; tip.hidden = true; }
 
     const done = l => l.kind === 'route' && l.routeIdx.some(i => i + 1 <= (ctl.state.stop || 0));
-    const linkColor = l => l.kind === 'import' ? COL.link : done(l) ? COL.accent : COL.routeAhead;
+    const linkColor = l => l.kind !== 'route' ? COL.link : done(l) ? COL.accent : COL.routeAhead;
     const linkWidth = l => (done(l) ? 1.6 : 0);
-    const arrowLen = l => l.kind === 'import' ? 5 : done(l) ? 7 : 4;
+    const arrowLen = l => l.kind === 'import' ? 5 : l.kind === 'stub' ? 3.5 : done(l) ? 7 : 4;
+    // stub links (to other modules) stay quiet: same teal, smaller arrow, no particles
     const particles = l => !motion ? 0 : l.kind === 'import' ? 2 : done(l) ? 3 : 0;
-    const particleColor = l => (l.kind === 'import' ? COL.particle : COL.accent);
+    const particleColor = l => (l.kind === 'route' ? COL.accent : COL.particle);
 
     function start() {
       const w = el.clientWidth, hgt = el.clientHeight;
@@ -812,25 +1237,29 @@
           .linkDirectionalParticleWidth(l => (l.kind === 'route' ? 2.6 : 1.6))
           .linkDirectionalParticleColor(particleColor)
           .linkDirectionalParticleResolution(8)
-          .warmupTicks(nodes.length > 200 ? 120 : 300)
+          .warmupTicks(nodes.length > 80 ? 160 : 300)
           .cooldownTicks(0)
           .onEngineStop(onReady);
         // flat colours: keep only the ambient light, at full strength, so arrows and particles are unshaded
         const amb = g.lights().find(l => l.isAmbientLight);
         if (amb) { amb.intensity = Math.PI; g.lights([amb]); }
         if (flat) { const c = g.controls(); if (c && 'enableRotate' in c) c.enableRotate = false; }
-        // d3-force-3d forces. Route links have zero strength, so a tour never changes the layout.
+        // d3-force-3d forces (checked in the 1.80.2 bundle: forceManyBody().strength takes a per-node function,
+        // and d3Force(name, fn) adds a custom force called with alpha). Route links have zero strength, so a
+        // tour never changes the layout.
         const id = x => (x && typeof x === 'object' ? x.id : x);
-        const deg = new Map();
-        for (const l of spec.links) if (l.kind === 'import') for (const k of [l.source, l.target]) deg.set(k, (deg.get(k) || 0) + 1);
         const charge = g.d3Force('charge'), link = g.d3Force('link');
-        if (charge && charge.strength) charge.strength(-140).distanceMax(400);
+        if (charge && charge.strength) charge.strength(n => (n.iso ? -25 : -140)).distanceMax(400);
         if (link && link.distance) {
           link.distance(55);
           link.strength(l => l.kind === 'route' ? 0 : 1 / Math.max(1, Math.min(deg.get(id(l.source)) || 1, deg.get(id(l.target)) || 1)));
         }
+        // gravity toward the centre; much stronger for isolated nodes, so they sit beside the cluster, not at the edge
         g.d3Force('gravity', alpha => {
-          for (const n of nodes) { n.vx -= n.x * 0.06 * alpha; n.vy -= n.y * 0.06 * alpha; if (!flat) n.vz -= (n.z || 0) * 0.06 * alpha; }
+          for (const n of nodes) {
+            const k = (n.iso ? 0.3 : 0.06) * alpha;
+            n.vx -= n.x * k; n.vy -= n.y * k; if (!flat) n.vz -= (n.z || 0) * k;
+          }
         });
         g.graphData({ nodes, links: spec.links.map(l => Object.assign({}, l)) });
         const canvas = g.renderer().domElement;
@@ -846,6 +1275,7 @@
       ctl.fitting = true;
       ctl.timer = setTimeout(() => {
         if (ctl.destroyed) return;
+        for (const m of marks.values()) m.w = m.lab.offsetWidth || 7 * m.lab.textContent.length;   // one layout read
         ctl.ready = true;
         fitAll();                                  // start zoomed out on the whole map
         el.setAttribute('data-g3', 'ready');
@@ -905,36 +1335,90 @@
       el.setAttribute('data-flies', String(ctl.flies));
       return true;
     }
-    function tickOverlay() {
+    // Label placement: each label takes the spot around its dot that crosses the fewest link lines and
+    // overlaps no other label or dot. Runs only when the view has moved (throttled), never per frame.
+    const CANDS = [[10, -7], [-10, -7, 1], [0, -22, 0.5], [0, 8, 0.5], [8, -19], [8, 5], [-8, -19, 1], [-8, 5, 1]];
+    function placeLabels() {
+      const W = ctl.graph.width(), H = ctl.graph.height();
+      const segsL = [];
+      for (const l of ctl.graph.graphData().links) {
+        const a = marks.get(l.source && l.source.id), b = marks.get(l.target && l.target.id);
+        if (a && b && a.show && b.show) segsL.push([a.x, a.y, b.x, b.y]);
+      }
+      const shown = [...marks.entries()].filter(([, m]) => m.show);
+      const order = shown.slice().sort((a, b) => {
+        const st = ctl.state, pa = (a[0] === st.current || a[0] === st.selected ? 10 : 0) + a[1].prio, pb = (b[0] === st.current || b[0] === st.selected ? 10 : 0) + b[1].prio;
+        return pb - pa;
+      });
+      const placed = [];
+      let crossings = 0, hidden = 0;
+      for (const [id, m] of order) {
+        const w = m.w, hh = 14, important = id === ctl.state.current || id === ctl.state.selected || m.prio >= 2;
+        let best = null;
+        for (let i = 0; i < CANDS.length; i++) {
+          const c = CANDS[i];
+          const dx = c.length > 2 ? c[0] - w * c[2] : c[0];
+          const r = { x: m.x + dx, y: m.y + c[1], w, h: hh };
+          let score = i * 0.3, cross = 0;
+          for (const sgm of segsL) if (segHitsRect(sgm[0], sgm[1], sgm[2], sgm[3], r)) { score += 10; cross += 1; }
+          for (const p of placed) if (rectsOverlap(r, p)) score += 30;
+          for (const [oid, o] of shown) if (oid !== id && Math.abs(o.x - m.x) < w + 24 && o.x > r.x - 6 && o.x < r.x + w + 6 && o.y > r.y - 6 && o.y < r.y + hh + 6) score += 8;
+          if (r.x < 0 || r.y < 0 || r.x + w > W || r.y + hh > H) score += 4;
+          if (!best || score < best.score) best = { score, r, dx, dy: c[1], cross };
+        }
+        const hide = best.score >= 30 && !important;   // would sit on another label: leave it to the tooltip
+        m.labShow = !hide;
+        if (hide) { hidden += 1; continue; }
+        m.ldx = best.dx; m.ldy = best.dy;
+        placed.push(best.r);
+        crossings += best.cross;
+      }
+      el.setAttribute('data-label-crossings', String(crossings));
+      el.setAttribute('data-labels-hidden', String(hidden));
+      el.setAttribute('data-labels-placed', String(placed.length));
+    }
+    function tickOverlay(now) {
       if (ctl.destroyed) return;
       ctl.raf = requestAnimationFrame(tickOverlay);
       const g = ctl.graph;
       if (!g || !ctl.ready) return;
       const cam = g.camera();
-      const fwd = cam.position.clone(); cam.getWorldDirection(fwd);
       const W = g.width(), H = g.height(), st = ctl.state;
+      // skip all overlay work while the camera and the state are unchanged (no per-frame DOM writes)
+      const sig = [cam.position.x, cam.position.y, cam.position.z, cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w, W, H]
+        .map(v => v.toFixed(3)).join(',');
+      const moved = sig !== ctl.sig;
+      if (moved) { ctl.sig = sig; ctl.lastMove = now; ctl.placeDue = true; }
+      const placeNow = ctl.placeDue && (now - ctl.lastPlace > 180 || now - ctl.lastMove > 60);
+      if (!moved && !ctl.dirty && !placeNow) return;
+      ctl.dirty = false;
+      const fwd = cam.position.clone(); cam.getWorldDirection(fwd);
       for (const [id, m] of marks) {
         const n = nodeMap.get(id);
         if (!Number.isFinite(n.x)) continue;
         const nz = n.z || 0;
         const depth = (n.x - cam.position.x) * fwd.x + (n.y - cam.position.y) * fwd.y + (nz - cam.position.z) * fwd.z;
         const p = g.graph2ScreenCoords(n.x, n.y, nz);
-        const show = depth > 0 && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20;
-        m.dot.style.display = show ? '' : 'none';
-        if (m.lab) m.lab.style.display = show ? '' : 'none';
-        if (!show) continue;
-        const x = Math.round(p.x), y = Math.round(p.y);
-        m.dot.style.transform = `translate(${x}px, ${y}px)`;
-        m.dot.style.zIndex = String(Math.max(1, 100000 - Math.round(depth)));
-        if (m.lab) m.lab.style.transform = `translate(${x + 10}px, ${y}px) translateY(-50%)`;
+        m.show = depth > 0 && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20;
+        m.x = Math.round(p.x); m.y = Math.round(p.y); m.depth = depth;
+      }
+      if (placeNow) { placeLabels(); ctl.lastPlace = now; ctl.placeDue = moved; }
+      for (const [id, m] of marks) {
+        m.dot.style.display = m.show ? '' : 'none';
+        m.lab.style.display = m.show && m.labShow ? '' : 'none';
+        if (!m.show) continue;
+        m.dot.style.transform = `translate(${m.x}px, ${m.y}px)`;
+        m.dot.style.zIndex = String(Math.max(1, 100000 - Math.round(m.depth)));
+        if (m.labShow) m.lab.style.transform = `translate(${m.x + m.ldx}px, ${m.y + m.ldy}px)`;
+        const info = byId.get(id);
         const cur = spec.kind === 'tour' && id === st.current;
-        const cls = 'g3-dot' + (n.lines ? '' : ' empty') + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') +
+        const cls = 'g3-dot' + (info.kind === 'stub' ? ' stub' : '') + (info.empty ? ' empty' : '') + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') +
                     (!cur && st.visited && st.visited.has(id) ? ' vis' : '') + (id === st.selected ? ' sel' : '');
         if (cls !== m.cls) {
           m.cls = cls; m.dot.className = cls;
-          if (m.lab) m.lab.className = 'g3-name' + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') + (id === st.selected ? ' sel' : '');
+          m.lab.className = 'g3-name' + (info.kind === 'stub' ? ' stub' : '') + (cur ? ' cur' + (st.failed ? ' failed' : '') : '') + (id === st.selected ? ' sel' : '');
         }
-        if (ctl.tipId === id) tip.style.transform = `translate(${Math.min(x + 14, W - 220)}px, ${y + 12}px)`;
+        if (ctl.tipId === id) tip.style.transform = `translate(${Math.min(m.x + 14, W - 220)}px, ${m.y + 12}px)`;
       }
     }
     ctl.attached = () => {
@@ -954,12 +1438,13 @@
     ctl.setState = st => {
       const prev = ctl.state.current;
       ctl.state = st;
+      ctl.dirty = true; ctl.placeDue = true;
       if (!ctl.graph) return;
       // new accessor functions make the library restyle the links without touching the layout
       ctl.graph.linkColor(l => linkColor(l)).linkWidth(l => linkWidth(l))
                .linkDirectionalArrowColor(l => linkColor(l)).linkDirectionalArrowLength(l => arrowLen(l))
                .linkDirectionalParticles(l => particles(l)).linkDirectionalParticleColor(l => particleColor(l));
-      // a stop with no mapped module keeps the previous framing
+      // a stop with no mapped node keeps the previous framing
       if (spec.kind === 'tour' && st.current && st.current !== prev) fly(st.current, 1200);
     };
     return ctl;
@@ -1049,21 +1534,17 @@
     return `M${x1},${a.cy} C${(x1 + x2) / 2},${a.cy - 26} ${(x1 + x2) / 2},${b.cy - 26} ${x2},${b.cy}`;
   }
 
-  const nodeById = () => new Map(S.data.graph.nodes.map(n => [n.id, n]));
-  function shortLabel(id) {
-    const seg = id.split('/').filter(Boolean);
-    const t = seg.length ? seg[seg.length - 1] : id;
-    return t.length > 21 ? t.slice(0, 20) + '…' : t;
-  }
   let svgSeq = 0;
 
-  // opts: { ids, maxCols, current, failed, visited:Set, route:[[from,to,done]], label }
+  // opts: { model, ids, maxCols, current, failed, visited:Set, route:[[from,to,done]], label, linked }
   function drawMap(opts) {
-    const g = S.data.graph, byId = nodeById();
-    const lay = layoutGraph(opts.ids, g.edges, opts.maxCols);
+    const byId = new Map(opts.model.nodes.map(n => [n.id, n]));
+    const lay = layoutGraph(opts.ids, opts.model.edges, opts.maxCols);
     const uid = 'm' + (++svgSeq);
     const extra = 44;
-    const svg = s('svg', { class: 'map-svg', viewBox: `0 0 ${lay.W + extra} ${lay.H}`, role: 'img',
+    const linked = !!opts.linked;
+    // boxes that open a page are real links; the svg is then a group of links rather than a picture
+    const svg = s('svg', { class: 'map-svg', viewBox: `0 0 ${lay.W + extra} ${lay.H}`, role: linked ? 'group' : 'img',
                            style: `max-width:${lay.W + extra}px`, 'aria-labelledby': uid + '-t' });
     svg.appendChild(s('title', { id: uid + '-t', text: opts.label }));
     // fixed-size arrowheads (user units), so they read clearly on thin import lines and thick route lines alike
@@ -1075,7 +1556,8 @@
     const ge = s('g', { fill: 'none' });
     for (const e of lay.edges) {
       const a = lay.boxes.get(e.from), b = lay.boxes.get(e.to);
-      ge.appendChild(s('path', { d: edgePath(a, b), stroke: edgeCol, 'stroke-width': 1.4, 'marker-end': `url(#${uid}-g)` }));
+      ge.appendChild(s('path', { d: edgePath(a, b), stroke: edgeCol, 'stroke-width': e.kind === 'stub' ? 1 : 1.4,
+                                 'stroke-dasharray': e.kind === 'stub' ? '3 3' : null, 'marker-end': `url(#${uid}-g)` }));
     }
     svg.appendChild(ge);
     if (opts.route) {
@@ -1092,29 +1574,29 @@
       if (row.labelY) svg.appendChild(s('text', { class: 'rowlabel', x: 18, y: row.labelY, text: 'NOT LINKED BY IMPORTS' }));
     }
     for (const [id, b] of lay.boxes) {
-      const n = byId.get(id) || { files: 0, code_lines: 0 };
+      const n = byId.get(id) || { label: id, stat: '', tip: [id, ''] };
+      const stub = n.kind === 'stub';
       const cur = opts.current === id, vis = opts.visited && opts.visited.has(id);
       const curFailed = cur && opts.failed;
-      const fill = curFailed ? '#1D262B' : cur ? COL.fill : vis ? '#22314A' : '#1D262B';
+      const fill = stub ? '#161D21' : curFailed ? '#1D262B' : cur ? COL.fill : vis ? '#22314A' : '#1D262B';
       const stroke = curFailed ? COL.warn : cur || vis ? COL.accent : '#8E9A95';
       const ink = cur && !curFailed ? '#FFFFFF' : '#E6EAE8';
       const sub = curFailed ? COL.warn : cur ? '#FFFFFF' : vis ? '#C9D1CD' : '#8E9A95';
-      const lines = n.code_lines;
-      svg.appendChild(s('g', null,
-        s('title', { text: `${id}: ${n.files} file${n.files === 1 ? '' : 's'}, ${lines} lines of code` +
-                           (cur ? (curFailed ? ' (current stop, not verified)' : ' (current stop)') : vis ? ' (visited)' : '') }),
+      const what = `${n.tip[0]}: ${n.tip[1]}` + (cur ? (curFailed ? ' (current stop, not verified)' : ' (current stop)') : vis ? ' (visited)' : '');
+      const body = [
+        s('title', { text: what }),
         s('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill, stroke, 'stroke-width': cur || vis ? 2 : 1.2,
-                    'stroke-dasharray': curFailed ? '5 3' : null }),
-        s('text', { class: 'nlabel', x: b.cx, y: b.y + 22, 'text-anchor': 'middle', fill: ink, text: shortLabel(id) }),
-        s('text', { class: 'nstat', x: b.cx, y: b.y + 39, 'text-anchor': 'middle', fill: sub,
-                    text: `${n.files} file${n.files === 1 ? '' : 's'} · ${lines} lines` })));
+                    'stroke-dasharray': curFailed || stub ? '5 3' : null }),
+        s('text', { class: 'nlabel', x: b.cx, y: b.y + 22, 'text-anchor': 'middle', fill: ink, 'font-style': stub ? 'italic' : null, text: n.label }),
+        s('text', { class: 'nstat', x: b.cx, y: b.y + 39, 'text-anchor': 'middle', fill: sub, text: n.stat || '' })];
+      svg.appendChild(linked && n.href ? s('a', { href: n.href, 'aria-label': what }, body) : s('g', null, body));
     }
     return svg;
   }
 
-  // The text list of modules and imports, shown under the map in every mode.
+  // The text list of modules and imports, shown under the v1 map in every mode.
   function moduleList(ids) {
-    const byId = nodeById();
+    const byId = new Map(S.data.graph.nodes.map(n => [n.id, n]));
     const shown = new Set(ids);
     return h('details', { style: 'margin-top:14px' }, h('summary', { text: 'Modules and imports as a list' }),
       h('ul', { class: 'modlist' }, ids.map(id => {
@@ -1125,15 +1607,59 @@
           outs.length ? ' imports ' + outs.join(', ') : ' imports no other module');
       })));
   }
+  // v2: the same information as the map level, as links (for keyboards and screen readers, and above the cap)
+  function levelList(model, ids, opts) {
+    const byId = new Map(model.nodes.map(n => [n.id, n]));
+    const shown = new Set(ids);
+    const outs = new Map(), ins = new Map();
+    for (const e of model.edges) {
+      if (!byId.has(e.from) || !byId.has(e.to)) continue;
+      (outs.get(e.from) || outs.set(e.from, []).get(e.from)).push(e);
+      (ins.get(e.to) || ins.set(e.to, []).get(e.to)).push(e);
+    }
+    const linkList = (es, side) => {
+      const out = [];
+      es.forEach((e, i) => {
+        const n = byId.get(e[side]);
+        if (i) out.push(', ');
+        out.push(n.href ? h('a', { href: n.href, text: n.kind === 'stub' ? n.module : n.label }) : (n.kind === 'stub' ? n.module : n.label));
+        if (e.count > 1) out.push(` (${e.count})`);
+      });
+      return out;
+    };
+    const kindWord = { module: 'module', folder: 'folder', file: 'file' };
+    const real = model.nodes.filter(n => n.kind !== 'stub' && shown.has(n.id));
+    const stubs = model.nodes.filter(n => n.kind === 'stub');
+    const item = n => {
+      const o = outs.get(n.id) || [], i = ins.get(n.id) || [];
+      return h('li', null,
+        n.href ? h('a', { class: 'item', href: n.href, text: n.kind === 'folder' ? n.id + '/' : n.id }) : h('span', { class: 'path', text: n.id }),
+        h('span', { class: 'stat', text: ` ${kindWord[n.kind] || ''}${n.tip ? ' · ' + n.tip[1] : ''}` }),
+        h('div', { class: 'rel' },
+          o.length ? ['uses ', linkList(o, 'to')] : 'uses nothing at this level',
+          '; ', i.length ? ['used by ', linkList(i, 'from')] : 'used by nothing at this level'));
+    };
+    return h('details', { class: 'lvl-wrap', style: 'margin-top:14px', open: !!opts.open },
+      h('summary', { text: `${opts.title || 'This level as a list'} (${plural(real.length, 'item')}${stubs.length ? ', ' + plural(stubs.length, 'link') + ' to other modules' : ''})` }),
+      h('ul', { class: 'lvl' }, real.map(item)),
+      stubs.length ? [h('p', { class: 'label', text: 'Links to other modules' }),
+        h('ul', { class: 'lvl' }, stubs.map(n => {
+          const o = outs.get(n.id) || [], i = ins.get(n.id) || [];
+          return h('li', null, h('a', { class: 'item', href: n.href, text: n.module === opts.module ? 'elsewhere in ' + n.module : n.module }),
+            h('span', { class: 'stat', text: ' · ' + n.tip[1] }),
+            h('div', { class: 'rel' }, i.length ? ['used from here by ', linkList(i, 'from')] : null,
+              i.length && o.length ? '; ' : null, o.length ? ['uses ', linkList(o, 'to'), ' here'] : null));
+        }))] : null);
+  }
 
-  function graphLinks(ids, routePairs) {
+  function graphLinks(model, ids, routePairs, stubIds) {
     // import edges, then the tour route as separate links (kind 'route'), so the route never recolours
     // an import arrow; routeIdx = the tour hops (stop i -> stop i+1) a route link carries
     const shown = new Set(ids), out = [], seen = new Set(), routes = new Map();
-    for (const e of S.data.graph.edges) {
+    for (const e of model.edges) {
       const k = e.from + '\u0000' + e.to;
       if (e.from === e.to || !shown.has(e.from) || !shown.has(e.to) || seen.has(k)) continue;
-      seen.add(k); out.push({ source: e.from, target: e.to, kind: 'import', routeIdx: [] });
+      seen.add(k); out.push({ source: e.from, target: e.to, kind: e.kind === 'stub' ? 'stub' : 'import', routeIdx: [] });
     }
     for (const [a, b, i] of routePairs || []) {
       if (!shown.has(a) || !shown.has(b)) continue;
@@ -1146,7 +1672,7 @@
   }
 
   function moduleInfo(id) {
-    const byId = nodeById(), n = byId.get(id);
+    const byId = new Map(S.data.graph.nodes.map(n => [n.id, n])), n = byId.get(id);
     if (!n) return '';
     const outs = [...new Set(S.data.graph.edges.filter(e => e.from === id && e.to !== id).map(e => e.to))];
     const ins = [...new Set(S.data.graph.edges.filter(e => e.to === id && e.from !== id).map(e => e.from))];
@@ -1156,18 +1682,47 @@
   }
 
   // Legend for every map mode: the swatches are decoration, the words carry the meaning.
-  function mapLegend(tour, boxes) {
+  function mapLegend(tour, boxes, o) {
+    o = o || {};
     const sw = cls => h('i', { class: 'sw ' + cls + (boxes ? ' box' : ''), 'aria-hidden': 'true' });
     return h('ul', { class: 'legend', 'aria-label': 'Map legend' },
-      h('li', null, sw('mod'), 'module'),
+      h('li', null, sw('mod'), o.dot || 'module'),
       h('li', null, sw('imp'), 'uses (imports)'),
+      o.stubs ? h('li', null, sw('stub'), 'another module (links shown quietly)') : null,
       tour ? [
-        h('li', null, sw('rt'), "blue route: the tour's data flow, in stop order"),
+        h('li', null, sw('rt'), "blue route: the tour's path, in stop order"),
         h('li', null, sw('cur'), 'current stop'),
         h('li', null, sw('vis'), 'visited stop'),
         h('li', null, sw('nv'), 'not verified')] : null);
   }
 
+  // A map level: the view switch, the map (3D/Flat or 2D boxes), the legend and the list.
+  // o: { key, model, ids, label, dot, onNode, list:{title,module}, info }
+  function mapBlock(o) {
+    const real = o.ids.filter(id => !o.model.nodes.find(n => n.id === id && n.kind === 'stub')).length;
+    const mm = o.ids.length ? mapMode(real) : { mode: '2d' };
+    const stubs = o.model.nodes.some(n => n.kind === 'stub' && o.ids.includes(n.id));
+    let mapEl, hint = null;
+    if (mm.mode === '3d') {
+      const ctl = use3D({ key: o.key + ':' + (mm.flat ? 'flat' : '3d'), kind: 'map', flat: mm.flat, model: o.model, ids: o.ids,
+                          links: graphLinks(o.model, o.ids), bg: '#161D21', onNode: o.onNode });
+      if (o.state) ctl.setState(o.state);
+      mapEl = h('div', { class: 'stage map-stage' }, ctl.el);
+      hint = h('p', { class: 'stat', style: 'margin:8px 0 0', text: (mm.flat ? 'Scroll to zoom, drag to pan.' : 'Drag to rotate, scroll to zoom, right-drag to pan.') +
+        ' ' + (o.hint || 'Point at a dot for details. The list below has the same details.') });
+    } else {
+      const cols = narrow.matches ? 2 : real > 40 ? 6 : 4;
+      const svg = drawMap({ model: o.model, ids: o.ids, maxCols: cols, label: o.label, linked: S.v2 });
+      mapEl = h('div', { class: 'map-wrap' + (mm.big ? ' map-scroll' : '') }, svg);
+    }
+    return [
+      h('div', { class: 'map-tools' }, o.tools, modeTools(mm), o.count ? h('span', { class: 'stat', text: o.count }) : null),
+      mapEl, mapLegend(false, mm.mode !== '3d', { dot: o.dot, stubs }), hint, o.info && mm.mode === '3d' ? o.info : null,
+      S.v2 ? levelList(o.model, o.ids, { open: !!mm.big, title: o.list && o.list.title, module: o.list && o.list.module }) : moduleList(o.ids),
+    ];
+  }
+
+  // ---------- Map: the repo level (v1 and v2) ----------
   function viewMap() {
     const nodes = S.data.graph.nodes;
     const hidden = nodes.filter(n => n.code_lines === 0);
@@ -1176,32 +1731,70 @@
       type: 'button', class: 'btn', id: 'toggle-map', 'aria-pressed': String(S.showAllMap),
       onclick: () => { S.showAllMap = !S.showAllMap; render(); },
       text: S.showAllMap ? 'Hide modules with no code' : `Show all (${hidden.length} with no code hidden)` }) : null;
-    const mm = ids.length ? mapMode() : { mode: '2d' };
-    let mapEl, hint = null;
     const info = h('p', { class: 'map-info', 'aria-live': 'polite' });
-    if (mm.mode === '3d') {
-      const ctl = use3D({ key: 'map:' + S.showAllMap + ':' + (mm.flat ? 'flat' : '3d'), kind: 'map', flat: mm.flat, ids, links: graphLinks(ids), bg: '#161D21',
-        onNode: id => { S.selected = id; info.textContent = moduleInfo(id); if (G3.ctl) G3.ctl.setState({ selected: id }); } });
-      ctl.setState({ selected: S.selected });
-      if (S.selected && ids.includes(S.selected)) info.textContent = moduleInfo(S.selected);
-      mapEl = h('div', { class: 'stage map-stage' }, ctl.el);
-      hint = h('p', { class: 'stat', style: 'margin:8px 0 0', text: (mm.flat ? 'Scroll to zoom, drag to pan.' : 'Drag to rotate, scroll to zoom, right-drag to pan.') +
-        ' Point at a dot for its size; click it for its imports. The list below has the same details.' });
-    } else {
-      mapEl = h('div', { class: 'map-wrap' }, drawMap({ ids, maxCols: narrow.matches ? 2 : 4, label: `Module map with ${ids.length} modules` }));
-    }
+    if (!S.v2 && S.selected && ids.includes(S.selected)) info.textContent = moduleInfo(S.selected);
     return h('section', null,
-      sectionHead('Map', 'Modules from the scanner. An arrow points from a module to a module it imports. Built by code, not by a model.'),
-      nodes.length ? [
-        h('div', { class: 'map-tools' }, toggle, modeTools(mm),
-          h('span', { class: 'stat', text: `${ids.length} modules · ${S.data.graph.edges.length} import links` })),
-        mapEl, mapLegend(false, mm.mode !== '3d'), hint, mm.mode === '3d' ? info : null,
-        moduleList(ids)]
+      S.v2 ? crumbs([{ label: 'Map', sec: true }]) : null,
+      sectionHead('Map', 'Modules from the scanner. An arrow points from a module to a module it imports. Built by code, not by a model.' +
+        (S.v2 ? ' Open a module to see its folders and files.' : '')),
+      nodes.length ? mapBlock({
+        key: 'map:' + S.showAllMap, model: repoModel(), ids, label: `Module map with ${ids.length} modules`, tools: toggle, info,
+        count: `${ids.length} modules · ${S.data.graph.edges.length} import links`, dot: 'module',
+        hint: S.v2 ? 'Point at a dot for its size; click it to open the module. The list below has the same links.'
+                   : 'Point at a dot for its size; click it for its imports. The list below has the same details.',
+        state: S.v2 ? null : { selected: S.selected },
+        onNode: S.v2 ? id => { location.hash = mapHref(id); }
+                     : id => { S.selected = id; info.textContent = moduleInfo(id); if (G3.ctl) G3.ctl.setState({ selected: id }); },
+        list: { title: 'Modules and imports as a list' } })
         : empty('The walkthrough has no module graph.'));
   }
 
+  // ---------- Map: a module or folder level (v2) ----------
+  function viewLevel(r) {
+    const m = r.module, sum = moduleSummary(m);
+    const c = needPart(m);
+    if (c.state !== 'ready') {
+      return h('section', null, crumbs([{ label: 'Map', href: '#map', sec: true }, { label: m }]),
+        sectionHead(m), sum && sum.plain ? h('p', { class: 'lede', text: sum.plain }) : null, partStatus(c, m));
+    }
+    const part = c.data, root = moduleRoot(part, m);
+    const at = r.folder == null ? root : r.folder;
+    if (!isFolderIn(part, root, at)) return viewMissing({ what: 'folder', module: m });
+    const model = levelModel(m, part, at);
+    const ids = model.nodes.filter(n => n.kind !== 'stub' || model.drawnStubs.has(n.id)).map(n => n.id);
+    const note = part.folderMap.get(at);
+    const isModuleLevel = at === root;
+    const realCount = model.nodes.filter(n => n.kind !== 'stub').length;
+    const head = isModuleLevel
+      ? [h('div', { class: 'card' },
+          sum && sum.plain ? h('p', { class: 'lede', text: sum.plain }) : note && note.plain ? h('p', { class: 'lede', text: note.plain }) : empty('No summary was written for this module.'),
+          sum && sum.technical ? [h('p', { class: 'label', text: 'Technical note' }), h('p', { class: 'tech', text: sum.technical })] : null,
+          h('div', { class: 'btnrow' },
+            h('a', { class: 'btn', href: moduleHref(m), text: 'About this module' }),
+            part.tour && part.tour.stops.length ? h('a', { class: 'btn primary', href: modTourHref(m, 0), text: 'Take the tour →' }) : null))]
+      : [h('div', { class: 'card' },
+          note && note.plain ? h('p', { class: 'lede', text: note.plain }) : empty('No summary was written for this folder.'),
+          note && note.technical ? [h('p', { class: 'label', text: 'Technical note' }), h('p', { class: 'tech', text: note.technical })] : null,
+          S.links && safePath(at) ? h('div', { class: 'btnrow' }, h('a', { class: 'btn sm', href: 'https://github.com/' + S.source + '/tree/' + S.commit + '/' + encPath(at),
+            target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'View the folder ' + at + ' on GitHub (commit ' + S.commit.slice(0, 7) + ', opens in a new tab)' },
+            'View on GitHub', h('span', { class: 'ext', 'aria-hidden': 'true', text: '↗' }))) : null)];
+    return h('section', null,
+      crumbs(pathCrumbs(m, root, isModuleLevel ? null : at)),
+      sectionHead(isModuleLevel ? m : at + '/', isModuleLevel ? 'Folders and files in this module. Arrows are imports between them, added up to this level.'
+                                                              : 'Folders and files in this folder. Arrows are imports between them, added up to this level.'),
+      head,
+      ids.length ? mapBlock({
+        key: 'lvl:' + m + ':' + at, model, ids, label: `Map of ${isModuleLevel ? m : at} with ${plural(realCount, 'item')}`,
+        count: `${plural(realCount, 'item')} · ${plural(model.edges.filter(e => e.kind === 'import').length, 'import link')}`,
+        dot: 'folder or file', hint: 'Point at a dot for details; click a folder to open it, or a file to read it. The list below has the same links.',
+        onNode: id => { const n = model.nodes.find(x => x.id === id); if (n && n.href) location.hash = n.href; },
+        list: { title: 'This level as a list', module: m } }) : empty('No files at this level.'),
+      !realCount && ids.length ? h('p', { class: 'quiet', text: 'No files of this module sit here; the subfolders belong to other modules (the rings).' }) : null);
+  }
+
   function viewModules() {
-    const byId = nodeById();
+    if (S.v2) return viewModulesV2();
+    const byId = new Map(S.data.graph.nodes.map(n => [n.id, n]));
     const isEmpty = m => { const n = byId.get(m.module); return !!n && n.code_lines === 0; };
     const hidden = S.data.modules.filter(isEmpty);
     const list = S.data.modules.filter(m => S.showAllModules || !isEmpty(m));
@@ -1228,65 +1821,265 @@
                 h('b', { text: k.name }), ' ', refEl(k.ref), k.explanation ? h('p', { text: k.explanation }) : null))) : null)))) : null);
       }) : empty('No module notes.'));
   }
-
-  function viewTours() {
-    const flows = S.data.flows;
+  function viewModulesV2() {
+    const isEmpty = m => m.code_lines === 0;
+    const hidden = S.data.modules.filter(isEmpty);
+    const list = S.data.modules.filter(m => S.showAllModules || !isEmpty(m));
+    const toggle = hidden.length ? h('p', null, h('button', {
+      type: 'button', class: 'btn', id: 'toggle-mods', 'aria-pressed': String(S.showAllModules),
+      onclick: () => { S.showAllModules = !S.showAllModules; render(); },
+      text: S.showAllModules ? 'Hide modules with no code' : `Show all (${hidden.length} with no code hidden)` })) : null;
     return h('section', null,
-      sectionHead('Tours', 'Each tour follows one path data takes through the code, stop by stop.'),
-      flows.length ? h('div', { class: 'tour-cards' }, flows.map((f, i) => {
-        const failed = f.stops.filter(x => x.check === 'failed').length;
-        return h('article', { class: 'card' },
-          h('h3', { text: f.title }),
-          h('p', { text: f.summary }),
-          h('p', { class: 'stat' }, `${f.stops.length} stops`,
-            failed ? ` · ${failed} not verified against the code` : null),
-          h('div', null, h('a', { class: 'btn primary', href: `#tour/${i}/0`, text: 'Start tour →' })));
-      })) : empty('No tours in this walkthrough.'));
+      sectionHead('Modules', 'What each part of the codebase is for. Open one for its folders, files and tour.'),
+      toggle,
+      list.length ? list.map(m => h('article', { class: 'card' },
+        h('div', { class: 'mod-head' }, h('h3', null, h('a', { href: moduleHref(m.module), text: m.module })),
+          h('span', { class: 'stat', text: `${plural(m.file_count, 'file')} · ${m.code_lines} lines of code${m.isolated ? ' · no imports in or out' : ''}` })),
+        m.plain ? h('p', { style: 'margin-top:10px', text: m.plain }) : null,
+        m.how_it_fits ? [h('p', { class: 'label', text: 'How it fits' }), h('p', { text: m.how_it_fits })] : null,
+        h('div', { class: 'btnrow' },
+          h('a', { class: 'btn sm', href: mapHref(m.module), text: 'Open its map' }),
+          m.tour_stops ? h('a', { class: 'btn sm primary', href: modTourHref(m.module, 0), text: `Take the tour (${plural(m.tour_stops, 'stop')})` }) : null)))
+        : empty('No module notes.'));
   }
 
-  // ---------- tour ----------
+  // ---------- module page (v2) ----------
+  function viewModulePage(m) {
+    const sum = moduleSummary(m);
+    const c = needPart(m);
+    const edges = S.data.graph.edges;
+    const uses = [...new Set(edges.filter(e => e.from === m && e.to !== m).map(e => e.to))];
+    const usedBy = [...new Set(edges.filter(e => e.to === m && e.from !== m).map(e => e.from))];
+    const modLinks = ids => ids.map((id, i) => [i ? ', ' : '', h('a', { href: moduleHref(id), class: 'mono', text: id })]);
+    let files = null;
+    if (c.state === 'ready') {
+      const part = c.data, root = moduleRoot(part, m), tourFiles = new Set(part.tour ? part.tour.stops.map(x => x.ref && x.ref.file) : []);
+      const folders = part.folders.filter(f => f.path !== root && isFolderIn(part, root, f.path));
+      files = [
+        folders.length ? [h('p', { class: 'label', text: `Folders (${folders.length})` }),
+          h('ul', { class: 'links' }, folders.map(f => h('li', null, h('a', { href: mapHref(m, f.path), text: f.path + '/' }),
+            f.plain ? h('span', { class: 'stat', text: ' · ' + f.plain }) : null)))] : null,
+        h('p', { class: 'label', text: `Files (${part.files.length})` }),
+        h('ul', { class: 'links' }, part.files.map(f => h('li', null, h('a', { href: fileHref(f.path), text: f.path }),
+          h('span', { class: 'stat', text: ` · ${f.lines} lines` + (f.explained === 'skipped' ? ' · not explained' : f.explained === 'summary' ? ' · summary' : '') +
+            (tourFiles.has(f.path) ? ' · on the tour' : '') })))),
+      ];
+    }
+    return h('section', null,
+      crumbs([{ label: 'Map', href: '#map', sec: true }, { label: m, href: mapHref(m) }, { label: 'About', sec: true }]),
+      sectionHead(m),
+      h('div', { class: 'card' },
+        sum ? h('p', { class: 'meta', text: `${plural(sum.file_count, 'file')} · ${sum.code_lines} lines of code${sum.isolated ? ' · no imports in or out' : ''}` }) : null,
+        sum && sum.plain ? h('p', { class: 'lede', text: sum.plain }) : empty('No summary was written for this module.'),
+        sum && sum.how_it_fits ? [h('p', { class: 'label', text: 'How it fits' }), h('p', { text: sum.how_it_fits })] : null,
+        sum && sum.technical ? [h('p', { class: 'label', text: 'Technical note' }), h('p', { class: 'tech', text: sum.technical })] : null,
+        sum && sum.entry_files.length ? [h('p', { class: 'label', text: 'Entry files' }),
+          h('ul', { class: 'links' }, sum.entry_files.map(p => h('li', null, h('a', { href: fileHref(p), text: p }))))] : null,
+        h('p', { class: 'label', text: 'Imports' }),
+        h('p', null, uses.length ? ['Uses ', modLinks(uses), '. '] : 'Uses no other module. ',
+          usedBy.length ? ['Used by ', modLinks(usedBy), '.'] : 'Not used by another module.'),
+        h('div', { class: 'btnrow' },
+          sum && sum.tour_stops ? h('a', { class: 'btn primary', href: modTourHref(m, 0), text: `Take the tour (${plural(sum.tour_stops, 'stop')}) →` }) : null,
+          h('a', { class: 'btn', href: mapHref(m), text: 'Open its map' }))),
+      h('div', { class: 'card' }, c.state === 'ready' ? files : partStatus(c, m)));
+  }
+
+  // ---------- file and symbol pages (v2) ----------
+  function findFile(sg) {
+    const full = sg.join('/');
+    const cands = S.moduleIds.filter(m => m !== '(root)' && full.startsWith(m + '/'));
+    if (S.moduleIds.includes('(root)')) cands.push('(root)');
+    for (const m of cands) {
+      const c = needPart(m);
+      if (c.state === 'loading') return { loading: c, module: m };
+      if (c.state !== 'ready') continue;
+      for (let i = sg.length; i >= Math.max(1, sg.length - 1); i--) {
+        const f = c.data.fileMap.get(sg.slice(0, i).join('/'));
+        if (f) return { part: c.data, module: m, file: f, sym: i < sg.length ? sg[i] : null };
+      }
+    }
+    return { notFound: true, path: full };
+  }
+  const EXPLAINED = { full: 'explained', summary: 'summarised', skipped: 'not explained' };
+  function viewFile(r) {
+    const found = findFile(r.segs);
+    if (found.loading) return h('section', null, crumbs([{ label: 'Map', href: '#map', sec: true }, { label: r.segs.join('/') }]),
+      sectionHead(basename(r.segs.join('/'))), partStatus(found.loading, found.module));
+    if (found.notFound) return viewMissing({ what: 'file', path: found.path });
+    const { part, module: m, file: f } = found;
+    const root = moduleRoot(part, m);
+    const trail = pathCrumbs(m, root, dirname(f.path) === root || (root !== '' && !f.path.startsWith(root + '/')) ? null : dirname(f.path));
+    if (found.sym != null) {
+      const sym = f.symbols.find(x => x.key === found.sym) || f.symbols.find(x => x.name === found.sym);
+      if (!sym) return viewMissing({ what: 'symbol', path: f.path + ' › ' + found.sym, back: fileHref(f.path) });
+      return viewSymbol(f, sym, trail.concat([{ label: basename(f.path), href: fileHref(f.path) }, { label: sym.key }]));
+    }
+    const skipped = f.explained === 'skipped';
+    const imports = f.imports.filter(i => i.path);
+    const notebook = f.kind === 'notebook' || /\.ipynb$/i.test(f.path);
+    const byReason = new Map();
+    for (const u of f.unresolved) (byReason.get(u.reason) || byReason.set(u.reason, []).get(u.reason)).push(u);
+    const fileRef = { file: f.path, start: 0, end: 0 };
+    return h('section', null,
+      crumbs(trail.concat([{ label: basename(f.path) }])),
+      sectionHead(basename(f.path)),
+      h('p', { class: 'meta' }, h('span', { class: 'mono', text: f.path }),
+        ` · ${[f.language, f.kind, plural(f.lines, 'line'), EXPLAINED[f.explained]].filter(Boolean).join(' · ')}`),
+      h('div', { class: 'card' },
+        skipped
+          ? h('p', { class: 'quiet', role: 'note', text: 'This file was not explained' + (f.skip_reason ? ': ' + f.skip_reason + '.' : '.') + ' It has no notes; open it on GitHub to read it.' })
+          : [f.plain ? h('p', { class: 'lede', text: f.plain }) : empty('No explanation was written for this file.'),
+             f.how_it_fits ? [h('p', { class: 'label', text: 'How it fits' }), h('p', { text: f.how_it_fits })] : null,
+             f.technical ? [h('p', { class: 'label', text: 'Technical note' }), h('p', { class: 'tech', text: f.technical })] : null,
+             f.gotchas.length ? [h('p', { class: 'label', text: 'Gotchas' }), h('ul', { class: 'gotchas' }, f.gotchas.map(g => h('li', { text: g })))] : null],
+        h('div', { class: 'btnrow' }, ghButton(fileRef))),
+      f.symbols.length ? h('div', { class: 'card' },
+        h('h3', { text: `Symbols (${f.symbols.length})` }),
+        h('ul', { class: 'syml' }, f.symbols.map(x => h('li', null,
+          h('a', { href: fileHref(f.path, x.key), text: x.key }),
+          h('span', { class: 'stat', text: ` ${x.kind}${x.ref && x.ref.start ? ' · lines ' + x.ref.start + (x.ref.end !== x.ref.start ? '–' + x.ref.end : '') : ''}` }),
+          x.plain ? h('p', { text: x.plain }) : null)))) : null,
+      h('div', { class: 'card' },
+        h('h3', { text: 'Imports' }),
+        imports.length ? h('ul', { class: 'links' }, imports.map(i => h('li', null, h('a', { href: fileHref(i.path), text: i.path }),
+          i.line ? h('span', { class: 'stat', text: ' · line ' + i.line }) : null)))
+          : h('p', { class: 'stat', text: 'Imports no other file in the repo.' }),
+        h('p', { class: 'label', text: 'Imported by' }),
+        f.imported_by.length ? h('ul', { class: 'links' }, f.imported_by.map(p => h('li', null, h('a', { href: fileHref(p), text: p }))))
+          : h('p', { class: 'stat', text: 'No file in the repo imports it.' }),
+        f.unresolved.length ? h('details', { class: 'quiet' },
+          h('summary', { text: `${plural(f.unresolved.length, 'import')} not linked to a repo file` }),
+          [...byReason.entries()].map(([why, us]) => [
+            h('p', { style: 'margin:8px 0 0', text: `${why || 'unknown'}: ${UNRES[why] || 'no reason given'}` }),
+            h('ul', null, us.map(u => h('li', null, h('code', { text: u.spec }), u.line ? ' (line ' + u.line + ')' : null)))])) : null),
+      skipped ? null : notebook
+        ? h('p', { class: 'quiet', text: 'Notebooks are summarised from their cells; the raw notebook is not shown here.' })
+        : h('div', { class: 'card' }, h('h3', { text: 'Code' }), codeView({ file: f.path, start: 1, end: Math.max(1, Math.min(f.lines || 80, 80)) }, { plain: true })));
+  }
+  function viewSymbol(f, sym, trail) {
+    const others = f.symbols.filter(x => x !== sym);
+    return h('section', null,
+      crumbs(trail),
+      sectionHead(sym.name),
+      h('p', { class: 'meta' }, `${sym.kind || 'symbol'}${sym.parent ? ' in ' + sym.parent : ''} · `,
+        h('a', { href: fileHref(f.path), class: 'mono', text: f.path })),
+      h('div', { class: 'card' },
+        sym.plain ? h('p', { class: 'lede', text: sym.plain }) : empty('No explanation was written for this symbol.'),
+        sym.technical ? [h('p', { class: 'label', text: 'Technical note' }), h('p', { class: 'tech', text: sym.technical })] : null,
+        sym.ref ? [h('p', { class: 'where' }, refEl(sym.ref)), codeView(sym.ref)] : null),
+      others.length ? h('div', { class: 'card' }, h('h3', { text: 'Other symbols in this file' }),
+        h('ul', { class: 'links' }, others.map(x => h('li', null, h('a', { href: fileHref(f.path, x.key), text: x.key }),
+          h('span', { class: 'stat', text: ' ' + x.kind })))) ) : null);
+  }
+  function viewMissing(r) {
+    const what = r.what || 'page';
+    return h('section', null,
+      sectionHead('Not found'),
+      h('p', { class: 'quiet', role: 'note', text: `This walkthrough has no ${what}${r.path ? ' "' + r.path + '"' : r.module ? ' in ' + r.module : ''}.` }),
+      h('p', null, h('a', { class: 'btn', href: r.back || '#map', text: r.back ? 'Back' : 'Go to the map' })));
+  }
+
+  // ---------- tours ----------
+  function viewTours() {
+    const flows = S.data.flows;
+    const modTours = S.v2 ? S.data.modules.filter(m => m.tour_stops) : [];
+    const flowCards = flows.length ? h('div', { class: 'tour-cards' }, flows.map((f, i) => {
+      const failed = f.stops.filter(x => x.check === 'failed').length;
+      return h('article', { class: 'card' },
+        h('h3', { text: f.title }),
+        h('p', { text: f.summary }),
+        h('p', { class: 'stat' }, `${f.stops.length} stops`,
+          failed ? ` · ${failed} not verified against the code` : null),
+        h('div', null, h('a', { class: 'btn primary', href: flowHref(i, 0), text: 'Start tour →' })));
+    })) : null;
+    if (!S.v2) {
+      return h('section', null,
+        sectionHead('Tours', 'Each tour follows one path data takes through the code, stop by stop.'),
+        flowCards || empty('No tours in this walkthrough.'));
+    }
+    return h('section', null,
+      sectionHead('Tours', 'Flows follow one path through several modules. Module tours walk the files of one module in reading order.'),
+      h('h3', { text: 'Flows across modules' }),
+      flowCards || empty('No cross-module flows in this walkthrough.'),
+      h('h3', { style: 'margin-top:24px', text: 'Module tours' }),
+      modTours.length ? h('ul', { class: 'modtours' }, modTours.map(m => h('li', null,
+        h('span', null, h('span', { class: 'path', text: m.module }), h('span', { class: 'stat', text: ' · ' + plural(m.tour_stops, 'stop') })),
+        h('a', { class: 'btn sm', href: modTourHref(m.module, 0), 'aria-label': 'Take the tour of ' + m.module, text: 'Take the tour →' }))))
+        : empty('No module tours in this walkthrough.'));
+  }
+
   const sheetRoot = () => document.getElementById('sheet-root');
 
-  function stopNote(stop, current) {
+  // A tour, whichever kind: the stops, where each stop sits on the map, and the links.
+  // ctx: { tour, model, nodeOf(stop), href(k), back:{label,href}, key, also: [files], unit: 'module'|'file', loading }
+  function tourCtx(r) {
+    if (r.kind === 'flow') {
+      const tour = S.data.flows[r.tour];
+      return { tour, model: repoModel(), nodeOf: st => st.module, href: k => flowHref(r.tour, k), key: 'tour:flow:' + r.tour,
+               back: { label: 'Tours', href: '#tours' }, unit: 'module', also: null };
+    }
+    const c = needPart(r.module);
+    if (c.state !== 'ready') return { loading: c, module: r.module };
+    const part = c.data, tour = part.tour;
+    if (!tour || !tour.stops.length) return { tour: null, module: r.module };
+    const stopFiles = tour.stops.map(x => x.ref && x.ref.file).filter(Boolean);
+    const onTour = new Set(stopFiles);
+    return { tour, module: r.module, model: moduleFilesModel(r.module, part, stopFiles), nodeOf: st => st.ref && st.ref.file,
+             href: k => modTourHref(r.module, k), key: 'tour:module:' + r.module,
+             back: { label: r.module, href: mapHref(r.module) }, unit: 'file',
+             also: tour.also ? tour.also.map(p => ({ path: p })) : part.files.filter(f => !onTour.has(f.path)) };
+  }
+
+  function stopNote(ctx, stop, current) {
     if (current) return null;
-    return h('p', { class: 'note-mod', text: stop.module
-      ? `This stop's module (${stop.module}) is not on the map, so the map stays where it was.`
-      : 'This stop is not tied to a module on the map, so the map stays where it was.' });
+    const what = ctx.unit === 'file' ? 'file' : 'module';
+    const id = ctx.nodeOf(stop);
+    return h('p', { class: 'note-mod', text: id
+      ? `This stop's ${what} (${id}) is not on the map, so the map stays where it was.`
+      : `This stop is not tied to a ${what} on the map, so the map stays where it was.` });
   }
 
   // panel content: "Stop k of n", title, file, explanation, code, Previous/Next, stop list
-  function panelContent(ti, si, opts) {
-    const f = S.data.flows[ti], stop = f.stops[si], n = f.stops.length;
+  function panelContent(ctx, si, opts) {
+    const f = ctx.tour, stop = f.stops[si], n = f.stops.length;
     const failed = stop.check === 'failed';
-    const go = k => () => { location.hash = `#tour/${ti}/${k}`; };
+    const go = k => () => { location.hash = ctx.href(k); };
     return [
       opts.noCount ? null : h('p', { class: 'stop-count' }, `Stop ${si + 1} of ${n}`, failed ? [' · ', h('span', { class: 'tag nv', text: 'Not verified' })] : null),
       h('h3', { class: 'stop-title', id: 'stop-title', text: stop.title }),
       stop.ref ? h('p', { class: 'where' }, refEl(stop.ref)) : null,
-      stopNote(stop, opts.current),
+      S.v2 && stop.ref && stop.symbol ? h('p', { class: 'meta' }, 'In ', h('a', { href: fileHref(stop.ref.file, stop.symbol), class: 'mono', text: stop.symbol }),
+        ' · ', h('a', { href: fileHref(stop.ref.file), text: 'file page' })) : null,
+      stopNote(ctx, stop, opts.current),
       failed
         ? h('div', { class: 'warn', role: 'note' },
             h('strong', { text: 'Not verified: the grounding check could not confirm this stop against the code.' }),
             h('span', { text: 'Read the cited lines yourself rather than relying on the text below.' }),
-            stop.explanation ? h('p', { class: 'claim', text: stop.explanation }) : null)
-        : (stop.explanation ? h('p', { class: 'explain', text: stop.explanation }) : null),
+            stop.explanation ? h('p', { class: 'claim', text: stop.explanation }) : null,
+            stop.technical ? h('p', { class: 'tech-claim', text: stop.technical }) : null,
+            stop.check_reason ? h('p', { class: 'reason' }, h('b', { text: 'Why it failed: ' }), stop.check_reason) : null)
+        : [stop.explanation ? h('p', { class: 'explain', text: stop.explanation }) : null,
+           stop.technical ? h('p', { class: 'tech', text: stop.technical }) : null],
       stop.ref ? codeView(stop.ref) : null,
-      opts.noNav ? null : navRow(ti, si, go),
+      opts.noNav ? null : navRow(ctx, si, go),
       h('p', { class: 'kbd-hint', text: 'Tip: the ← and → keys move between stops.' }),
       h('p', { class: 'label', text: 'All stops' }),
       h('ol', { class: 'stops' }, f.stops.map((x, i) => {
         const cls = [i < si ? 'visited' : '', x.check === 'failed' ? 'failed' : ''].join(' ').trim();
-        return h('li', null, h('a', { href: `#tour/${ti}/${i}`, id: `stop-link-${i}`, class: cls || null,
+        return h('li', null, h('a', { href: ctx.href(i), id: `stop-link-${i}`, class: cls || null,
                                       'aria-current': i === si ? 'step' : null },
           h('span', { class: 'num', 'aria-hidden': 'true', text: x.check === 'failed' ? '!' : String(i + 1) }),
           h('span', { class: 'st' }, h('span', { class: 'vh', text: `Stop ${i + 1}: ` }),
             h('span', { class: 'st-title', text: x.title }),
             x.check === 'failed' ? [' ', h('span', { class: 'tag nv', text: 'not verified' })] : null)));
       })),
+      ctx.also && ctx.also.length ? h('details', { class: 'also' },
+        h('summary', { class: 'label', style: 'display:list-item', text: `Also in this module (${ctx.also.length})` }),
+        h('ul', { class: 'links' }, ctx.also.map(x => h('li', null, h('a', { href: fileHref(x.path), text: x.path }))))) : null,
     ];
   }
-  function navRow(ti, si, go, compact) {
-    const n = S.data.flows[ti].stops.length;
+  function navRow(ctx, si, go, compact) {
+    const n = ctx.tour.stops.length;
     const cls = compact ? ' sm' : '';
     return h('div', { class: compact ? null : 'navrow', style: compact ? 'display:flex;gap:6px' : null },
       h('button', { type: 'button', class: 'btn' + cls, id: 'prev-stop', disabled: si === 0, onclick: go(si - 1),
@@ -1294,13 +2087,13 @@
       si < n - 1
         ? h('button', { type: 'button', class: 'btn primary' + cls, id: 'next-stop', onclick: go(si + 1),
                         'aria-label': compact ? 'Next stop' : null, text: compact ? '→' : 'Next →' })
-        : h('a', { class: 'btn primary' + cls, id: 'next-stop', href: '#tours', text: compact ? 'Done' : 'Finish tour' }));
+        : h('a', { class: 'btn primary' + cls, id: 'next-stop', href: ctx.unit === 'file' ? moduleHref(ctx.module) : '#tours', text: compact ? 'Done' : 'Finish tour' }));
   }
 
-  function bottomSheet(ti, si, current) {
-    const f = S.data.flows[ti], stop = f.stops[si];
+  function bottomSheet(ctx, si, current) {
+    const f = ctx.tour, stop = f.stops[si];
     const collapsed = S.sheetCollapsed;
-    const go = k => () => { location.hash = `#tour/${ti}/${k}`; };
+    const go = k => () => { location.hash = ctx.href(k); };
     const sheet = h('div', { class: 'sheet', role: 'region', 'aria-label': 'Tour stop' });
     const grip = h('button', { type: 'button', class: 'sheet-grip', id: 'sheet-toggle', 'aria-expanded': String(!collapsed),
                                'aria-controls': 'sheet-body',
@@ -1332,67 +2125,85 @@
     grip.addEventListener('pointerup', endDrag);
     grip.addEventListener('pointercancel', endDrag);
     grip.addEventListener('click', () => { if (dragged) { dragged = false; return; } setCollapsed(!collapsed); });
-    sheet.append(h('div', { class: 'sheet-bar' }, grip, collapsed ? navRow(ti, si, go, true) : null));
+    sheet.append(h('div', { class: 'sheet-bar' }, grip, collapsed ? navRow(ctx, si, go, true) : null));
     if (!collapsed) sheet.append(h('div', { class: 'sheet-body', id: 'sheet-body', 'aria-live': 'polite' },
-      panelContent(ti, si, { current, noCount: true })));
+      panelContent(ctx, si, { current, noCount: true })));
     return sheet;
   }
 
-  function viewTour(ti, si) {
-    const f = S.data.flows[ti], stop = f.stops[si], n = f.stops.length;
-    const byId = nodeById();
-    const inGraph = m => m && byId.has(m);
-    const routeMods = new Set(f.stops.map(x => x.module).filter(inGraph));
-    const ids = S.data.graph.nodes.filter(x => S.showAllMap || x.code_lines !== 0 || routeMods.has(x.id)).map(x => x.id);
-    const visited = new Set(f.stops.slice(0, si).map(x => x.module).filter(inGraph));
-    const current = inGraph(stop.module) ? stop.module : null;
+  function viewTourRoute(r) {
+    const ctx = tourCtx(r);
+    if (ctx.loading) return h('section', null, crumbs([{ label: 'Tours', href: '#tours', sec: true }, { label: r.module }]),
+      sectionHead('Tour of ' + r.module), partStatus(ctx.loading, r.module));
+    if (!ctx.tour) return viewMissing({ what: 'tour', module: r.module, back: r.module ? moduleHref(r.module) : '#tours' });
+    return viewTour(ctx, Math.max(0, Math.min(r.stop, ctx.tour.stops.length - 1)));
+  }
+
+  function viewTour(ctx, si) {
+    const f = ctx.tour, stop = f.stops[si], n = f.stops.length;
+    const model = ctx.model;
+    const inGraph = new Set(model.nodes.map(x => x.id));
+    const on = st => { const id = ctx.nodeOf(st); return id && inGraph.has(id) ? id : null; };
+    const routeNodes = new Set(f.stops.map(on).filter(Boolean));
+    const byId = new Map(model.nodes.map(x => [x.id, x]));
+    const ids = model.nodes.filter(x => ctx.unit === 'file' || S.showAllMap || !x.empty || routeNodes.has(x.id)).map(x => x.id);
+    const visited = new Set(f.stops.slice(0, si).map(on).filter(Boolean));
+    const current = on(stop);
     if (current) visited.delete(current);
     const failed = stop.check === 'failed';
-    // route hops between consecutive stops' modules; hop i (stop i -> i+1) is "done" once we reach stop i+1
+    // route hops between consecutive stops' nodes; hop i (stop i -> i+1) is "done" once we reach stop i+1
     const pairs = [], route = [];
     for (let i = 0; i + 1 < n; i++) {
-      const a = f.stops[i].module, b = f.stops[i + 1].module;
-      if (inGraph(a) && inGraph(b) && a !== b) { pairs.push([a, b, i]); route.push([a, b, i + 1 <= si]); }
+      const a = on(f.stops[i]), b = on(f.stops[i + 1]);
+      if (a && b && a !== b) { pairs.push([a, b, i]); route.push([a, b, i + 1 <= si]); }
     }
-    const mm = ids.length ? mapMode() : { mode: '2d' };
+    const mm = ids.length ? mapMode(ids.length) : { mode: '2d' };
     const onPhone = phone.matches;
     const head = [
-      h('a', { class: 'crumb', href: '#tours', text: '← All tours' }),
+      crumbs(ctx.unit === 'file'
+        ? [{ label: 'Map', href: '#map', sec: true }, { label: ctx.module, href: mapHref(ctx.module) }, { label: 'Tour', sec: true }]
+        : [{ label: 'Tours', href: '#tours', sec: true }, { label: f.title, sec: true }]),
       h('h2', { text: f.title }),
       f.summary ? h('p', { style: 'max-width:72ch', text: f.summary }) : null,
+      ctx.model.trimmed ? h('p', { class: 'stat', text: `The map shows the tour's files and their neighbours (${model.nodes.length} of ${model.nodes.length + ctx.model.trimmed} files).` }) : null,
     ];
     const tools = h('div', { class: 'map-tools', style: 'margin:12px 0 0' }, modeTools(mm));
-    const legend = mapLegend(true, !(mm.mode === '3d' && !onPhone));
+    const dotWord = ctx.unit === 'file' ? 'file' : 'module';
+    const legend = mapLegend(true, !(mm.mode === '3d' && !onPhone), { dot: dotWord });
+    const list = S.v2 ? levelList(model, ids, { title: ctx.unit === 'file' ? 'Files and imports as a list' : 'Modules and imports as a list', module: ctx.module })
+                      : moduleList(ids);
 
     if (mm.mode === '3d' && !onPhone) {
-      const ctl = use3D({ key: 'tour:' + ti + ':' + S.showAllMap + ':' + (mm.flat ? 'flat' : '3d'), kind: 'tour', flat: mm.flat, ids, links: graphLinks(ids, pairs), bg: '#0F1417',
+      const ctl = use3D({ key: ctx.key + ':' + S.showAllMap + ':' + (mm.flat ? 'flat' : '3d'), kind: 'tour', flat: mm.flat, model, ids,
+        links: graphLinks(model, ids, pairs), bg: '#0F1417',
         onNode: id => {
-          const k = f.stops.findIndex(x => x.module === id);
-          if (k >= 0) location.hash = `#tour/${ti}/${k}`;
+          const k = f.stops.findIndex(x => on(x) === id);
+          if (k >= 0) location.hash = ctx.href(k);
+          else if (byId.get(id) && byId.get(id).href && ctx.unit === 'file') location.hash = byId.get(id).href;
         } });
       ctl.setState({ stop: si, current, visited, failed });
       const panel = h('div', { class: 'float-panel', 'aria-live': 'polite', role: 'region', 'aria-label': 'Tour stop' },
-        panelContent(ti, si, { current }));
+        panelContent(ctx, si, { current }));
       return h('section', null, head,
         h('div', { class: 'stage tour-stage' }, ctl.el, panel),
-        tools, legend, moduleList(ids));
+        tools, legend, list);
     }
 
     const mapBox = h('div', { class: 'tour-map' },
-      h('div', { class: 'map-wrap' },
-        ids.length ? drawMap({ ids, maxCols: narrow.matches ? 2 : 3, current, failed, visited, route,
-                               label: `Module map. Current stop is in ${current || 'no mapped module'}.` })
-                   : empty('No module graph.'),
+      h('div', { class: 'map-wrap' + (ids.length > 40 ? ' map-scroll' : '') },
+        ids.length ? drawMap({ model, ids, maxCols: narrow.matches ? 2 : 3, current, failed, visited, route, linked: S.v2,
+                               label: `Map of the tour. Current stop is in ${current || 'no ' + dotWord + ' on the map'}.` })
+                   : empty('No map for this tour.'),
         legend),
       tools);
     if (onPhone) {
-      sheetRoot().replaceChildren(bottomSheet(ti, si, current));
+      sheetRoot().replaceChildren(bottomSheet(ctx, si, current));
       document.body.classList.add('has-sheet');
       if (S.sheetCollapsed) document.body.classList.add('sheet-collapsed');
-      return h('section', null, head, mapBox, moduleList(ids));
+      return h('section', null, head, mapBox, list);
     }
-    const panel = h('div', { class: 'panel', 'aria-live': 'polite' }, panelContent(ti, si, { current }));
-    return h('section', null, head, h('div', { class: 'tour-grid' }, mapBox, panel), moduleList(ids));
+    const panel = h('div', { class: 'panel', 'aria-live': 'polite' }, panelContent(ctx, si, { current }));
+    return h('section', null, head, h('div', { class: 'tour-grid' }, mapBox, panel), list);
   }
 
   // ---------- code: raw file at the walkthrough's commit, cached per file ----------
@@ -1416,7 +2227,8 @@
     return h('div', { class: 'quiet fallback' }, h('span', { text: why }), ghButton(ref, true));
   }
 
-  function codeView(ref) {
+  // opts.plain: show the lines without marking them as cited (a file's first lines)
+  function codeView(ref, opts) {
     const box = h('div', { class: 'code-slot' });
     if (!S.fetchable) {
       box.appendChild(codeFallback(ref, !S.links
@@ -1424,10 +2236,14 @@
         : 'Code is not fetched for a private repository.'));
       return box;
     }
+    if (!rawUrl(ref.file)) {
+      box.appendChild(h('p', { class: 'quiet', text: 'Code is not shown: "' + ref.file + '" is not a plain repo path, so it is not linked or fetched.' }));
+      return box;
+    }
     box.appendChild(h('p', { class: 'code-status', text: 'Loading ' + ref.file + '…' }));
     loadFile(ref.file).then(lines => {
       if (!box.isConnected) return;
-      box.replaceChildren(codeBlock(lines, ref));
+      box.replaceChildren(codeBlock(lines, ref, opts || {}));
     }, err => {
       if (!box.isConnected) return;
       box.replaceChildren(codeFallback(ref, 'Could not load the code (' + (err && err.message ? err.message : 'network error') + ').'));
@@ -1435,8 +2251,8 @@
     return box;
   }
 
-  function codeBlock(lines, ref) {
-    const CTX = 3, CAP = 160;
+  function codeBlock(lines, ref, opts) {
+    const CTX = opts.plain ? 0 : 3, CAP = 160;
     const total = lines.length;
     let start = ref.start || 1, end = ref.end || Math.min(total, start + 40);
     if (start > total) return codeFallback(ref, `The cited lines start past the end of the file (${total} lines at this commit).`);
@@ -1446,16 +2262,17 @@
     const from = Math.max(1, start - CTX), to = Math.min(total, shownEnd + (capped ? 0 : CTX));
     const code = h('code');
     for (let i = from; i <= to; i++) {
-      const cited = i >= start && i <= end && ref.start;
+      const cited = !opts.plain && i >= start && i <= end && ref.start;
       code.appendChild(h('span', { class: 'ln-row' + (cited ? ' cited' : '') },
         h('span', { class: 'ln', text: String(i) }), lines[i - 1] + '\n'));
     }
+    const ghRef = opts.plain ? { file: ref.file, start: 0, end: 0 } : ref;
     return h('figure', { class: 'code' },
-      h('pre', { tabindex: '0', 'aria-label': 'Code from ' + refText(ref) }, code),
+      h('pre', { tabindex: '0', 'aria-label': opts.plain ? `Code from ${ref.file}, lines ${from} to ${to}` : 'Code from ' + refText(ref) }, code),
       h('figcaption', null,
-        h('span', null, capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
+        h('span', null, opts.plain ? `Lines ${from}–${to} of ${total}. ` : capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
           'At commit ', h('span', { class: 'mono', text: S.commit.slice(0, 7) }), '.'),
-        ghButton(ref, true)));
+        ghButton(ghRef, true)));
   }
 
   function viewGlossary() {
