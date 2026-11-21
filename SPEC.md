@@ -568,7 +568,7 @@ existing views.
 | `scan` | the repo map | none |
 | `plan` | cross-module flows from the scanner summary and entry points | 1 |
 | `files` | every file with `explain != skip` | `full`: 1 per file, or for files over `CHUNK_LINES` = 500 lines, 1 per chunk (40-line overlap) plus 1 merge. `summary` (docs, config, notebooks, data): 1 call on the first `DOC_HEAD_LINES` = 300 lines, or the notebook's cells. |
-| `folders` | bottom-up, deepest first, each from its children's notes | 1 per folder. A folder holding exactly one file and no subfolders takes that file's note, with no call. |
+| `folders` | bottom-up, deepest first, each from its children's notes | 1 per folder. Two kinds of folder take a note with no call: one holding exactly one file and no subfolders takes that file's note, and one holding no files and exactly one subfolder takes that subfolder's note (pass-through chains such as `src/` → `src/pkg/`). |
 | `modules` | each from its top folders' summaries and the scanner's module edges | 1 per module |
 | `module_tours` | every module with at least one explained file: stops are the first `MAX_MODULE_TOUR_STOPS` = 12 files of `tour_order`, written from their file notes. The model picks each stop's symbol by name; code fills the ref. Then a check per stop and one retry for failed stops. | 1 to write, 1 per stop to check, 1 to retry |
 | `flows` | tracer agents with tools, as now. Planned up to `MAX_FLOWS` = 8. Code drops a traced flow whose stop files overlap an earlier flow's by more than half (Jaccard over 0.5), and logs it as a duplicate. | as now |
@@ -721,6 +721,22 @@ first model call.
 - **Rings and lists:** one ring per new phase, with real totals from
   `run_start.plan` and the phase totals. Item lists are grouped by `group`.
   Finished groups collapse, and lists stay usable with hundreds of items.
+- **Persistent cache:** the app runs every job with the pipeline's `--cache`
+  mechanism, under `app-jobs/.cache/<owner>__<repo>/`, one folder per repo
+  `source`. Re-running the same repo only redoes what changed, which matters
+  on the free tier's daily request limit. The cache folder:
+  - is never served: no route maps to it, and `.cache` can't match the job-id
+    pattern;
+  - never appears in a job's files;
+  - stays out of git (`app-jobs/` is ignored);
+  - gets the same key redaction pass as job output.
+
+  The owner and repo parts come from the GitHub API's `full_name` and are
+  checked against the URL pattern before they're used in a path. The `.cache` and
+  per-repo folders are created 0700. A symlink or non-folder at any level is
+  refused. If the cache can't be created, the job runs without it and logs a
+  warn line. A cache read or write error during a run makes the pipeline carry
+  on uncached, with one warn line naming no path. Neither ever fails the job.
 - **Log:** keeps everything in memory but renders at most the last 1,000 lines,
   with a "show older" control.
 - **Serving parts:** `GET /viewer/{job_id}.part-{NNN}.json` serves
