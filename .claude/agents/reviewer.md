@@ -24,6 +24,17 @@ For the change in front of you, check:
 - Do cache keys include the prompt version and the model?
 - Does the viewer load only the part files listed in the index, by the strict filename pattern, and does the app serve only those?
 
+Phase 2 (`web/`, `spike/`, Firebase files):
+- Does every model call go through `firebase/ai` (`getAI` with `GoogleAIBackend`, then `getGenerativeModel`)? Grep for `generativelanguage.googleapis.com`, `@google/genai`, `GoogleGenerativeAI`, `x-goog-api-key` and any `AIza...` string that isn't the Firebase web config.
+- Is `initializeAppCheck` called before `getAI`, Firestore or Auth are first used? Is the debug flag only ever `true`, and only on localhost? Is no debug token, service account or `.env` staged?
+- Is every `firebase/*` API used one that exists in the pinned version's `*-public.d.ts`, with a doc link in a comment?
+- Does every badge come from `response.inferenceSource`? Does the router retry in the cloud after an on-device error, and respect private mode?
+- Does on-device structured output use `responseConstraint`, and cloud `responseSchema`? Are no rules left only in `systemInstruction` for the on-device path?
+- Does a daily-quota error pause the Studio without failing the queued items?
+- Are chat citations checked by `grounding.js` before they become links? Is model, repo or creator text ever put in `innerHTML`?
+- Do `firestore.rules` match SPEC.md, and do the emulator tests cover a stranger on a private link, a draft, and a non-owner write?
+- Do pages work with placeholder config without crashing, and say clearly what is missing?
+
 Run `python -m walkthrough.scan` on a sample repo and `python -m py_compile walkthrough/*.py` to confirm nothing broke.
 
 Report each problem with the file and line, and say which rule it breaks. If there are none, say so in one line.

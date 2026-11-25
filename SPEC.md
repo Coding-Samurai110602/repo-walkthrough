@@ -1,6 +1,9 @@
-# Repo Walkthrough — Phase 1 spec
+# Repo Walkthrough — spec
 
-Phase 1 is the walkthrough only. The PR blast radius is phase 2 and is out of scope.
+Phase 1 (below) is the walkthrough, built as a Python pipeline. **Phase 2:
+#BuildHybridAI** (at the end of this file) moves every AI stage into the
+browser through Firebase AI Logic. Where Phase 2 and Phase 1 disagree, Phase 2
+wins. The PR blast radius is a later phase and is out of scope.
 
 ## The one-sentence version
 
@@ -809,3 +812,441 @@ PR blast radius, the "ask about this stop" chat, goal-based tours on request,
 hosted private walkthroughs,
 private repos in the live app, more than one job at a time, caching cross-module flows
 (module tours are cached).
+
+---
+
+## Phase 2: #BuildHybridAI
+
+Target: the #BuildHybridAI 2026 hackathon on Devpost, deadline **Mon Nov 30,
+5:00 PM EST**. Platform: Web (Chrome). This section is the contract for the
+build. Nothing here is built yet except the day 1 spike (`spike/`).
+
+### What changes, in one paragraph
+
+Every AI call moves from the Python pipeline into the browser and goes through
+**Firebase AI Logic** (`firebase/ai`), with App Check on every call. The Python
+scanner stays: it makes no AI calls and produces the repo map. Two products sit
+on Firebase Hosting: the **Studio**, where a creator turns a repo map into a
+walkthrough (cloud model, once), edits it and publishes it to Firestore; and
+the **Viewer**, where anyone with the link reads the tour and asks a chat panel
+that knows where they are. Questions about the code on screen are answered by
+**Gemini Nano on the reader's device**; questions about the whole repo go to the
+cloud. Once a walkthrough has loaded, the tour and the on-device chat keep
+working offline.
+
+### Verified SDK facts this contract relies on
+
+Checked on 2026-11-25 against the docs and against the shipped code of
+`@firebase/ai` 3.1.0 (the version inside `firebase@13.4.0`, the latest release).
+Every builder re-checks before relying on anything not listed here.
+
+| Fact | Source |
+|---|---|
+| Package `firebase` (npm), current `13.4.0`; hybrid needs JS SDK v12.5.0+. Imports from `firebase/app`, `firebase/ai`, `firebase/app-check`. The same modules are on the CDN at `https://www.gstatic.com/firebasejs/13.4.0/firebase-<name>.js`. | [hybrid get-started](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started), npm registry |
+| `getAI(app, { backend: new GoogleAIBackend() })`, then `getGenerativeModel(ai, { mode, inCloudParams, onDeviceParams })`. | same; `ai-public.d.ts` `HybridParams` |
+| Modes: `InferenceMode.PREFER_ON_DEVICE`, `ONLY_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_IN_CLOUD` (values `prefer_on_device`, `only_on_device`, `prefer_in_cloud`, `only_in_cloud`). | [configuration options](https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options), `ai-public.d.ts` |
+| `result.response.inferenceSource` is `"on_device"` or `"in_cloud"` (`InferenceSource.ON_DEVICE` / `IN_CLOUD`), from SDK v12.5.0. | configuration options |
+| Default cloud model in hybrid mode: `gemini-3.5-flash-lite` (from SDK v13.0.0); billing not required on the Gemini Developer API. | configuration options, [models](https://firebase.google.com/docs/ai-logic/models) |
+| `model.initializeDeviceModel(onProgress)` must run on a user gesture; without it the first request triggers the download and the `PREFER_*` modes fall back to cloud meanwhile. | hybrid get-started; `ai-public.d.ts` |
+| On-device supports: single-turn text, streaming, text + JPEG/PNG input, structured output (`onDeviceParams.promptOptions.responseConstraint`, a JSON Schema). Cloud structured output uses `inCloudParams.generationConfig.responseSchema`. **Set both.** | [hybrid structured output](https://firebase.google.com/docs/ai-logic/hybrid/web/generate-structured-output) |
+| Not on-device: multi-turn chat, function calling and other tools, audio/video/PDF input, files by URL. Not in hybrid at all: Live API, server prompt templates, `countTokens`. | hybrid get-started |
+| On-device limit stated by Firebase: 9216 tokens. Chrome exposes `session.contextWindow`, but the SDK does not. | hybrid get-started; [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) |
+| In the SDK code: the on-device path sends only `request.contents`. **`systemInstruction` and `generationConfig` are not passed to Gemini Nano**; system text goes in `onDeviceParams.createOptions.initialPrompts` (`role: "system"`) or in the prompt itself. | `@firebase/ai` 3.1.0 `ChromeAdapterImpl.generateContent` |
+| In the SDK code: `PREFER_ON_DEVICE` falls back to cloud only when on-device is *unavailable*. If Nano is available but the call throws, the error reaches us; our router retries in the cloud. `PREFER_IN_CLOUD` falls back to device on `fetch-error`, `error` and `api-not-enabled`. | `callCloudOrDevice`, `errorsCausingFallback` |
+| Errors are `AIError`s. An HTTP error status is `code: "fetch-error"` with `customErrorData: { status, statusText, errorDetails }`. A 403 `SERVICE_DISABLED` is `api-not-enabled`. A failed fetch (offline, DNS) is wrapped as `error` ("Error fetching from …"). `ONLY_ON_DEVICE` with Nano unavailable throws `api-not-enabled` ("Local LanguageModel API not available"), or `unsupported` when no adapter exists. The SDK does not retry. Default timeout 180 s (`RequestOptions.timeout`); `SingleRequestOptions.signal` aborts. | SDK code (`makeRequest`, `isAvailable`), `ai-public.d.ts` |
+| Chrome: Prompt API for web pages from Chrome 148 (Chrome docs); Firebase's hybrid guide says Chrome 139+ and the flag `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`. Desktop only (Windows 10/11, macOS 13+, Linux, Chromebook Plus); 22 GB free disk; GPU with more than 4 GB VRAM, or 16 GB RAM and 4 cores; unmetered network for the download. Not in Web Workers. Works offline once downloaded; "No data is sent to Google or any third party when using the model." | [Chrome get-started](https://developer.chrome.com/docs/ai/get-started), Prompt API |
+| App Check: `initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: true })` early, before other Firebase services. Debug: `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` before it, then register the printed token. Firebase auto-enforced App Check for AI Logic in all projects on Nov 2, 2026. `useLimitedUseAppCheckTokens: true` in `getAI` adds replay protection (web v12.14.0+). | [AI Logic App Check](https://firebase.google.com/docs/ai-logic/app-check), [debug provider](https://firebase.google.com/docs/app-check/web/debug-provider), [reCAPTCHA Enterprise](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider) |
+| AI Logic default limit: 100 requests per minute per user. Gemini Developer API limits are per project, shown only in AI Studio; daily quotas reset at midnight Pacific. Per-day vs per-minute 429s are **not distinguished in the docs**. | [quotas](https://firebase.google.com/docs/ai-logic/quotas), [rate limits](https://aistudio.google.com/docs/rate-limits) |
+| Remote Config: `getRemoteConfig`, `defaultConfig`, `settings.minimumFetchIntervalMillis`, `fetchAndActivate`, `getValue(rc, key).asString()`. | [change model remotely](https://firebase.google.com/docs/ai-logic/change-model-name-remotely) |
+| Firestore: 1 MiB per document, 1 MiB − 89 bytes per field. Spark: 20,000 writes and 50,000 reads a day. | [Firestore quotas](https://firebase.google.com/docs/firestore/quotas) |
+| **Cloud Storage needs the Blaze plan** for a new default bucket (since Feb 3, 2026); on Spark, bucket calls return 402/403. | [Storage FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) |
+
+### Architecture
+
+```
+                         ┌──────────────── Firebase Hosting (one Vite app) ─────────────────┐
+ repo ─► scan.py (no AI) │ Studio (creator)                         Viewer (reader)          │
+      ─► repo map v2 ───►│  load map ─► generate (cloud) ─► edit ─►  /w/<id> ─► tour + chat  │
+         + source,commit │  rings + log, quota pause      publish   │   on-device ⇄ cloud     │
+                         └──────────────┬─────────────────────┬─────┴───────────┬────────────┘
+                                        │ firebase/ai         │ Firestore        │ IndexedDB +
+                                        │ (App Check)         │ (rules, Auth)    │ service worker
+                                        ▼                     ▼                  ▼ (offline copy)
+                              Firebase AI Logic ──► Gemini (cloud)      Gemini Nano in Chrome
+```
+
+| Piece | Paths | Owner subagent |
+|---|---|---|
+| Map export (scanner plus `source`, `commit`) | `walkthrough/scan.py`, `walkthrough/langs/`, `walkthrough/cli.py` (the `--export-map` flag only) | scanner-builder |
+| Firebase wiring: app init, App Check, Auth, Remote Config, rules, Hosting, emulators | `web/src/firebase/`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json` | firebase-builder |
+| Generation core: limiter, quota, retries, cache, prompts, schemas, grounding | `web/src/ai/` | studio-builder |
+| Studio UI and its pipeline | `web/src/studio/`, `web/public/demo-maps/` | studio-builder |
+| Viewer: port of `viewer/index.html`, Firestore loading, offline copy, creator notes display | `web/src/viewer/`, `web/src/sw.js` | viewer-builder |
+| Chat panel, location tracking, routing, badges | `web/src/chat/` | chat-builder |
+| Build config and dependencies | `web/package.json`, `web/vite.config.js` | firebase-builder; others ask |
+| Day 1 spike (throwaway, not wired in) | `spike/` | — |
+
+The Python pipeline (`walkthrough/pipeline.py`, `check.py`, `prompts.py`,
+`schema.py`) and the local app (`app/`) are frozen. They are the reference for
+the port, and no longer the product. `viewer/` stays until `web/src/viewer/`
+replaces it.
+
+**Build.** One Vite app in `web/` with `firebase` pinned to an exact version in
+`package.json` and a committed lockfile. Bundling keeps the Firebase modules
+same-origin, so the service worker can cache them for offline reading. Pages:
+`/studio/` and `/w/<id>` (Hosting rewrites `/w/**` to the viewer page).
+
+### Studio (creator)
+
+1. **Sign in** with Google (Firebase Auth). Required for generating and publishing.
+2. **Load a map:** pick one of the pre-scanned demo maps in
+   `web/public/demo-maps/`, or upload a map made with
+   `python -m walkthrough.cli <repo> --export-map map.json --source <owner>/<repo>`.
+   The export is repo map v2 plus `source`, `commit` (`git rev-parse HEAD`, read
+   only), `scanned_at` and `export_version: 1`. Only public GitHub repos are
+   supported for generation, because the Studio and the Viewer read code from
+   `raw.githubusercontent.com` at `commit`.
+3. **Read code at the commit.** Each file the Studio explains is fetched from
+   `https://raw.githubusercontent.com/<source>/<commit>/<path>`. The browser
+   computes its SHA-1 (`crypto.subtle`) and compares the first 12 hex characters
+   with the map's `sha`. On a mismatch, the file is skipped with a note, so no
+   explanation is written about bytes the scanner never counted. Secret files are
+   never in the map, so they are never fetched.
+4. **Generate** with the ported pipeline, all calls `ONLY_IN_CLOUD`. Phases:
+   `plan`, `files`, `folders`, `modules`, `module_tours` (with stop checks and one
+   retry), `flows` (high-value, see the ladder) and `assemble`, with the same
+   rules as Phase 1c: chunking (`CHUNK_LINES` 500, 40-line overlap, merge),
+   `DOC_HEAD_LINES` 300, folder pass-through, refs filled by code from the
+   symbol table, `ref_problem` on every model ref, 12-stop module tours,
+   at most 8 flows with Jaccard de-duplication. Prompts are ported from
+   `walkthrough/prompts.py` with `NOTES_VERSION` bumped to `v3.0`.
+5. **Progress UI:** the rings, grouped item lists and capped log from
+   `app/static/index.html`, fed by the Phase 1c event contract emitted in the
+   browser. `model_call` adds `source` (`on_device`|`in_cloud`), shown as a
+   label on every log line.
+6. **Edit:** reorder and remove tour stops (drag and buttons, keyboard
+   accessible), and add a creator note to any stop, file or module. Edits are
+   saved locally as a draft in IndexedDB.
+7. **Publish** to Firestore as public or private, and get the link.
+
+**Rate limiting.** One token bucket per Studio run: `studio_rpm` (default 10)
+and `studio_concurrency` (default 2), both from Remote Config. The gate wait is
+recorded separately from time in flight, as in Phase 1b "Timing".
+
+**Retries.** Each call gets up to 3 attempts for network errors, 5xx and
+per-minute 429s, waiting for `RetryInfo.retryDelay` when the error carries one,
+otherwise 15 s, then 30 s. No retry on other 4xx.
+
+**Quota-aware stopping.** `classifyError(e)` in `web/src/ai/quota.js` returns
+`daily_quota`, `rate_limit`, `app_check`, `not_enabled`, `network`,
+`server` or `other`:
+- `daily_quota`: a 429 whose `errorDetails` has a `QuotaFailure` violation with
+  a `quotaId` containing `PerDay`. The message text ("You exceeded your current
+  quota") is not enough, because Gemini sends it for per-minute limits too. This
+  is a heuristic, because the docs do not document per-day identifiers. The
+  spike logs real `errorDetails` so we can confirm it.
+- A storm counts as daily too: three 429s in a row after their retry waits.
+
+On `daily_quota` the scheduler **pauses**. No new calls start. Calls in flight
+finish or return their items to the queue, not to `failed`. Every finished
+item is already in the cache. The run emits `run_paused {reason, done,
+remaining, resets_at}`, and the Studio shows: "Gemini's free daily quota for
+this project is used up. 214 of 380 items are done and saved. The quota resets
+at midnight Pacific (in 5 h 12 min)." The buttons are **Resume** (re-runs from
+the cache) and **Publish what's done** (missing items are listed in
+`unsupported`). One quota error never fails hundreds of items again.
+
+**Caching.** Same keys as Phase 1c (file key = hash of `sha`,
+`imports_internal`, `imported_by`, `NOTES_VERSION`, model), stored in
+IndexedDB. A shared, read-only cache in Firestore (`cache/{key}`), written only
+by the project owner's uid, lets the demo maps finish in seconds for judges
+without spending the shared quota. It is high-value, not must-ship.
+
+**Demo maps.** Two or three small public repos (Apache/MIT/BSD-licensed, at most
+about 60 explained files each), so a live Studio run stays within a day's free
+quota. One is a tiny repo that judges can generate live.
+
+### Viewer (reader)
+
+- `/w/<id>` loads `walkthroughs/{id}` and its blobs from Firestore, then renders
+  them with the Phase 1c viewer (map, drill-down, tours, code at `commit`). All
+  existing viewer rules hold: no `innerHTML` with data, AA contrast, the 2D
+  fallback, the phone layout.
+- Stops that failed their check stay amber and say "not verified".
+- Creator notes show as "Note from <name>", visually distinct from AI text.
+  They are never sent through the grounding check, and never presented as
+  verified.
+- **Offline copy.** After the first load, the index, every part and every file
+  the tours cite (fetched at `commit`) are saved in IndexedDB under the link ID.
+  A service worker caches the app shell and the bundled Firebase modules. With
+  the network off, `/w/<id>` opens from the saved copy and says "Offline copy,
+  saved <date>". On-device chat keeps working, and cloud questions explain that
+  they need a connection.
+
+### Chat panel
+
+**Location.** The viewer publishes a `ReaderLocation` whenever the reader moves:
+
+```js
+{ walkthrough: "<id>", repo: "owner/name", commit: "abc1234",
+  view: "tour" | "file" | "module" | "folder" | "map",
+  module: "src/api", tour: { kind: "module", title: "Tour of src/api", stop: 3, of: 9 },
+  file: "src/api/routes.py", symbol: "handle_query",
+  visible: { start: 120, end: 168 } }   // from the code panel's scroll position
+```
+
+**Scope.** Code decides first, so the choice is explainable and free:
+- **repo** if the question names a file, module or symbol that is not in the
+  current context, or uses repo-wide words ("where else", "whole repo",
+  "architecture", "other modules", "across", "everywhere", "overall");
+- **here** if it points at the screen ("this", "here", "line 140", "this
+  function"), or names only what is on screen.
+- **Ambiguous:** if Nano is available, a one-word on-device classification with
+  `responseConstraint: {enum: ["here", "repo"]}`, otherwise **here**.
+
+**Routing rules.** Every answer carries a badge, **On-device** or **Cloud**,
+taken from `response.inferenceSource`, never assumed. Hovering the badge, or
+focusing it with the keyboard, shows the reason.
+
+| Situation | Call | Reason shown | Why this rule |
+|---|---|---|---|
+| Studio generation, every stage | `ONLY_IN_CLOUD` | "Generated once by the creator in the cloud" | Runs once per walkthrough and serves every reader. It needs large context, function calling for flows, and the same quality for everyone. Nano has none of these. |
+| Chat, scope **here**, context within `device_max_input_chars` | `PREFER_ON_DEVICE` | "On this device: the question is about the code on screen, so it never left your browser" | Small context fits Nano. Private, offline-capable, no quota. |
+| Same, but Nano unavailable or still downloading | SDK falls back to cloud | "Cloud: the on-device model isn't available in this browser (<availability>)" | A good answer still beats no answer. Availability comes from `LanguageModel.availability()`. |
+| Same, but context over the budget | `ONLY_IN_CLOUD` | "Cloud: this context is too long for the on-device model" | Nano's limit is 9216 tokens and the SDK can't count tokens in hybrid mode, so code estimates by characters. |
+| Nano available but the call threw (e.g. `QuotaExceededError`) | retry `ONLY_IN_CLOUD` | "Cloud: the on-device model failed (<error name>)" | The SDK does not fall back after an on-device error, so our router does. With streaming, the error can surface while reading `stream` or awaiting `response`, after the call returned. The router catches there too, and drops the partial text. |
+| Scope **repo** | `PREFER_IN_CLOUD` | "Cloud: answering about the whole repo needs more context than the on-device model holds" | Needs the overview, every module summary and retrieved file notes. |
+| Scope **repo**, offline | SDK falls back to device | "On this device: you're offline, so this answer uses only the walkthrough's summaries and may be incomplete" | Offline reading is a promise. Answer from what's saved, and say so. |
+| Private mode on (reader's toggle) | `ONLY_ON_DEVICE` | "On this device: private mode" | The reader chose privacy. Repo questions are answered from summaries or refused, and nothing goes to the cloud. |
+
+The routing values (`routing.here`, `routing.repo`, `device_max_input_chars`,
+model names) come from Remote Config, with these rules as code defaults.
+
+**Prompt format.** The same text goes to both models. It is a single turn,
+because Nano has no multi-turn and ignores `systemInstruction`, so the rules
+travel inside the prompt (and in `initialPrompts` for Nano):
+
+```
+You answer questions about the repository {repo} at commit {commit7}, for a
+developer reading a guided walkthrough. Use only the material below. Cite code as
+path:start-end using the line numbers shown. If the answer is not in the material,
+say so in one sentence and suggest where to look.
+
+WHERE THE READER IS
+view: tour · module: src/api · tour: "Tour of src/api", stop 3 of 9
+file: src/api/routes.py (python, 212 lines) · visible lines 120-168
+
+STOP NOTE
+<stop explanation> / Technical: <technical note>
+
+CODE src/api/routes.py:120-168
+120  def handle_query(...):
+...
+
+EARLIER IN THIS CHAT (last 2 turns, cut to 600 chars)
+Q: ... A: ...
+
+QUESTION
+<reader's question>
+```
+
+Scope **repo** replaces STOP NOTE and CODE with OVERVIEW, the MODULES list (one
+plain line each), and up to 6 FILE NOTES picked by keyword overlap with the
+question, within the cloud budget.
+
+**Answer shape** (structured output, both paths):
+`{answer: string, citations: [{file, start, end}], show: {kind, target} | null}`.
+
+**Citations are grounded by code.** The port of `check.ref_problem` and
+`find_symbol` in `web/src/ai/grounding.js` checks three things: the file is in
+the walkthrough, the range is valid and within the file's `lines`, and, for
+on-device answers, the file was in the prompt. Only citations that pass become
+links (to the code panel and to GitHub at `commit`). The others show as plain
+text with an amber "unverified" mark.
+
+### Firestore data
+
+```
+walkthroughs/{id}                       // id: Firestore auto-ID (20 chars), the link ID
+  owner: uid, owner_name: string
+  visibility: "public" | "private"
+  status: "draft" | "published"
+  title, source, commit, model, notes_version, schema_version: 2
+  stats: {...}                          // as Data v2 stats
+  blobs: [{name: "index" | "part-001" ..., chunks: n, bytes: n}]
+  created_at, updated_at: timestamp
+walkthroughs/{id}/acl/readers           // private only; readable by the owner alone
+  emails: [string]                      // lowercased when written; at most 50
+walkthroughs/{id}/blobs/{name}~{k}      // k = 0..chunks-1
+  name, k, data: string                 // UTF-8 JSON, cut at ≤ 900,000 bytes on a character boundary
+cache/{key}                             // high-value: shared generation cache, read-only to the public
+  value: string, notes_version, model   // written only for demo maps of public repos, never for anything else
+```
+
+The allowlist lives in its own document, so an allowlisted reader who can
+read the walkthrough can't read the other readers' emails. Publishing writes the
+parent document first, then the ACL, then the blobs, because the blob and ACL
+rules look the parent up. Blobs hold the Phase 1c index and parts as written. A module part over 900 KB
+is split across several `~k` documents and joined by the reader. This keeps every
+document under the 1 MiB limit **without Cloud Storage**, which would need the
+Blaze plan. Creator edits are applied before publishing. `TourStop.note` and
+`ModuleSummary.note` / `FileNote.note` (`{text, author, at}`) extend Data v2.
+The viewer treats a missing `note` as none, so Phase 1 files still render.
+
+### Security rules (draft for firebase-builder)
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function wt(id)  { return get(/databases/$(db)/documents/walkthroughs/$(id)).data; }
+    function acl(id) { return get(/databases/$(db)/documents/walkthroughs/$(id)/acl/readers).data; }
+    function isOwner(w) { return signedIn() && w.owner == request.auth.uid; }
+    function canRead(id, w) {
+      return (w.status == 'published' && w.visibility == 'public')
+          || isOwner(w)
+          || (w.status == 'published' && w.visibility == 'private' && signedIn()
+              && request.auth.token.email_verified == true
+              && request.auth.token.email.lower() in acl(id).emails);
+    }
+    function validShape(d) {
+      return d.keys().hasOnly(['owner', 'owner_name', 'visibility', 'status', 'title', 'source',
+                               'commit', 'model', 'notes_version', 'schema_version', 'stats',
+                               'blobs', 'created_at', 'updated_at'])
+          && d.owner is string && d.visibility in ['public', 'private']
+          && d.status in ['draft', 'published'] && d.title is string && d.title.size() <= 200
+          && d.source is string && d.commit is string;
+    }
+
+    match /walkthroughs/{id} {
+      allow get:    if canRead(id, resource.data);
+      allow list:   if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+                    && validShape(request.resource.data);
+      allow update: if isOwner(resource.data)
+                    && request.resource.data.owner == resource.data.owner
+                    && validShape(request.resource.data);
+      allow delete: if isOwner(resource.data);
+      match /acl/{doc} {
+        allow read, delete: if doc == 'readers' && isOwner(wt(id));
+        allow create, update: if doc == 'readers' && isOwner(wt(id))
+                    && request.resource.data.keys().hasOnly(['emails'])
+                    && request.resource.data.emails is list
+                    && request.resource.data.emails.size() <= 50;
+      }
+      match /blobs/{blob} {
+        allow read:  if canRead(id, wt(id));
+        allow write: if isOwner(wt(id));
+      }
+    }
+    match /cache/{key} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == '<OWNER_UID>';
+    }
+  }
+}
+```
+
+Rules must be tested with the emulator before deploy:
+- a stranger reads a public link;
+- a stranger is refused a private one;
+- an allowlisted, verified email reads it (in any letter case);
+- an unverified email on the list is refused;
+- an allowlisted reader is refused the ACL document;
+- a draft is invisible to everyone but its owner;
+- a non-owner can't write the walkthrough, its blobs, its ACL or `cache`;
+- the owner can't change `owner` or add unknown fields;
+- a missing document is refused, not crashed on;
+- blobs can't be written before their parent exists. App Check enforcement for Firestore is switched on once the metrics
+show verified traffic.
+
+### Secrets and keys
+
+- The only configuration in client code is the Firebase web config (`apiKey`,
+  `authDomain`, `projectId`, `appId`, …), which Firebase documents as safe to
+  ship when it's used only with Firebase APIs. It is never used as a Gemini API
+  key.
+- No Gemini API key exists anywhere in `web/` or `spike/`. `.env` stays
+  Phase 1 only and is never committed.
+- App Check debug tokens are never committed and never shipped. Use
+  `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` on `localhost` only, which keeps the
+  token in that browser's storage. Production uses reCAPTCHA Enterprise.
+
+### Remote Config parameters
+
+| Key | Default | Meaning |
+|---|---|---|
+| `studio_model` | `gemini-3.5-flash-lite` | cloud model for generation |
+| `chat_cloud_model` | `gemini-3.5-flash-lite` | cloud model for chat |
+| `routing` | `{"here":"prefer_on_device","repo":"prefer_in_cloud"}` | inference mode per scope |
+| `device_max_input_chars` | `12000` | prompt budget for Nano (about 3k tokens, leaving room for the answer) |
+| `studio_rpm`, `studio_concurrency` | `10`, `2` | Studio gate |
+
+`minimumFetchIntervalMillis` is 0 in development and 3,600,000 in production.
+With no network, the last activated values or the defaults apply.
+
+### Scope ladder
+
+**Must ship** (in this order):
+1. Firebase project wiring: Vite app, `firebase/ai` with `GoogleAIBackend`, App
+   Check (reCAPTCHA Enterprise; debug token locally), Hosting deploy.
+2. `--export-map` and 2–3 demo maps.
+3. Studio: load map, generate files → folders → modules → module tours (with
+   checks) → assemble, all through Firebase AI Logic. Rings, log with source
+   labels, limiter, retries, content-hash cache, quota pause.
+4. Publish to Firestore (public links), with rules.
+5. Viewer from `/w/<id>`.
+6. Hybrid chat with location, scope, routing, badges and grounded citations.
+7. 2–3 demo walkthroughs generated through the Studio and published.
+8. README (value proposition, setup), Apache-2.0 `LICENSE`, public GitHub
+   repo, demo video (3 minutes or less), Devpost text on how AI Logic is used.
+
+**High value:**
+- Creator notes and stop editing.
+- Offline reading: IndexedDB copy plus service worker.
+- Routing reasons on hover.
+- Cross-module flows (tracers with cloud function calling).
+- Shared Firestore cache.
+- Private mode in the chat.
+
+**Stretch:**
+- Private links with an allowlist (Auth plus rules).
+- Remote Config routing.
+- "Show me": the answer's `show` field, validated against the map, moves the
+  map camera.
+- App Check replay protection.
+
+### Judging criteria → what we build → what the demo shows
+
+| Criterion | What we build | What the demo shows |
+|---|---|---|
+| Technological implementation, hybrid inference | Every AI call goes through `firebase/ai`. The Studio is cloud-only by design. The chat routes per question with `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD`, plus our own fallback after on-device errors. Structured output works on both paths (`responseConstraint` and `responseSchema`). App Check is on every call, rules are tested, and Remote Config holds the policy. | The log labels every Studio call "cloud". In the chat, a stop question gets an **On-device** badge and a repo question a **Cloud** badge, each with its reason on hover. Wi-Fi off: the tour and the on-device chat keep working. |
+| Design: a complete product | Two finished surfaces, Studio and Viewer, in the Phase 1b dark design system. Live rings, editing, publish and share links, an offline copy. AA contrast, keyboard and phone layouts. | The full loop in under 3 minutes: pick a map, watch it generate, reorder a stop, add a note, publish, open the link as a reader. |
+| Potential impact | For maintainers onboarding contributors, and teams onboarding new hires: a tour written once, read many times. Readers' questions stay on their own machine. | A newcomer follows the tour, reads the maintainer's note, and asks "what does this function return on error?" on-device, offline. |
+| Quality of the idea | An ordered tour instead of a wiki. Verification the reader can see (amber "not verified" stops, grounded citation links). Notes from a person who knows the code. A chat that knows the exact lines on screen. On-device for privacy and offline use, not as a gimmick. | An amber stop, an unverified citation shown as plain text, and a creator note beside AI text. We stay complementary to Code Wiki and DeepWiki, which are wikis with chat. |
+
+**Positioning line (for README and Devpost):** Google Code Wiki and DeepWiki
+answer "what is in this repo?" as a wiki. Repo Walkthrough is the guided first
+day: an ordered tour a maintainer curates, with checks you can see, and a
+helper that answers on your own device about the lines in front of you. Use
+them together.
+
+### Schedule to the deadline
+
+| Day | Work |
+|---|---|
+| Wed Nov 25 | Contract, setup guide and spike (this step). The person creates the Firebase project and runs the spike. |
+| Thu Nov 26 | firebase-builder: Vite app, init, App Check, Hosting. scanner-builder: `--export-map`, demo maps. studio-builder: limiter, quota, cache, grounding, prompts. |
+| Fri Nov 27 | Studio pipeline end to end on one demo map, then publish. viewer-builder: Firestore loading. |
+| Sat Nov 28 | chat-builder: chat, routing, badges. Offline copy. Notes and editing. Generate demo walkthroughs. |
+| Sun Nov 29 | Rules tests, polish, README, LICENSE, Devpost text, record the video. |
+| Mon Nov 30 | Buffer. Submit by noon EST. |
+
+### Open questions for the person
+
+- The demo repos to pre-scan (small, permissively licensed, ideally ones a
+  judge recognises).
+- The Firebase project ID and region for Firestore.
+- Whether to publish this repo to a new public GitHub repository (needed for
+  submission). Today it has no remote.

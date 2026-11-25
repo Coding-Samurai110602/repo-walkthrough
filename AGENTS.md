@@ -11,6 +11,81 @@ point at real code, and every API you use must be one you have checked.
 
 ---
 
+## 0. Phase 2 (#BuildHybridAI): read this first
+
+The product is moving into the browser (SPEC.md "Phase 2: #BuildHybridAI").
+These rules apply to all new work and win over anything below that disagrees.
+
+**Rules that are not negotiable**
+
+- **All AI goes through Firebase AI Logic.** Every model call in the product is
+  `generateContent` / `generateContentStream` on a model from
+  `getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), ...)`,
+  imported from `firebase/ai`. Do not call the Gemini REST API, `@google/genai`,
+  LangChain or the Python pipeline from the product. The Python pipeline is a
+  frozen reference for porting.
+- **No API keys in client code** beyond the Firebase web config, which is safe to
+  ship. There is no Gemini API key in `web/` or `spike/`, not even for testing.
+  Never commit an App Check debug token. Use
+  `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` on `localhost` only, never a string.
+- **App Check on every call.** `initializeAppCheck` runs before `getAI`,
+  Firestore or Auth are touched. Production uses `ReCaptchaEnterpriseProvider`.
+  Code that creates a Firebase service before App Check is a bug.
+- **Verify SDK APIs from the docs, then from the installed package.** Before
+  using any `firebase/*` API, find it on firebase.google.com and in
+  `node_modules/@firebase/<pkg>/dist/*-public.d.ts` at the pinned version. Cite
+  the doc page in a code comment, as the Phase 1 code cites course notebooks.
+  SPEC.md "Verified SDK facts" lists what's already checked. Anything else you
+  check yourself, and you say so.
+- **Badges come from the SDK.** The on-device/cloud label is
+  `response.inferenceSource`, never inferred from the mode requested.
+- **Nano's limits are real.** The on-device path ignores `systemInstruction` and
+  `generationConfig`. It has no multi-turn chat, no tools, a 9216-token limit and
+  no `countTokens`. Put rules in the prompt, use `responseConstraint` for
+  structured output, and keep prompts under `device_max_input_chars`.
+- **Quota errors pause, never cascade.** Every Studio call goes through
+  `web/src/ai/quota.js`. A daily-quota error pauses the run and keeps finished
+  work. It never marks the remaining items failed.
+- **Grounding survives the port.** `ref_problem`, refs filled by code from the
+  symbol table, stop checks with one retry, and the amber "not verified" mark
+  all work as in Phase 1. Chat citations become links only after the grounding
+  check passes.
+- **Model and repo text is never HTML.** Use `textContent` or DOM building only,
+  never `innerHTML` with data. This includes chat answers and creator notes.
+- **Pin versions.** `firebase` is pinned to an exact version in
+  `web/package.json` with a committed lockfile. CDN imports (the spike only)
+  name an exact version.
+- **Rules before data.** No Firestore write path ships without its rule and an
+  emulator test for it.
+- **Never criticise Code Wiki or DeepWiki** in product text, README or
+  Devpost. We are complementary.
+
+**Phase 2 layout and ownership** (SPEC.md "Architecture" has the details)
+
+| Path | What it is | Owner subagent |
+|---|---|---|
+| `walkthrough/scan.py`, `walkthrough/langs/`, `--export-map` | the repo map and its export | scanner-builder |
+| `web/src/firebase/`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `web/package.json`, `web/vite.config.js` | Firebase init, App Check, Auth, Remote Config, rules and their tests, Hosting, build | firebase-builder |
+| `web/src/ai/`, `web/src/studio/`, `web/public/demo-maps/` | generation core (limiter, quota, retries, cache, prompts, schemas, grounding) and the Studio | studio-builder |
+| `web/src/viewer/`, `web/src/sw.js` | the viewer, Firestore loading, offline copy | viewer-builder |
+| `web/src/chat/` | chat panel, reader location, scope, routing, badges | chat-builder |
+| `spike/` | day 1 spike, throwaway, not wired into the product | — |
+| anything | review before every commit | reviewer |
+
+The Phase 1 agents `pipeline-builder`, `app-builder` and `ci-builder` are
+retired. Their code (`walkthrough/pipeline.py`, `app/`, `.github/`) is frozen.
+
+**Commands (Phase 2)**
+
+```bash
+cd web && npm ci && npm run dev                      # Studio and viewer on localhost
+firebase emulators:start --only firestore,auth       # rules tests run against this
+firebase deploy --only hosting,firestore:rules
+python -m http.server 8080 --bind 127.0.0.1                           # repo root: then open /spike/
+```
+
+---
+
 ## 1. Where the patterns come from
 
 This project reuses patterns from an Agentic AI course whose notebooks are
@@ -34,7 +109,7 @@ whether a notebook already shows it, and follow that version:
 
 When you use one, say which notebook in a code comment, as `pipeline.py` does.
 
-## 2. Layout and ownership
+## 2. Layout and ownership (Phase 1)
 
 | Path | What it is | Owner subagent |
 |---|---|---|
@@ -59,7 +134,7 @@ with the viewer and the app. SPEC.md's "Event contract" and "App
 contract" are the contracts between the pipeline and the app, and between the app
 and the viewer. Change them only by asking first, never by drifting.
 
-## 3. Rules that are not negotiable
+## 3. Rules that are not negotiable (Phase 1, and still true for the scanner)
 
 - **The map is code, not a model.** `scan.py` and `walkthrough/langs/` never call a
   model and use only the standard library. If the graph is wrong, fix the parser.
