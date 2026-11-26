@@ -5,8 +5,8 @@
 name: walkthrough
 
 on:
-  push:
-    branches: [main]
+  # Phase 1 template: runs only when started by hand.
+  # Copies in other repos can restore the push trigger.
   workflow_dispatch:
 
 permissions:
