@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   web:
@@ -40,13 +40,23 @@ jobs:
       - run: npm ci
 
       # The fixture zips (codeload, at each fixture's recorded commit) are immutable, so cache them.
-      - name: Cache fixture zips
-        uses: actions/cache@v6
+      # Restore and save are separate so the zips are saved even when a later test fails.
+      - name: Restore fixture zips
+        id: zips
+        uses: actions/cache/restore@v6
         with:
           path: web/scanner-fixtures/.zips
-          key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*/meta.json', 'web/scanner-fixtures/*.meta.json') }}
+          key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*.meta.json') }}
 
-      - run: npm run fixtures:zips
+      - name: Fetch missing fixture zips (3 tries)
+        run: for i in 1 2 3; do npm run fixtures:zips && ls scanner-fixtures/.zips/*.zip >/dev/null && break; sleep 10; done
+
+      - name: Save fixture zips
+        if: always() && steps.zips.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: web/scanner-fixtures/.zips
+          key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*.meta.json') }}
 
       - name: Unit and scanner tests (zips required)
         run: npm test
@@ -63,7 +73,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ hashFiles('web/package-lock.json') }}
+          key: firebase-emulators-${{ hashFiles('web/package.json') }}
 
       - name: Firestore rules tests (emulator)
         run: npm run test:rules
@@ -82,6 +92,8 @@ jobs:
 
       - name: Syntax check and manifest check
         run: |
-          if [ ! -d extension ]; then echo "no extension/ on this commit; skipping"; exit 0; fi
-          for f in extension/*.js extension/*.mjs; do [ -f "$f" ] && node --check "$f"; done
+          if [ ! -d extension ]; then echo "::error::extension/ is missing"; exit 1; fi
+          for f in extension/*.js extension/*.mjs; do
+            if [ -f "$f" ]; then node --check "$f"; fi   # Node 24 detects module syntax in .js files
+          done
           node .github/scripts/check-manifest.mjs extension/manifest.json
