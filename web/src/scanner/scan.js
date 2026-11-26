@@ -1,6 +1,7 @@
 // Repo map v2 in JavaScript: a direct translation of walkthrough/scan.py (SPEC.md "Scanner port").
 // Tier 1: tree, binary and secret detection, SKIP_DIRS, skip rules, line counts, kinds, languages,
-// hashes, folders, modules. Symbols and imports come in tiers 2-4; until then every file has none,
+// hashes, folders, modules. Tier 2: symbols for Python, JavaScript, TypeScript, Go and Java (symbols.js).
+// Imports come in tiers 3-4; until then every file has none,
 // and the edge-derived fields (edges, imported_by, isolated, tour_order, entry_files, import_audit)
 // are computed from no edges.
 //
@@ -13,6 +14,7 @@ import {
 import { fnmatch } from "./fnmatch.js";
 import { decode, countLines, countLinesBytes, cpSlice, cpCompare } from "./text.js";
 import { detect, detectShebang } from "./detect.js";
+import { extractSymbols, SYMBOL_LANGS } from "./symbols.js";
 
 const SKIP_DIR_SET = new Set(SKIP_DIRS), SECRET_ALLOW_SET = new Set(SECRET_ALLOW);
 const LOCK_NAME_SET = new Set(LOCK_NAMES), ENTRY_NAME_SET = new Set(ENTRY_NAMES), SCRIPT_DIR_SET = new Set(SCRIPT_DIRS);
@@ -178,7 +180,7 @@ export async function scan(files, opts) {
     if (got === "binary") { skippedBinary.push(rel); return; }
     if (got === null) return;
     let [lang, kind] = detect(rel);
-    const { head, lines, sha, size } = got;
+    const { text, head, lines, sha, size } = got;
     if (lang === "text" && head && head.startsWith("#!")) lang = detectShebang(head.split("\n", 1)[0]) || lang;
     const name = basename(rel);
     const reason = skipReason(name, kind, lines, size, head || "");
@@ -186,7 +188,9 @@ export async function scan(files, opts) {
       path: rel, language: lang, kind, explain: reason ? "skip" : (kind === "code" ? "full" : "summary"),
       skip_reason: reason, lines, sha, module: moduleOf(rel),
       folder: rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "",
-      symbols: [], imports: [], imports_internal: [], unresolved: [], imported_by: [], is_script: false, entry: false,
+      // langs.extract, symbols only (tier 2: SYMBOL_LANGS; other languages have none until tier 4)
+      symbols: text !== null && reason !== "lock file" && reason !== "minified" && SYMBOL_LANGS.has(lang) ? extractSymbols(lang, text) : [],
+      imports: [], imports_internal: [], unresolved: [], imported_by: [], is_script: false, entry: false,
     };
   });
 
