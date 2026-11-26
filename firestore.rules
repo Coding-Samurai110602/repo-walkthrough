@@ -1,0 +1,53 @@
+// Firestore security rules: draft from SPEC.md "Security rules", owned by firebase-builder.
+// Tested against the emulator in web/test/rules.test.js (npm run test:rules). Not deployed yet.
+// <OWNER_UID> is filled in before the first deploy (the project owner's Auth uid).
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function wt(id)  { return get(/databases/$(db)/documents/walkthroughs/$(id)).data; }
+    function acl(id) { return get(/databases/$(db)/documents/walkthroughs/$(id)/acl/readers).data; }
+    function isOwner(w) { return signedIn() && w.owner == request.auth.uid; }
+    function canRead(id, w) {
+      return (w.status == 'published' && w.visibility == 'public')
+          || isOwner(w)
+          || (w.status == 'published' && w.visibility == 'private' && signedIn()
+              && request.auth.token.email_verified == true
+              && request.auth.token.email.lower() in acl(id).emails);
+    }
+    function validShape(d) {
+      return d.keys().hasOnly(['owner', 'owner_name', 'visibility', 'status', 'title', 'source',
+                               'commit', 'model', 'notes_version', 'schema_version', 'stats',
+                               'blobs', 'created_at', 'updated_at'])
+          && d.owner is string && d.visibility in ['public', 'private']
+          && d.status in ['draft', 'published'] && d.title is string && d.title.size() <= 200
+          && d.source is string && d.commit is string;
+    }
+
+    match /walkthroughs/{id} {
+      allow get:    if canRead(id, resource.data);
+      allow list:   if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+                    && validShape(request.resource.data);
+      allow update: if isOwner(resource.data)
+                    && request.resource.data.owner == resource.data.owner
+                    && validShape(request.resource.data);
+      allow delete: if isOwner(resource.data);
+      match /acl/{doc} {
+        allow read, delete: if doc == 'readers' && isOwner(wt(id));
+        allow create, update: if doc == 'readers' && isOwner(wt(id))
+                    && request.resource.data.keys().hasOnly(['emails'])
+                    && request.resource.data.emails is list
+                    && request.resource.data.emails.size() <= 50;
+      }
+      match /blobs/{blob} {
+        allow read:  if canRead(id, wt(id));
+        allow write: if isOwner(wt(id));
+      }
+    }
+    match /cache/{key} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == '<OWNER_UID>';
+    }
+  }
+}

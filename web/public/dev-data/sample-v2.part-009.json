@@ -1,0 +1,161 @@
+{
+ "schema_version": 2,
+ "module": "src/research_assistant/mcp_server",
+ "folders": [
+  {
+   "path": "src/research_assistant/mcp_server",
+   "parent": "src/research_assistant",
+   "subfolders": [],
+   "files": [
+    "src/research_assistant/mcp_server/__init__.py",
+    "src/research_assistant/mcp_server/server.py"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "src/research_assistant/mcp_server/__init__.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 0,
+   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/mcp_server/server.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 135,
+   "sha": "c16809ae845f33492f11d76907bb98e4d106e7b4",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "_TOOLS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/mcp_server/server.py",
+      "start_line": 49,
+      "end_line": 73
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_on_list_tools",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/mcp_server/server.py",
+      "start_line": 76,
+      "end_line": 80
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_on_call_tool",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/mcp_server/server.py",
+      "start_line": 83,
+      "end_line": 119
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [
+    "src/research_assistant/config.py",
+    "src/research_assistant/core.py"
+   ],
+   "imported_by": [
+    "tests/test_mcp_server.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 39,
+     "reason": "system"
+    },
+    {
+     "spec": "json",
+     "line": 41,
+     "reason": "system"
+    },
+    {
+     "spec": "mcp",
+     "line": 43,
+     "reason": "external"
+    },
+    {
+     "spec": "mcp.server",
+     "line": 44,
+     "reason": "external"
+    },
+    {
+     "spec": "uvicorn",
+     "line": 133,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "src/research_assistant/mcp_server",
+  "title": "Tour of src/research_assistant/mcp_server",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/mcp_server/server.py",
+     "start_line": 49,
+     "end_line": 73
+    },
+    "symbol": "_TOOLS",
+    "module": "src/research_assistant/mcp_server",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": []
+ },
+ "file_edges": [
+  {
+   "from": "src/research_assistant/mcp_server/server.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/mcp_server/server.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "tests/test_mcp_server.py",
+   "to": "src/research_assistant/mcp_server/server.py",
+   "external_module": "tests"
+  }
+ ]
+}

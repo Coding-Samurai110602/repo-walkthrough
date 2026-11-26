@@ -1,0 +1,466 @@
+{
+ "schema_version": 2,
+ "module": "infra",
+ "folders": [
+  {
+   "path": "infra",
+   "parent": "",
+   "subfolders": [
+    "infra/terraform"
+   ],
+   "files": [],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "infra/terraform",
+   "parent": "infra",
+   "subfolders": [],
+   "files": [
+    "infra/terraform/.gitignore",
+    "infra/terraform/.terraform.lock.hcl",
+    "infra/terraform/README.md",
+    "infra/terraform/alb.tf",
+    "infra/terraform/ecr.tf",
+    "infra/terraform/ecs.tf",
+    "infra/terraform/iam.tf",
+    "infra/terraform/network.tf",
+    "infra/terraform/outputs.tf",
+    "infra/terraform/rds.tf",
+    "infra/terraform/security.tf",
+    "infra/terraform/ssm.tf",
+    "infra/terraform/terraform.tfvars.example",
+    "infra/terraform/variables.tf",
+    "infra/terraform/versions.tf"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "infra/terraform/.gitignore",
+   "language": "text",
+   "kind": "config",
+   "lines": 9,
+   "sha": "83987d0e5b19c153c9c76d7937ba18ec0291018b",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/.terraform.lock.hcl",
+   "language": "terraform",
+   "kind": "config",
+   "lines": 25,
+   "sha": "d00098fb007217eec0fb0adb14666946cf484c08",
+   "explained": "skipped",
+   "skip_reason": "lock file",
+   "plain": "",
+   "how_it_fits": "",
+   "technical": "",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/README.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 143,
+   "sha": "d844a806bc62714bef59731fca588baf9e70a933",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/alb.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 37,
+   "sha": "fc1f9a6dcd3c3bb6c689ed34e4efdaf03cf440b1",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/ecr.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 19,
+   "sha": "e775610b175daf739379ff0fffbc4ea68d47319f",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/ecs.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 125,
+   "sha": "600fc0451e4c86282212c5854564f6840cc7738e",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/iam.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 63,
+   "sha": "ede7798a88164c9499b3cff8b88fc240856e48da",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/network.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 53,
+   "sha": "cb33861a5f6daef1e03fc1fd8bc7771ebdf53e70",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/outputs.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 27,
+   "sha": "2782a0f49c98958b497acd51363ba45c46bf3725",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/rds.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 46,
+   "sha": "64c88cf87bb7d01ad6e73f7f979d36102127ada7",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/security.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 91,
+   "sha": "0e799cf526b58e07833d2a0a2e6fbe99b59dd5c7",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/ssm.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 16,
+   "sha": "553c96bd7f453ea01a188aec5d1d7df3ce0dbb38",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/terraform.tfvars.example",
+   "language": "text",
+   "kind": "config",
+   "lines": 21,
+   "sha": "155a44fd5f32c259948b0dafbc65ade58a0d8564",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/variables.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 78,
+   "sha": "8cb2e0d4a2b5278266ac4849c496b9abcfaa589f",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "infra/terraform/versions.tf",
+   "language": "terraform",
+   "kind": "code",
+   "lines": 24,
+   "sha": "b3e2f7ce331bd1a671717d8762fc012a5c5c2b8e",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "infra",
+  "title": "Tour of infra",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/alb.tf",
+     "start_line": 1,
+     "end_line": 37
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/ecr.tf",
+     "start_line": 1,
+     "end_line": 19
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/ecs.tf",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/iam.tf",
+     "start_line": 1,
+     "end_line": 63
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/network.tf",
+     "start_line": 1,
+     "end_line": 53
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/outputs.tf",
+     "start_line": 1,
+     "end_line": 27
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/rds.tf",
+     "start_line": 1,
+     "end_line": 46
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/security.tf",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/ssm.tf",
+     "start_line": 1,
+     "end_line": 16
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/variables.tf",
+     "start_line": 1,
+     "end_line": 78
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "infra/terraform/versions.tf",
+     "start_line": 1,
+     "end_line": 24
+    },
+    "symbol": null,
+    "module": "infra",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": [
+   "infra/terraform/.gitignore",
+   "infra/terraform/.terraform.lock.hcl",
+   "infra/terraform/README.md",
+   "infra/terraform/terraform.tfvars.example"
+  ]
+ },
+ "file_edges": []
+}

@@ -1,0 +1,59 @@
+{
+ "schema_version": 2,
+ "module": "data",
+ "folders": [
+  {
+   "path": "data",
+   "parent": "",
+   "subfolders": [],
+   "files": [
+    "data/metadata.json"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "data/metadata.json",
+   "language": "json",
+   "kind": "data",
+   "lines": 279,
+   "sha": "1f9cbcd45dca85ab530cf7428148a2b76dba7ac1",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "data",
+  "title": "Tour of data",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "data/metadata.json",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "data",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": []
+ },
+ "file_edges": []
+}

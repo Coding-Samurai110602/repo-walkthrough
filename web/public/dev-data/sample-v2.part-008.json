@@ -1,0 +1,311 @@
+{
+ "schema_version": 2,
+ "module": "src/research_assistant",
+ "folders": [
+  {
+   "path": "src/research_assistant",
+   "parent": "src",
+   "subfolders": [
+    "src/research_assistant/api",
+    "src/research_assistant/db",
+    "src/research_assistant/eval",
+    "src/research_assistant/ingestion",
+    "src/research_assistant/mcp_server",
+    "src/research_assistant/rag"
+   ],
+   "files": [
+    "src/research_assistant/__init__.py",
+    "src/research_assistant/config.py",
+    "src/research_assistant/core.py"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "src/research_assistant/__init__.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 0,
+   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/config.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 56,
+   "sha": "5cff2e8b94b02a773f6ead7274f453e346ba3a92",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "Settings",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/config.py",
+      "start_line": 6,
+      "end_line": 46
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "database_url",
+     "kind": "method",
+     "parent": "Settings",
+     "ref": {
+      "file": "src/research_assistant/config.py",
+      "start_line": 17,
+      "end_line": 21
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "src/research_assistant/db/vector_store.py",
+    "src/research_assistant/eval/run_eval.py",
+    "src/research_assistant/ingestion/arxiv_client.py",
+    "src/research_assistant/mcp_server/server.py",
+    "src/research_assistant/rag/graph.py",
+    "src/research_assistant/rag/nodes.py",
+    "tests/test_graph.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "os",
+     "line": 1,
+     "reason": "system"
+    },
+    {
+     "spec": "pydantic_settings",
+     "line": 3,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/core.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 125,
+   "sha": "ef36c4af7fd791c4e2edabe467b6e9a880af4d5c",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "RAGResponse",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/core.py",
+      "start_line": 21,
+      "end_line": 30
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "PaperSummary",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/core.py",
+      "start_line": 34,
+      "end_line": 40
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "answer_question",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/core.py",
+      "start_line": 43,
+      "end_line": 107
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "list_ingested_papers",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/core.py",
+      "start_line": 110,
+      "end_line": 125
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/db/vector_store.py",
+    "src/research_assistant/rag/graph.py",
+    "src/research_assistant/rag/state.py"
+   ],
+   "imported_by": [
+    "src/research_assistant/api/routes.py",
+    "src/research_assistant/eval/run_eval.py",
+    "src/research_assistant/mcp_server/server.py",
+    "tests/test_api.py",
+    "tests/test_mcp_server.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 9,
+     "reason": "system"
+    },
+    {
+     "spec": "dataclasses",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "sqlalchemy.orm",
+     "line": 13,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "src/research_assistant",
+  "title": "Tour of src/research_assistant",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/config.py",
+     "start_line": 6,
+     "end_line": 46
+    },
+    "symbol": "Settings",
+    "module": "src/research_assistant",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/core.py",
+     "start_line": 21,
+     "end_line": 30
+    },
+    "symbol": "RAGResponse",
+    "module": "src/research_assistant",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": []
+ },
+ "file_edges": [
+  {
+   "from": "src/research_assistant/core.py",
+   "to": "src/research_assistant/db/vector_store.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "src/research_assistant/core.py",
+   "to": "src/research_assistant/rag/graph.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "src/research_assistant/core.py",
+   "to": "src/research_assistant/rag/state.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "src/research_assistant/api/routes.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant/api"
+  },
+  {
+   "from": "src/research_assistant/db/vector_store.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "src/research_assistant/eval/run_eval.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant/eval"
+  },
+  {
+   "from": "src/research_assistant/eval/run_eval.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant/eval"
+  },
+  {
+   "from": "src/research_assistant/ingestion/arxiv_client.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant/ingestion"
+  },
+  {
+   "from": "src/research_assistant/mcp_server/server.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant/mcp_server"
+  },
+  {
+   "from": "src/research_assistant/mcp_server/server.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant/mcp_server"
+  },
+  {
+   "from": "src/research_assistant/rag/graph.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "src/research_assistant/rag/nodes.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant/rag"
+  },
+  {
+   "from": "tests/test_api.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "tests"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "tests"
+  },
+  {
+   "from": "tests/test_mcp_server.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "tests"
+  }
+ ]
+}

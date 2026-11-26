@@ -377,7 +377,8 @@ In order:
    private until we make it public before submission.
 2. **Clone:**
    `git clone https://github.com/Coding-Samurai110602/repo-walkthrough.git`.
-3. **Node 20.19+ or 22.12+** (Vite 8 needs one of these): `node -v`.
+3. **Node 24.12 or newer** (the current LTS line): `node -v`. Firebase 13's
+   packages declare Node ≥ 24.12. Vite 8 needs 20.19+, so 24.12 covers both.
 4. **VS Code with Claude Code**, opened **on the `repo-walkthrough` folder
    itself**, so `.claude/agents/` and AGENTS.md load.
 5. **Firebase CLI:** `npm install -g firebase-tools`, then `firebase login`
@@ -393,6 +394,9 @@ In order:
       **⋮ → Manage debug tokens → Add**, and name it "Ashish Mac".
    4. Keep the token **outside the repo**. Never commit it or paste it in a
       chat.
+   5. The token is per origin: once the dev server runs (`npm run dev`,
+      `localhost:5173`), register the token it prints as well ("Ashish Mac
+      dev").
 8. **Devpost:** register for #BuildHybridAI 2026 and join Abhishek's team
    (he sends the invite link).
 9. **Your first Claude Code message** (paste it as is):

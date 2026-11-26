@@ -1,0 +1,573 @@
+{
+ "schema_version": 2,
+ "module": "frontend",
+ "folders": [
+  {
+   "path": "frontend",
+   "parent": "",
+   "subfolders": [
+    "frontend/public",
+    "frontend/src"
+   ],
+   "files": [
+    "frontend/.env.example",
+    "frontend/.gitignore",
+    "frontend/index.html",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/vite.config.js"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "frontend/public",
+   "parent": "frontend",
+   "subfolders": [],
+   "files": [
+    "frontend/public/eval_summary.json"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "frontend/src",
+   "parent": "frontend",
+   "subfolders": [
+    "frontend/src/components"
+   ],
+   "files": [
+    "frontend/src/App.css",
+    "frontend/src/App.jsx",
+    "frontend/src/api.js",
+    "frontend/src/index.css",
+    "frontend/src/main.jsx"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "frontend/src/components",
+   "parent": "frontend/src",
+   "subfolders": [],
+   "files": [
+    "frontend/src/components/Chat.jsx",
+    "frontend/src/components/EvalPanel.jsx",
+    "frontend/src/components/Papers.jsx"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "frontend/.env.example",
+   "language": "text",
+   "kind": "config",
+   "lines": 8,
+   "sha": "e7b556c854e15702f80d8fa6edc747127b64e378",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/.gitignore",
+   "language": "text",
+   "kind": "config",
+   "lines": 4,
+   "sha": "69077107d72612362d8abb206fb5fca7a85b1ef8",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/index.html",
+   "language": "html",
+   "kind": "code",
+   "lines": 12,
+   "sha": "3cb663befe548dbd3d71cf510cc3ddec203374c4",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/package-lock.json",
+   "language": "json",
+   "kind": "config",
+   "lines": 1698,
+   "sha": "564144f18fb882f5be824e20b2cb4d57168e275c",
+   "explained": "skipped",
+   "skip_reason": "lock file",
+   "plain": "",
+   "how_it_fits": "",
+   "technical": "",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/package.json",
+   "language": "json",
+   "kind": "config",
+   "lines": 19,
+   "sha": "8b02e62ac0a2ee6f53df0458439eee6610e0cb6f",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/public/eval_summary.json",
+   "language": "json",
+   "kind": "config",
+   "lines": 11,
+   "sha": "51f885c6693707b4e2c8d2bb54e2cc0499341b19",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/App.css",
+   "language": "css",
+   "kind": "code",
+   "lines": 395,
+   "sha": "2b20b11f37d2a9caff260337c9f5af41323e6b3e",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/App.jsx",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 45,
+   "sha": "e2dd3da40a66133b517722a0ee2681ead28d9bfc",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [
+    "frontend/src/components/Chat.jsx",
+    "frontend/src/components/EvalPanel.jsx",
+    "frontend/src/components/Papers.jsx"
+   ],
+   "imported_by": [
+    "frontend/src/main.jsx"
+   ],
+   "unresolved": [
+    {
+     "spec": "react",
+     "line": 1,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/api.js",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 30,
+   "sha": "f27fc5f74b5e50a7af160050155f4039ddaa7bf6",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [
+    "frontend/src/components/Chat.jsx",
+    "frontend/src/components/Papers.jsx"
+   ],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/components/Chat.jsx",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 144,
+   "sha": "bdbfa05e1777ad1777d276e9dad77343c46f5c66",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [
+    "frontend/src/api.js"
+   ],
+   "imported_by": [
+    "frontend/src/App.jsx"
+   ],
+   "unresolved": [
+    {
+     "spec": "react",
+     "line": 1,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/components/EvalPanel.jsx",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 63,
+   "sha": "e0069765fc4d263f707b134e66f4748b1b9a1bda",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [
+    "frontend/src/App.jsx"
+   ],
+   "unresolved": [
+    {
+     "spec": "react",
+     "line": 1,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/components/Papers.jsx",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 54,
+   "sha": "a9c19ab345e79962ae612fe4df5f19abffc1b88a",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [
+    "frontend/src/api.js"
+   ],
+   "imported_by": [
+    "frontend/src/App.jsx"
+   ],
+   "unresolved": [
+    {
+     "spec": "react",
+     "line": 1,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/index.css",
+   "language": "css",
+   "kind": "code",
+   "lines": 39,
+   "sha": "0420a575e33864778791520e5b5b263ba060d166",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/src/main.jsx",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 10,
+   "sha": "143cd7859c0fec24a24bf4fefb4c7ff6fa5acba3",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [
+    "frontend/src/App.jsx"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "react",
+     "line": 1,
+     "reason": "external"
+    },
+    {
+     "spec": "react-dom/client",
+     "line": 2,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "frontend/vite.config.js",
+   "language": "javascript",
+   "kind": "code",
+   "lines": 7,
+   "sha": "144fbf7999f0e3ab9b7e2487221c5c42480c2b01",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "vite",
+     "line": 1,
+     "reason": "external"
+    },
+    {
+     "spec": "@vitejs/plugin-react",
+     "line": 2,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "frontend",
+  "title": "Tour of frontend",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/index.html",
+     "start_line": 1,
+     "end_line": 12
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/App.css",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/index.css",
+     "start_line": 1,
+     "end_line": 39
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/main.jsx",
+     "start_line": 1,
+     "end_line": 10
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/vite.config.js",
+     "start_line": 1,
+     "end_line": 7
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/App.jsx",
+     "start_line": 1,
+     "end_line": 45
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/components/Chat.jsx",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/components/EvalPanel.jsx",
+     "start_line": 1,
+     "end_line": 63
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/components/Papers.jsx",
+     "start_line": 1,
+     "end_line": 54
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "frontend/src/api.js",
+     "start_line": 1,
+     "end_line": 30
+    },
+    "symbol": null,
+    "module": "frontend",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": [
+   "frontend/.env.example",
+   "frontend/.gitignore",
+   "frontend/package-lock.json",
+   "frontend/package.json",
+   "frontend/public/eval_summary.json"
+  ]
+ },
+ "file_edges": [
+  {
+   "from": "frontend/src/App.jsx",
+   "to": "frontend/src/components/Chat.jsx",
+   "external_module": null
+  },
+  {
+   "from": "frontend/src/App.jsx",
+   "to": "frontend/src/components/EvalPanel.jsx",
+   "external_module": null
+  },
+  {
+   "from": "frontend/src/App.jsx",
+   "to": "frontend/src/components/Papers.jsx",
+   "external_module": null
+  },
+  {
+   "from": "frontend/src/main.jsx",
+   "to": "frontend/src/App.jsx",
+   "external_module": null
+  },
+  {
+   "from": "frontend/src/components/Chat.jsx",
+   "to": "frontend/src/api.js",
+   "external_module": null
+  },
+  {
+   "from": "frontend/src/components/Papers.jsx",
+   "to": "frontend/src/api.js",
+   "external_module": null
+  }
+ ]
+}

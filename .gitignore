@@ -8,3 +8,9 @@ app-jobs/
 web/scanner-fixtures/.zips/
 TOKENS
 TOKENS.*
+
+# Phase 2 web app
+node_modules/
+web/dist/
+.firebase/
+*-debug.log

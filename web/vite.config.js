@@ -1,0 +1,33 @@
+// Vite config for the Phase 2 web app (SPEC.md "Architecture"). One app, several pages.
+// Dev-only things never reach a production build (checked by test/build.test.js):
+//   - the dev page (dev/index.html) is an input only under `vite` (serve);
+//   - src/fakes/ is imported only by the dev page and by code guarded with import.meta.env.DEV;
+//   - public/dev-data/ (the sample walkthrough) is removed from the build output.
+import { defineConfig } from "vite";
+import { resolve } from "node:path";
+import { rmSync } from "node:fs";
+
+function dropDevData() {
+  let outDir;
+  return {
+    name: "rw-drop-dev-data",
+    apply: "build",
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
+    closeBundle() { rmSync(resolve(outDir, "dev-data"), { recursive: true, force: true }); },
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const input = { main: resolve(import.meta.dirname, "index.html") };
+  if (command === "serve") input.dev = resolve(import.meta.dirname, "dev/index.html");
+  return {
+    plugins: [dropDevData()],
+    build: {
+      outDir: "dist",
+      emptyOutDir: true,
+      sourcemap: true,
+      rollupOptions: { input },
+    },
+    server: { host: "localhost", port: 5173, strictPort: true },
+  };
+});

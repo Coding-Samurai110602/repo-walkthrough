@@ -1,0 +1,742 @@
+{
+ "schema_version": 2,
+ "module": "src/research_assistant/ingestion",
+ "folders": [
+  {
+   "path": "src/research_assistant/ingestion",
+   "parent": "src/research_assistant",
+   "subfolders": [],
+   "files": [
+    "src/research_assistant/ingestion/__init__.py",
+    "src/research_assistant/ingestion/arxiv_client.py",
+    "src/research_assistant/ingestion/chunker.py",
+    "src/research_assistant/ingestion/pdf_parser.py"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "src/research_assistant/ingestion/__init__.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 0,
+   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/ingestion/arxiv_client.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 191,
+   "sha": "c5704b71435bc2009c657b5b52bc3a6cce340a06",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "_NS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 25,
+      "end_line": 28
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "DATA_DIR",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 30,
+      "end_line": 30
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "PDF_DIR",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 31,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "METADATA_PATH",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 32,
+      "end_line": 32
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "PaperMetadata",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 36,
+      "end_line": 45
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "search_arxiv",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 48,
+      "end_line": 95
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "download_pdf",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 98,
+      "end_line": 122
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "TINYML_QUERIES",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 126,
+      "end_line": 134
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "run_ingestion",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "start_line": 137,
+      "end_line": 191
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/config.py"
+   ],
+   "imported_by": [
+    "src/research_assistant/db/vector_store.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "json",
+     "line": 13,
+     "reason": "system"
+    },
+    {
+     "spec": "time",
+     "line": 14,
+     "reason": "system"
+    },
+    {
+     "spec": "xml.etree.ElementTree",
+     "line": 15,
+     "reason": "system"
+    },
+    {
+     "spec": "dataclasses",
+     "line": 16,
+     "reason": "system"
+    },
+    {
+     "spec": "datetime",
+     "line": 17,
+     "reason": "system"
+    },
+    {
+     "spec": "pathlib",
+     "line": 18,
+     "reason": "system"
+    },
+    {
+     "spec": "requests",
+     "line": 20,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/ingestion/chunker.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 268,
+   "sha": "bdcee9419b0b8bd3be639ced364c6efa2a56d5b1",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "MAX_TOKENS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 60,
+      "end_line": 60
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "OVERLAP_TOKENS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 61,
+      "end_line": 61
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_ENC",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 62,
+      "end_line": 62
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_tokenize",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 65,
+      "end_line": 66
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_detokenize",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 69,
+      "end_line": 70
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_ROMAN_NUMERAL_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 73,
+      "end_line": 73
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_SECTION_HEADER_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 75,
+      "end_line": 82
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_is_untagged_header",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 85,
+      "end_line": 103
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "Chunk",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 107,
+      "end_line": 114
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_split_into_paragraphs",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 117,
+      "end_line": 126
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_chunk_text_with_overlap",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 129,
+      "end_line": 192
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "chunk_document",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/chunker.py",
+      "start_line": 195,
+      "end_line": 268
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/ingestion/pdf_parser.py"
+   ],
+   "imported_by": [
+    "src/research_assistant/db/vector_store.py",
+    "tests/test_chunker.py",
+    "tests/test_vector_store.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 49,
+     "reason": "system"
+    },
+    {
+     "spec": "re",
+     "line": 51,
+     "reason": "system"
+    },
+    {
+     "spec": "dataclasses",
+     "line": 52,
+     "reason": "system"
+    },
+    {
+     "spec": "tiktoken",
+     "line": 54,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/ingestion/pdf_parser.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 263,
+   "sha": "9342d6df3a7830ca7e1212fd34be752e6ae53653",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "TextBlock",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 26,
+      "end_line": 30
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "ParsedDocument",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 34,
+      "end_line": 46
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "body_blocks",
+     "kind": "method",
+     "parent": "ParsedDocument",
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 39,
+      "end_line": 40
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "caption_blocks",
+     "kind": "method",
+     "parent": "ParsedDocument",
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 42,
+      "end_line": 43
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "reference_blocks",
+     "kind": "method",
+     "parent": "ParsedDocument",
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 45,
+      "end_line": 46
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_CAPTION_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 49,
+      "end_line": 49
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_TABLE_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 50,
+      "end_line": 50
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_ROMAN_NUMERAL_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 53,
+      "end_line": 53
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_HEADER_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 54,
+      "end_line": 58
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_REFERENCES_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 59,
+      "end_line": 59
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_HEADING_ALLCAPS_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 61,
+      "end_line": 64
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_HEADING_KEYWORD_RE",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 66,
+      "end_line": 69
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_classify_block",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 72,
+      "end_line": 84
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_page_midpoint",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 87,
+      "end_line": 88
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_sort_blocks_reading_order",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 91,
+      "end_line": 159
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_split_fused_block",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 162,
+      "end_line": 210
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "parse_pdf",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "start_line": 213,
+      "end_line": 263
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "src/research_assistant/ingestion/chunker.py",
+    "tests/test_chunker.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 15,
+     "reason": "system"
+    },
+    {
+     "spec": "re",
+     "line": 17,
+     "reason": "system"
+    },
+    {
+     "spec": "dataclasses",
+     "line": 18,
+     "reason": "system"
+    },
+    {
+     "spec": "pathlib",
+     "line": 19,
+     "reason": "system"
+    },
+    {
+     "spec": "typing",
+     "line": 20,
+     "reason": "system"
+    },
+    {
+     "spec": "pymupdf",
+     "line": 22,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "src/research_assistant/ingestion",
+  "title": "Tour of src/research_assistant/ingestion",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/ingestion/chunker.py",
+     "start_line": 60,
+     "end_line": 60
+    },
+    "symbol": "MAX_TOKENS",
+    "module": "src/research_assistant/ingestion",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/ingestion/arxiv_client.py",
+     "start_line": 25,
+     "end_line": 28
+    },
+    "symbol": "_NS",
+    "module": "src/research_assistant/ingestion",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/ingestion/pdf_parser.py",
+     "start_line": 26,
+     "end_line": 30
+    },
+    "symbol": "TextBlock",
+    "module": "src/research_assistant/ingestion",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": []
+ },
+ "file_edges": [
+  {
+   "from": "src/research_assistant/db/vector_store.py",
+   "to": "src/research_assistant/ingestion/arxiv_client.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "src/research_assistant/db/vector_store.py",
+   "to": "src/research_assistant/ingestion/chunker.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "src/research_assistant/ingestion/arxiv_client.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/ingestion/chunker.py",
+   "to": "src/research_assistant/ingestion/pdf_parser.py",
+   "external_module": null
+  },
+  {
+   "from": "tests/test_chunker.py",
+   "to": "src/research_assistant/ingestion/chunker.py",
+   "external_module": "tests"
+  },
+  {
+   "from": "tests/test_chunker.py",
+   "to": "src/research_assistant/ingestion/pdf_parser.py",
+   "external_module": "tests"
+  },
+  {
+   "from": "tests/test_vector_store.py",
+   "to": "src/research_assistant/ingestion/chunker.py",
+   "external_module": "tests"
+  }
+ ]
+}
