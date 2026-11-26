@@ -118,25 +118,30 @@ export function entryBytes(buf, e) {
  * Everything the scanner needs from a GitHub zip.
  * @param {Uint8Array} buf
  * @returns {{commit: string|null, top: string, files: Map<string, Uint8Array|null>,
- *            links: {path: string, target: string}[], entries: number, total: number}}
+ *            links: {path: string, target: string}[], dirs: string[], entries: number, total: number}}
+ *   dirs: every folder path in the archive, pruned ones included (names only, nothing inflated)
  *   files: every regular file outside pruned folders; null for secrets (listed, never inflated)
  */
 export function repoFromZip(buf, limits = LIMITS) {
   const cd = readCentralDirectory(buf, limits);
   const top = topFolder(cd.entries);
-  const files = new Map(), links = [];
+  const files = new Map(), links = [], dirs = new Set();
   for (const e of cd.entries) {
     const rel = repoPath(e.name, top);   // refuses unsafe names even in folders we would skip
-    if (!rel || e.isDir) continue;
+    if (!rel) continue;
+    const parts = rel.split("/");
+    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
+    if (e.isDir) { dirs.add(rel); continue; }
     const policy = pathPolicy(rel);
     if (policy === "skip") continue;
     if (e.isLink) {
-      // The link's target text, so the scanner can tell folder links from file links. Never followed.
-      const target = e.size <= 4096 ? new TextDecoder().decode(entryBytes(buf, e)) : "";
+      // The link's target text, so the scanner can tell folder links from file links. Never followed,
+      // and not even read when the link's own name looks like a secret.
+      const target = policy === "secret" || e.size > 4096 ? "" : new TextDecoder().decode(entryBytes(buf, e));
       links.push({ path: rel, target });
       continue;
     }
     files.set(rel, policy === "secret" ? null : entryBytes(buf, e));
   }
-  return { commit: cd.commit, top, files, links, entries: cd.entries.length, total: cd.total };
+  return { commit: cd.commit, top, files, links, dirs: [...dirs], entries: cd.entries.length, total: cd.total };
 }

@@ -17,6 +17,9 @@ import { detect, detectShebang } from "./detect.js";
 const SKIP_DIR_SET = new Set(SKIP_DIRS), SECRET_ALLOW_SET = new Set(SECRET_ALLOW);
 const LOCK_NAME_SET = new Set(LOCK_NAMES), ENTRY_NAME_SET = new Set(ENTRY_NAMES), SCRIPT_DIR_SET = new Set(SCRIPT_DIRS);
 const basename = (p) => p.slice(p.lastIndexOf("/") + 1);
+// Maps keyed by repo paths use null-prototype objects: a folder named "constructor" or a file named
+// "__proto__" must be an ordinary key, as in Python.
+const dict = () => Object.create(null);
 const sorted = (arr) => [...arr].sort(cpCompare);
 
 /** scan.is_secret: true for files whose contents must never be read or shown. */
@@ -103,11 +106,11 @@ function resolveLink(linkPath, target) {
  * then its subfolders, each sorted by code point), with scan()'s pruning.
  * Yields {type: "dirlink"|"file"|"filelink", path}.
  */
-function* walk(paths, links) {
+function* walk(paths, links, extraDirs = []) {
   const root = { dirs: new Map(), files: [] };
   const linkByPath = new Map(links.map(l => [l.path, l.target]));
   const allPaths = [...paths, ...links.map(l => l.path)];
-  const dirPrefixes = new Set();
+  const dirPrefixes = new Set(extraDirs);   // every folder in the archive, pruned ones included
   for (const p of allPaths) {
     const parts = p.split("/");
     for (let i = 1; i < parts.length; i++) dirPrefixes.add(parts.slice(0, i).join("/"));
@@ -127,7 +130,7 @@ function* walk(paths, links) {
     if (linkByPath.has(p)) {
       const t = resolveLink(p, linkByPath.get(p));
       // os.walk lists a link to a folder among the folders, anything else among the files.
-      if (t !== null && t !== "" && dirPrefixes.has(t)) { parent.dirs.set(name, { link: true }); continue; }
+      if (t !== null && (t === "" || dirPrefixes.has(t))) { parent.dirs.set(name, { link: true }); continue; }
       parent.files.push({ name, link: true });
     } else parent.files.push({ name, link: false });
   }
@@ -150,12 +153,17 @@ function* walk(paths, links) {
  * The repo map v2 for files already in memory.
  * @param {Map<string, Uint8Array|null>} files  every regular file the acquisition listed; null = not read (secrets)
  * @param {{repoName: string, source?: string, ref?: string, commit?: string,
- *          links?: {path: string, target: string}[]}} opts
+ *          links?: {path: string, target: string}[], dirs?: string[]}} opts
+ *        dirs: every folder path in the archive (pruned ones too), to tell folder links from file links
+ *
+ * Key order: JS objects list integer-like keys ("1", "2024") first, whatever order they were added
+ * in, so the key order of files, folders and modules can differ from Python's (SPEC.md "Allowed
+ * differences"). Use moduleOrder(map) for the modules in Python's order.
  */
 export async function scan(files, opts) {
-  const out = {}, skippedSecrets = [], skippedBinary = [], skippedLinks = [];
+  const out = dict(), skippedSecrets = [], skippedBinary = [], skippedLinks = [];
   const order = [];
-  for (const item of walk([...files.keys()], opts.links || [])) {
+  for (const item of walk([...files.keys()], opts.links || [], opts.dirs || [])) {
     if (item.type === "dirlink" || item.type === "filelink") {
       // Allowed difference (SPEC.md): Python follows a link to a file inside the repo; JS lists every link here.
       skippedLinks.push(item.path);
@@ -220,7 +228,8 @@ export async function scan(files, opts) {
 
 /** scan._folders */
 function buildFolders(files) {
-  const folders = { "": { path: "", parent: null, depth: 0, module: "(root)", files: [], subfolders: [], code_lines: 0 } };
+  const folders = dict();
+  folders[""] = { path: "", parent: null, depth: 0, module: "(root)", files: [], subfolders: [], code_lines: 0 };
   for (const p of sorted(Object.keys(files))) {
     const parts = p.split("/");
     for (let depth = 1; depth < parts.length; depth++) {
@@ -272,7 +281,7 @@ export function tourOrder(files, members) {
 
 /** scan._modules */
 async function buildModules(files, folders, edges) {
-  const modules = {};
+  const modules = dict();
   for (const [p, f] of Object.entries(files)) {
     const m = (modules[f.module] ??= { id: f.module, files: [], code_lines: 0, depends_on: new Set(), used_by: new Set() });
     m.files.push(p);
@@ -294,12 +303,14 @@ async function buildModules(files, folders, edges) {
     m.tour_order = tourOrder(files, m.files);
   }
   const ids = Object.keys(modules).sort((a, b) => (modules[b].code_lines - modules[a].code_lines) || cpCompare(a, b));
-  return Object.fromEntries(ids.map(id => [id, modules[id]]));
+  const outModules = dict();
+  for (const id of ids) outModules[id] = modules[id];
+  return outModules;
 }
 
 /** scan._audit, with no imports yet (tiers 3-4 fill it). */
 function audit(modules) {
-  const out = {};
+  const out = dict();
   for (const mid of Object.keys(modules))
     out[mid] = { resolved: 0, external: 0, system: 0, unresolved: 0, dynamic: 0, unresolved_examples: [] };
   return out;
@@ -319,4 +330,9 @@ export function treeText(files, maxLines = 300) {
   }
   if (lines.length > maxLines) lines = [...lines.slice(0, maxLines), `... ${lines.length - maxLines} more entries`];
   return lines.join("\n");
+}
+
+/** The modules in Python's order (largest code_lines first, then id), whatever the object's key order. */
+export function moduleOrder(map) {
+  return Object.keys(map.modules).sort((a, b) => (map.modules[b].code_lines - map.modules[a].code_lines) || cpCompare(a, b));
 }

@@ -61,11 +61,18 @@ FILES = {
     "docs/z.md": b"z\n",
     "src/\u00fc.py": b"u = 1\n",
     "LICENSE-MIT": b"MIT\n",
+    "1/a.js": b"let a = 1;\nlet b = 2;\n",           # integer-like folder and module names
+    "2024/notes.md": b"notes\n",
+    "constructor/x.js": b"var x;\n",                   # names that are Object.prototype properties
+    "toString/y.py": b"y = 1\n",
+    "__proto__": b"proto\n",
 }
 LINKS = {   # path -> target (folder link, dangling link, link out of the repo)
     "docs/link-dir": "../src",
     "broken": "nope.txt",
     "out": "../../etc/passwd",
+    "nm": "node_modules",       # a folder link into a pruned folder
+    "self": ".",                # a link to the repo root
 }
 for i in range(1503):   # past MAX_FILES_EXPLAINED (1,500) code files, with ties on line count
     FILES[f"many/f{i:04d}.py"] = b"a = 1\n" * (1 + i % 3)

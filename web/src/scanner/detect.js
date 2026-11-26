@@ -6,9 +6,9 @@ import { cpSlice } from "./text.js";
 const DOC_SET = new Set(DOC), CONFIG_SET = new Set(CONFIG), DATA_SET = new Set(DATA);
 const PLAIN_STEMS = new Set(["license", "licence", "copying", "readme", "changelog", "authors", "notice", "contributing"]);
 // Python: re.match(r"^(?:license|licence|copying)[-_]|^[\w-]{0,20}[-_](?:license|licence)$", low).
-// \w is Unicode in Python, so [\p{L}\p{N}_] here; the "$" is Python's (also before a final "\n",
-// which a file name never has).
-const PLAIN_RE = /^(?:license|licence|copying)[-_]|^[\p{L}\p{N}_-]{0,20}[-_](?:license|licence)$/u;
+// \w is Unicode in Python, so [\p{L}\p{N}_] here. Python's "$" also matches before a final "\n"
+// (zip and git names can end in one), hence "\n?$".
+const PLAIN_RE = /^(?:license|licence|copying)[-_]|^[\p{L}\p{N}_-]{0,20}[-_](?:license|licence)\n?$/u;
 
 /** detect(rel_path) -> [language, kind]. Unknown text extensions are ["text", "code"]. */
 export function detect(relPath) {
@@ -41,8 +41,11 @@ export function detect(relPath) {
 }
 
 // Python: re.compile(r"#![ \t]*(?:/usr)?(?:/local)?/bin/(?:env[ \t]+(?:-\S{1,40}[ \t]+){0,5})?([\w.+-]{1,40})").match
-// \S in Python excludes Unicode whitespace like JS \S; \w is Unicode. Anchored at the start (.match).
-const SHEBANG_RE = /^#![ \t]*(?:\/usr)?(?:\/local)?\/bin\/(?:env[ \t]+(?:-\S{1,40}[ \t]+){0,5})?([\p{L}\p{N}_.+-]{1,40})/u;
+// Python's \s is JS's \s minus U+FEFF plus \x1c-\x1f and \x85, so Python's \S is written out here;
+// \w is Unicode. Anchored at the start (.match).
+const PY_NONSPACE = "(?:[^\\s\\x1c-\\x1f\\x85]|\\uFEFF)";
+const SHEBANG_RE = new RegExp(
+  `^#![ \\t]*(?:/usr)?(?:/local)?/bin/(?:env[ \\t]+(?:-${PY_NONSPACE}{1,40}[ \\t]+){0,5})?([\\p{L}\\p{N}_.+-]{1,40})`, "u");
 
 /** detect_shebang(first_line): the language a "#!" line names, or null. */
 export function detectShebang(firstLine) {

@@ -10,8 +10,12 @@ import { WEB } from "./helpers.js";
 import { repoFromZip } from "../src/acquire/zip.js";
 import { scan } from "../src/scanner/scan.js";
 
+// SCANNER_REQUIRE_ZIPS=1 (CI, or before a PR) turns a missing zip into a failure instead of a skip.
+const REQUIRE = process.env.SCANNER_REQUIRE_ZIPS === "1";
 for (const name of FIXTURE_NAMES) {
-  test(`tier 1: ${name}`, { skip: hasZip(name) ? false : "zip not cached (npm run fixtures:zips)", timeout: 120_000 }, async () => {
+  const skip = hasZip(name) || REQUIRE ? false : "zip not cached (npm run fixtures:zips)";
+  test(`tier 1: ${name}`, { skip, timeout: 120_000 }, async () => {
+    assert.ok(hasZip(name), `${name}: zip not cached; run npm run fixtures:zips`);
     const { map, zipCommit, meta } = await jsMap(name);
     assert.equal(zipCommit, meta.commit, "the cached zip is the fixture's commit");
     assert.equal(map.commit, meta.commit);
@@ -27,7 +31,7 @@ test("tier 1: crafted edge cases", async () => {
   assert.equal(repo.commit, "c".repeat(40));
   assert.equal(repo.files.get(".env"), null, "secrets are listed but never inflated");
   assert.ok(![...repo.files.keys()].some(p => p.startsWith("node_modules/") || p.startsWith(".hidden/")), "pruned folders are never listed");
-  const map = await scan(repo.files, { repoName: "crafted", source: "crafted/crafted", ref: "HEAD", commit: repo.commit, links: repo.links });
+  const map = await scan(repo.files, { repoName: "crafted", source: "crafted/crafted", ref: "HEAD", commit: repo.commit, links: repo.links, dirs: repo.dirs });
   const diffs = diffTier1(map, fixtureMap("crafted"));
   assert.deepEqual(diffs, [], `crafted: ${diffs.length} difference(s)\n  ` + diffs.join("\n  "));
 });
