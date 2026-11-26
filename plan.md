@@ -552,3 +552,4 @@ title, checks run, results, time.*
 | #5 | Scanner tier 1 | unit tests with zips, reviewer (before opening) | pass; merged by Abhishek | Nov 26, 4:48 PM |
 | #7 | Status Nov 26 | reviewer (before opening) | pass; merged by Abhishek | Nov 26, 4:52 PM |
 | #6 | Extension: the real Chrome extension, with the signed-in bugs fixed | fresh checkout: npm ci, fixtures:zips, `SCANNER_REQUIRE_ZIPS=1 npm test`, rules tests (emulator, JDK 21), `node --check` extension/*, manifest check, full review | 51 pass / 0 fail (11 rules skipped, run separately: 11/11); manifest as SPEC; no high/medium (lows in #12; signed-in check in #11); new main re-tested: pass | Nov 26, 5:48 PM (pr-steward, b353544) |
+| #8 | Loop setup: branch and closing-keyword rules, PR agents, merge log, HANDOFF | docs only | merged by Abhishek | Nov 26, 5:43 PM |
