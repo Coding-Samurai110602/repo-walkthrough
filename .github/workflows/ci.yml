@@ -1,0 +1,107 @@
+# CI for Phase 2 (web/ and extension/). No secrets, read-only token, no deploys, no AI calls.
+# Action versions and inputs checked Nov 26 against each action's latest release and action.yml:
+#   actions/checkout v7.0.1, actions/setup-node v7.1.0, actions/setup-java v6.3.0, actions/cache v6.1.0.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"            # firebase 13 needs >= 24.12; "24" resolves to the latest 24.x
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Node version is at least 24.12
+        run: node -e "const [a,b]=process.versions.node.split('.').map(Number); if (a<24||(a===24&&b<12)) { console.error('Node '+process.versions.node+' < 24.12'); process.exit(1) }"
+
+      - run: npm ci
+
+      # The fixture zips (codeload, at each fixture's recorded commit) are immutable, so cache them.
+      # Restore and save are separate so the zips are saved even when a later test fails.
+      - name: Restore fixture zips
+        id: zips
+        uses: actions/cache/restore@v6
+        with:
+          path: web/scanner-fixtures/.zips
+          key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*.meta.json') }}
+
+      - name: Fetch missing fixture zips (3 tries)
+        run: |
+          want=$(node -e "console.log(require('./scanner-fixtures/repos.json').length)")
+          for i in 1 2 3; do
+            npm run fixtures:zips
+            have=$(ls scanner-fixtures/.zips/*.zip 2>/dev/null | wc -l)
+            [ "$have" -ge "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::error::only $have of $want fixture zips fetched"; exit 1
+
+      - name: Save fixture zips
+        if: always() && steps.zips.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: web/scanner-fixtures/.zips
+          key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*.meta.json') }}
+
+      - name: Unit and scanner tests (zips required)
+        run: npm test
+        env:
+          SCANNER_REQUIRE_ZIPS: "1"
+
+      # Firestore rules under the emulator (needs JDK 21+). demo-* project: no real Firebase project is used.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache the Firestore emulator
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('web/package.json') }}
+
+      - name: Firestore rules tests (emulator)
+        run: npm run test:rules
+
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Syntax check and manifest check
+        run: |
+          if [ ! -d extension ]; then echo "::error::extension/ is missing"; exit 1; fi
+          for f in extension/*.js extension/*.mjs; do
+            if [ -f "$f" ]; then node --check "$f"; fi   # Node 24 detects module syntax in .js files
+          done
+          node .github/scripts/check-manifest.mjs extension/manifest.json
