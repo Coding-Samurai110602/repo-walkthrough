@@ -68,7 +68,14 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 - Two sub-branches are open (`abhishek-setup`, `abhishek-ci`), which is the
   limit. Start scanner tier 2 only after one merges.
 
-**Next item: scanner tier 2** (SPEC.md "Tiers" table, ~line 1199): symbols for
+**Scanner tier 2 is already being built** (started 5:47 PM) by a subagent in
+its own git worktree, on local branch `abhishek-scanner-t2` (not pushed yet).
+A resumed session: run `git worktree list` and `git log abhishek-scanner-t2`
+first. If the work is there, review, test and continue it there; don't
+start over. If the worktree is gone and the branch has no commits, start the
+item fresh.
+
+**Item: scanner tier 2** (SPEC.md "Tiers" table, ~line 1199): symbols for
 JS/TS, Python, Go, Java, matching each fixture's `symbols` for files in those
 languages (Python: name, kind, parent, line must match; end_line/exact may
 differ, SPEC "Allowed differences"). Port from `walkthrough/langs/symbols.py`
