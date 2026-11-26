@@ -14,7 +14,7 @@ export const firebaseConfig = {
 
 // Public site key from Google Cloud → Security → reCAPTCHA (a Web, score-based key). On localhost
 // the spike uses the App Check debug provider instead, so this is only used on a deployed origin.
-export const RECAPTCHA_ENTERPRISE_SITE_KEY = "REPLACE_ME";
+export const RECAPTCHA_ENTERPRISE_SITE_KEY = "6LcPGTQuAAAAADim7Jh2SSa5jWF0egzT7u3WqBgb";
 
 // Cloud model. gemini-3.5-flash-lite is the hybrid default from JS SDK v13 and needs no billing on
 // the Gemini Developer API (https://firebase.google.com/docs/ai-logic/models).
