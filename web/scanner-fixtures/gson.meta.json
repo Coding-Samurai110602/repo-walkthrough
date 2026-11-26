@@ -1,0 +1,17 @@
+{
+ "name": "gson",
+ "source": "google/gson",
+ "ref": "HEAD",
+ "commit": "d9b5079eaa4567219771bba6d04289cf45c7589b",
+ "zip_bytes": 781195,
+ "zip_sha256": "4a2472a44df7677e6b8523994dd377cb3d56fcdbe7987065fd72caba8bdff458",
+ "entries": 440,
+ "uncompressed_bytes": 2415653,
+ "symlinks": [],
+ "files": 315,
+ "edges": 1052,
+ "scan_seconds": 0.21,
+ "map_bytes": 1337727,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

@@ -1,0 +1,17 @@
+{
+ "name": "Claude-BugHunter",
+ "source": "elementalsouls/Claude-BugHunter",
+ "ref": "HEAD",
+ "commit": "c5ff11779ee00beda2cbe05d5093fcd4ecba8f04",
+ "zip_bytes": 2266380,
+ "zip_sha256": "7f93883375f17311265522f25f6c50c98cfc18ab8fcb78b32bc2708e2889e917",
+ "entries": 506,
+ "uncompressed_bytes": 4766858,
+ "symlinks": [],
+ "files": 368,
+ "edges": 122,
+ "scan_seconds": 0.18,
+ "map_bytes": 904236,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

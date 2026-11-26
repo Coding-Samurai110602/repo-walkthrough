@@ -1,0 +1,17 @@
+{
+ "name": "Apollo-11",
+ "source": "chrislgarry/Apollo-11",
+ "ref": "HEAD",
+ "commit": "e7576d50f7c279a707cfaa71be2020592dbf43a8",
+ "zip_bytes": 1381396,
+ "zip_sha256": "609119f17c26b9f053917dcec3a6cd1f79f03b2a8b3b14a62b181464e140ab3d",
+ "entries": 269,
+ "uncompressed_bytes": 3686542,
+ "symlinks": [],
+ "files": 261,
+ "edges": 171,
+ "scan_seconds": 0.07,
+ "map_bytes": 1340951,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

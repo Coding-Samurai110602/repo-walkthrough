@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Repo Walkthrough (spike)",
+  "version": "0.0.1",
+  "description": "Day 1 spike: a floating button on GitHub repo pages that opens Repo Walkthrough for that repo and branch.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "https://codeload.github.com/*"
+  ],
+  "action": { "default_title": "Show the Repo Walkthrough button on GitHub" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "matches": ["http://localhost/*"]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}

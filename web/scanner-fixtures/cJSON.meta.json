@@ -1,0 +1,17 @@
+{
+ "name": "cJSON",
+ "source": "DaveGamble/cJSON",
+ "ref": "HEAD",
+ "commit": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+ "zip_bytes": 468319,
+ "zip_sha256": "814b71c3f300bbc3eb6213f42e69f02506d2f2614ed73c9fed51c122931e8cf2",
+ "entries": 253,
+ "uncompressed_bytes": 1274148,
+ "symlinks": [],
+ "files": 215,
+ "edges": 153,
+ "scan_seconds": 0.09,
+ "map_bytes": 467321,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

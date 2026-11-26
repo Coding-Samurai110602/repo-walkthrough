@@ -1,0 +1,22 @@
+{
+ "name": "ripgrep",
+ "source": "BurntSushi/ripgrep",
+ "ref": "HEAD",
+ "commit": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+ "zip_bytes": 761691,
+ "zip_sha256": "64d0cc504070e00603598085987d6a68fac09494143e9ade7f3ecb324816c04a",
+ "entries": 291,
+ "uncompressed_bytes": 3360174,
+ "symlinks": [
+  {
+   "path": "HomebrewFormula",
+   "target": "pkg/brew"
+  }
+ ],
+ "files": 222,
+ "edges": 257,
+ "scan_seconds": 0.4,
+ "map_bytes": 596119,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

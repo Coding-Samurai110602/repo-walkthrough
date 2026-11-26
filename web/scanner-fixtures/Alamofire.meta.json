@@ -1,0 +1,17 @@
+{
+ "name": "Alamofire",
+ "source": "Alamofire/Alamofire",
+ "ref": "HEAD",
+ "commit": "dea4bab91767a971d6e112bc955c6a82295589b7",
+ "zip_bytes": 3452049,
+ "zip_sha256": "9860f51bc722b91e47be8cfa4a601e6aa00185a201055f7edb39c7cb88f8f828",
+ "entries": 695,
+ "uncompressed_bytes": 22791417,
+ "symlinks": [],
+ "files": 531,
+ "edges": 0,
+ "scan_seconds": 0.24,
+ "map_bytes": 791090,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

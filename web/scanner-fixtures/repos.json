@@ -1,0 +1,22 @@
+[
+  {"name": "Alamofire", "source": "Alamofire/Alamofire"},
+  {"name": "Apollo-11", "source": "chrislgarry/Apollo-11"},
+  {"name": "changesets", "source": "changesets/changesets"},
+  {"name": "cJSON", "source": "DaveGamble/cJSON"},
+  {"name": "Claude-BugHunter", "source": "elementalsouls/Claude-BugHunter"},
+  {"name": "cobra", "source": "spf13/cobra"},
+  {"name": "django", "source": "django/django"},
+  {"name": "equatable", "source": "felangel/equatable"},
+  {"name": "FreeRTOS-Kernel", "source": "FreeRTOS/FreeRTOS-Kernel"},
+  {"name": "gen_stage", "source": "elixir-lang/gen_stage"},
+  {"name": "gin", "source": "gin-gonic/gin"},
+  {"name": "gson", "source": "google/gson"},
+  {"name": "kotlinpoet", "source": "square/kotlinpoet"},
+  {"name": "libuv", "source": "libuv/libuv"},
+  {"name": "MediatR", "source": "jbogard/MediatR"},
+  {"name": "rack", "source": "rack/rack"},
+  {"name": "research-assistant-rag", "source": "Coding-Samurai110602/research-assistant-rag"},
+  {"name": "ripgrep", "source": "BurntSushi/ripgrep"},
+  {"name": "Slim", "source": "slimphp/Slim"},
+  {"name": "taxonomy", "source": "shadcn-ui/taxonomy"}
+]

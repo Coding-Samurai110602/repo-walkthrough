@@ -1,0 +1,17 @@
+{
+ "name": "kotlinpoet",
+ "source": "square/kotlinpoet",
+ "ref": "HEAD",
+ "commit": "526c9a1ed3000be34840acfcba8505dbb3a58136",
+ "zip_bytes": 484079,
+ "zip_sha256": "8cdfd931f1378513e0ef6264d52af314c711bac155967ed50c6db5efd2849a9c",
+ "entries": 296,
+ "uncompressed_bytes": 1695914,
+ "symlinks": [],
+ "files": 194,
+ "edges": 229,
+ "scan_seconds": 0.15,
+ "map_bytes": 642663,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

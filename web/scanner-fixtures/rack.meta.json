@@ -1,0 +1,17 @@
+{
+ "name": "rack",
+ "source": "rack/rack",
+ "ref": "HEAD",
+ "commit": "b432304e8ddc23cc98564d2a8365827b59a835bd",
+ "zip_bytes": 4465068,
+ "zip_sha256": "846794bb1cd6ecda43c97d3f514d88a34af0b32257128f5c6426332d48afba31",
+ "entries": 218,
+ "uncompressed_bytes": 5207772,
+ "symlinks": [],
+ "files": 181,
+ "edges": 245,
+ "scan_seconds": 0.06,
+ "map_bytes": 284603,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

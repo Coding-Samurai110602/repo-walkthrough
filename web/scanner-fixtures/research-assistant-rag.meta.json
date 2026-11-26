@@ -1,0 +1,17 @@
+{
+ "name": "research-assistant-rag",
+ "source": "Coding-Samurai110602/research-assistant-rag",
+ "ref": "HEAD",
+ "commit": "0e7816af0682a4d3bb978965ceb5071528abe3db",
+ "zip_bytes": 481713,
+ "zip_sha256": "9a45c718332198868e5d4dea7af2420bb0a4434b67430444ba777cb5f42ddf17",
+ "entries": 96,
+ "uncompressed_bytes": 1450352,
+ "symlinks": [],
+ "files": 76,
+ "edges": 43,
+ "scan_seconds": 0.03,
+ "map_bytes": 99025,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

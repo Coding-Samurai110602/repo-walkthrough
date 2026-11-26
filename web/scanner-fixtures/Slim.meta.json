@@ -1,0 +1,17 @@
+{
+ "name": "Slim",
+ "source": "slimphp/Slim",
+ "ref": "HEAD",
+ "commit": "e257f61f94a480ad54db0c3633f9badc03fb2949",
+ "zip_bytes": 74609,
+ "zip_sha256": "64b9c7fe1c603dff0fe6be219fe4e9a03a49c6cad64e5e124a96e1fd504ff6ad",
+ "entries": 88,
+ "uncompressed_bytes": 198464,
+ "symlinks": [],
+ "files": 76,
+ "edges": 112,
+ "scan_seconds": 0.02,
+ "map_bytes": 140851,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

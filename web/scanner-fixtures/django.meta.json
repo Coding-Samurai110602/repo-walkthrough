@@ -1,0 +1,17 @@
+{
+ "name": "django",
+ "source": "django/django",
+ "ref": "HEAD",
+ "commit": "baa7a80973d32beaa90beed500bd91b17f7c3172",
+ "zip_bytes": 15896817,
+ "zip_sha256": "f57f9add7f89abefa9af797c00cfa8aaceb891529dcd3121d866492ccf0a2c88",
+ "entries": 10381,
+ "uncompressed_bytes": 46406105,
+ "symlinks": [],
+ "files": 5650,
+ "edges": 10227,
+ "scan_seconds": 3.4,
+ "map_bytes": 11359250,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

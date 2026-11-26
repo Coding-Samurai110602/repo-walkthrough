@@ -1,0 +1,17 @@
+{
+ "name": "cobra",
+ "source": "spf13/cobra",
+ "ref": "HEAD",
+ "commit": "adbc8813901bba65827259daa8e22ff94ec1f30e",
+ "zip_bytes": 241168,
+ "zip_sha256": "bf853f206691cde3150f39aed1f2a5ec532576406a1fb925c67f15646b73ef4c",
+ "entries": 75,
+ "uncompressed_bytes": 705271,
+ "symlinks": [],
+ "files": 65,
+ "edges": 14,
+ "scan_seconds": 0.06,
+ "map_bytes": 138320,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

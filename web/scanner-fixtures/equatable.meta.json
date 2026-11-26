@@ -1,0 +1,17 @@
+{
+ "name": "equatable",
+ "source": "felangel/equatable",
+ "ref": "HEAD",
+ "commit": "832990678125b10103b26500ce8ce7188d775925",
+ "zip_bytes": 296920,
+ "zip_sha256": "21f28805a586600b32753231eb4639cba66aaf1c94dbb4b4b523482f29f0f523",
+ "entries": 45,
+ "uncompressed_bytes": 396625,
+ "symlinks": [],
+ "files": 31,
+ "edges": 16,
+ "scan_seconds": 0.01,
+ "map_bytes": 44965,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

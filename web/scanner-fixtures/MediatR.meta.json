@@ -1,0 +1,17 @@
+{
+ "name": "MediatR",
+ "source": "jbogard/MediatR",
+ "ref": "HEAD",
+ "commit": "1fad4c7a35c8dd4e733a0f8d43e28eddc1aa5f5b",
+ "zip_bytes": 246409,
+ "zip_sha256": "baee115329a6c6d8db1f5fbc2e96430717793c5da743d358054c91859a665017",
+ "entries": 271,
+ "uncompressed_bytes": 655042,
+ "symlinks": [],
+ "files": 216,
+ "edges": 141,
+ "scan_seconds": 0.07,
+ "map_bytes": 410266,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

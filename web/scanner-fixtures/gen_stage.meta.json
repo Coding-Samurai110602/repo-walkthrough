@@ -1,0 +1,17 @@
+{
+ "name": "gen_stage",
+ "source": "elixir-lang/gen_stage",
+ "ref": "HEAD",
+ "commit": "73957a6479cd4ec392834a2fa418bc32ea7e7fbc",
+ "zip_bytes": 81407,
+ "zip_sha256": "fe6f42851a7450709de07bf45f6a35646a715e268af513cd024f58aaf36c6a2a",
+ "entries": 37,
+ "uncompressed_bytes": 354737,
+ "symlinks": [],
+ "files": 28,
+ "edges": 16,
+ "scan_seconds": 0.02,
+ "map_bytes": 97133,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

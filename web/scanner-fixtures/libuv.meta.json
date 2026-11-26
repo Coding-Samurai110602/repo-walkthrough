@@ -1,0 +1,17 @@
+{
+ "name": "libuv",
+ "source": "libuv/libuv",
+ "ref": "HEAD",
+ "commit": "de4c8602d54255c4e7f3fa91dd6f44b682679724",
+ "zip_bytes": 1842327,
+ "zip_sha256": "669fb532b38b6a2fbd99146b27af895c8d1bba346c747cc9b487e0ee56e472ff",
+ "entries": 553,
+ "uncompressed_bytes": 4844742,
+ "symlinks": [],
+ "files": 485,
+ "edges": 739,
+ "scan_seconds": 0.29,
+ "map_bytes": 1064462,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

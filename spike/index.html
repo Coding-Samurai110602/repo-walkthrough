@@ -109,11 +109,38 @@
     </div>
   </section>
 
+  <section class="card" id="ext-card" aria-labelledby="ext-h" hidden>
+    <h2 id="ext-h">Opened from the extension</h2>
+    <pre id="ext-params" class="out mono"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="zip-h">
+    <h2 id="zip-h">Zip download test</h2>
+    <p class="muted">Can this page download a repo's zip from GitHub itself, or must the extension do it?
+      Each button reports what the browser actually did.</p>
+    <div class="row">
+      <label>owner/repo <input id="zip-repo" type="text" size="28"></label>
+      <label>ref <input id="zip-ref" type="text" size="28"></label>
+      <label>kind <select id="zip-kind"><option>unknown</option><option>branch</option><option>tag</option><option>commit</option></select></label>
+      <label>extension id <input id="zip-ext" type="text" size="34" placeholder="set when opened from the extension"></label>
+    </div>
+    <div class="row">
+      <button id="zip-api" type="button">Direct: API zipball</button>
+      <button id="zip-codeload" type="button">Direct: codeload</button>
+      <button id="zip-via-ext" type="button" class="primary">Via extension</button>
+      <button id="zip-trees" type="button">No zip: trees API + raw</button>
+      <button id="zip-copy" type="button">Copy zip report</button>
+      <span id="zip-copy-note" class="muted" role="status"></span>
+    </div>
+    <ul id="zip-results" class="refs" aria-live="polite"></ul>
+  </section>
+
   <section class="card" aria-labelledby="log-h">
     <h2 id="log-h">Log</h2>
     <pre id="log" class="mono"></pre>
   </section>
 </main>
 <script type="module" src="./spike.js"></script>
+<script type="module" src="./zip-test.js"></script>
 </body>
 </html>

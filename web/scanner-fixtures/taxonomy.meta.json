@@ -1,0 +1,17 @@
+{
+ "name": "taxonomy",
+ "source": "shadcn-ui/taxonomy",
+ "ref": "HEAD",
+ "commit": "298a8857c7128a0d121e7f699dfd729f23b3966d",
+ "zip_bytes": 1256655,
+ "zip_sha256": "ea42dcea35e3344b025871f55d91c9c41317927db5a404b1f43fe7c975efa08f",
+ "entries": 250,
+ "uncompressed_bytes": 2160207,
+ "symlinks": [],
+ "files": 167,
+ "edges": 265,
+ "scan_seconds": 0.06,
+ "map_bytes": 204072,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

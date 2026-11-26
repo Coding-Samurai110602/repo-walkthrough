@@ -1,0 +1,17 @@
+{
+ "name": "changesets",
+ "source": "changesets/changesets",
+ "ref": "HEAD",
+ "commit": "4582bbc9b44411be7bc440fec6081e5f794a62e2",
+ "zip_bytes": 1020527,
+ "zip_sha256": "7bafec78dbb698ac634c49d2ca44f27a658c808e29c49beef2eaaccf8269ef7d",
+ "entries": 432,
+ "uncompressed_bytes": 2525519,
+ "symlinks": [],
+ "files": 307,
+ "edges": 413,
+ "scan_seconds": 0.14,
+ "map_bytes": 609658,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

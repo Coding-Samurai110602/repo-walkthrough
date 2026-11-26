@@ -1,0 +1,17 @@
+{
+ "name": "FreeRTOS-Kernel",
+ "source": "FreeRTOS/FreeRTOS-Kernel",
+ "ref": "HEAD",
+ "commit": "54c60e7cbab79a50c293a26e74f7c4f1bb3bbc51",
+ "zip_bytes": 4112315,
+ "zip_sha256": "d774e6f38769b96cdb4942f382e1d8629a5c23e14e9b115c7ec33d3c34294e8d",
+ "entries": 1177,
+ "uncompressed_bytes": 19200953,
+ "symlinks": [],
+ "files": 884,
+ "edges": 1022,
+ "scan_seconds": 1.16,
+ "map_bytes": 4147338,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}

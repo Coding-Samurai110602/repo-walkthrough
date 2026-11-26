@@ -1,0 +1,17 @@
+{
+ "name": "gin",
+ "source": "gin-gonic/gin",
+ "ref": "HEAD",
+ "commit": "0f09c3a9b4626d9fe9979cf4d0521d6ae32ab646",
+ "zip_bytes": 250376,
+ "zip_sha256": "22b1f5693589367fcc766bb352b83bdee601520c18a405deb9d84d723b0e43d4",
+ "entries": 148,
+ "uncompressed_bytes": 886166,
+ "symlinks": [],
+ "files": 128,
+ "edges": 57,
+ "scan_seconds": 0.09,
+ "map_bytes": 317599,
+ "python": "3.12.7",
+ "scanner_commit": "9c29d8b73c13c4df7dd5616c3350f104a79c2327"
+}
