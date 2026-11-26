@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 5:52 PM EST (clock check: earlier stamps were estimates).
+**Last checkpoint:** Thu Nov 26, 5:56 PM EST.
 
 ## Machine state (local, not in git)
 
@@ -36,8 +36,8 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 - `abhishek` exists now (created from main after PR #6 merged; tracks
   `origin/abhishek`). New work goes on it or on `abhishek-<topic>`
   sub-branches (max two open). Until PR #8 merges, HANDOFF.md and the merge
-  log live on `abhishek-setup` (PR #8): keep the main checkout on
-  `abhishek-setup` when idle so a resumed session finds this file.
+  log are on `abhishek` (PR #8 merged at 5:43 PM; `abhishek-setup` deleted).
+  Keep the main checkout on `abhishek` when idle.
 - Deleted (all 0 commits ahead of main): abhishek/status-nov26,
   abhishek/scanner-tier1, abhishek/foundation, deep-walkthrough, hybrid-ai,
   live-app, viewer, and abhishek/extension (after #6 merged). Removed the old
@@ -55,8 +55,6 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-- PR #8 (`abhishek-setup`): setup docs, agents, HANDOFF, merge log. Waits for
-  Ashish's approval (plan.md change).
 - PR #9 (`abhishek-ci`): CI workflow. Steward: every check passes (CI green;
   rules tests ran under the emulator, 11/11; no high/medium). Its two low
   findings are fixed in ae477c0. **The merge was blocked by the permission
@@ -92,11 +90,11 @@ into the regex audit test.
 
 ## Open PRs
 
-- #8 Loop setup (docs; needs Ashish's approval)
 - #9 CI workflow
 
 ## Merged in this run
 
+- #8 Loop setup (merged by Abhishek, 5:43 PM).
 - #6 Extension (steward, 5:48 PM). It also carries the `tokens.css` fix
   (Issue #10: `TOKENS.*` hid `web/src/styles/tokens.css` on macOS, so main's
   build test failed on a fresh checkout).
