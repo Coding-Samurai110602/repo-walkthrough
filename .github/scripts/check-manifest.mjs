@@ -18,8 +18,12 @@ only("externally_connectable.matches", m.externally_connectable?.matches,
   ["https://repo-walkthrough.web.app/*", "https://repo-walkthrough.firebaseapp.com/*"]);
 if (m.externally_connectable?.ids?.length) problems.push("externally_connectable.ids is not allowed");
 if (m.web_accessible_resources?.length) problems.push("web_accessible_resources is not allowed");
-const csp = m.content_security_policy?.extension_pages ?? "";
-if (/unsafe-eval|unsafe-inline|https?:/.test(csp)) problems.push(`CSP is widened: ${csp}`);
+// The extension-pages CSP must be exactly SPEC.md's; a missing CSP or a sandbox section also fails.
+const CSP = "script-src 'self'; object-src 'none'";
+const csp = m.content_security_policy?.extension_pages;
+if (csp !== CSP) problems.push(`content_security_policy.extension_pages must be exactly "${CSP}", got ${JSON.stringify(csp)}`);
+if (m.content_security_policy && Object.keys(m.content_security_policy).some(k => k !== "extension_pages")) problems.push("only content_security_policy.extension_pages is allowed");
+if (m.sandbox) problems.push("sandbox is not allowed");
 
 if (problems.length) {
   console.error(`${path}:\n- ${problems.join("\n- ")}`);

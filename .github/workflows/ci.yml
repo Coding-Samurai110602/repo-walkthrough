@@ -49,7 +49,15 @@ jobs:
           key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*.meta.json') }}
 
       - name: Fetch missing fixture zips (3 tries)
-        run: for i in 1 2 3; do npm run fixtures:zips && ls scanner-fixtures/.zips/*.zip >/dev/null && break; sleep 10; done
+        run: |
+          want=$(node -e "console.log(require('./scanner-fixtures/repos.json').length)")
+          for i in 1 2 3; do
+            npm run fixtures:zips
+            have=$(ls scanner-fixtures/.zips/*.zip 2>/dev/null | wc -l)
+            [ "$have" -ge "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::error::only $have of $want fixture zips fetched"; exit 1
 
       - name: Save fixture zips
         if: always() && steps.zips.outputs.cache-hit != 'true'
