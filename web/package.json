@@ -1,0 +1,26 @@
+{
+  "name": "repo-walkthrough-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Repo Walkthrough Phase 2: Studio, Viewer and chat on Firebase AI Logic (see ../plan.md).",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-repo-walkthrough --config ../firebase.json \"node --test test/rules.test.js\""
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "firebase": "13.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "vite": "8.3.8"
+  }
+}

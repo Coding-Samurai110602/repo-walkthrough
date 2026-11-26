@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev page</title>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main style="max-width: 1100px; margin: 0 auto; padding: 24px 16px;">
+  <h1>Dev page</h1>
+  <p>Development only: never built for production. Shows Firebase status, settings and the fakes, and gives the
+    chat a place to mount while the viewer is being ported. Open with <code>?fake=data,location,answerer</code>.</p>
+
+  <section class="card" aria-labelledby="fb-h">
+    <h2 id="fb-h">Firebase</h2>
+    <pre id="fb" class="mono"></pre>
+    <p class="muted">App Check debug token for this origin (localhost:5173): the first load prints
+      <code>AppCheck debug token</code> in the DevTools console. Register it in the Firebase console
+      (App Check → Apps → ⋮ → Manage debug tokens). Never commit it.</p>
+  </section>
+
+  <section class="card" aria-labelledby="data-h">
+    <h2 id="data-h">Walkthrough data</h2>
+    <label>Source <select id="source">
+      <option value="sample">sample (research-assistant-rag, placeholder notes)</option>
+    </select></label>
+    <button id="load" type="button">Load</button>
+    <pre id="data" class="mono"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="loc-h">
+    <h2 id="loc-h">Reader location (fake)</h2>
+    <div id="loc-controls"></div>
+    <pre id="loc" class="mono"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="chat-h">
+    <h2 id="chat-h">Chat mount point</h2>
+    <p class="muted">Ashish's chat panel mounts into <code>#chat-slot</code> (the viewer will have the same id).</p>
+    <div id="chat-slot"></div>
+  </section>
+</main>
+<script type="module" src="/src/dev/main.js"></script>
+</body>
+</html>

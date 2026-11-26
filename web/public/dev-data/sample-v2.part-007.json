@@ -1,0 +1,318 @@
+{
+ "schema_version": 2,
+ "module": "src/research_assistant/eval",
+ "folders": [
+  {
+   "path": "src/research_assistant/eval",
+   "parent": "src/research_assistant",
+   "subfolders": [],
+   "files": [
+    "src/research_assistant/eval/__init__.py",
+    "src/research_assistant/eval/eval_report.md",
+    "src/research_assistant/eval/eval_report_PRECHUNKFIX.md",
+    "src/research_assistant/eval/eval_report_template.md",
+    "src/research_assistant/eval/qa_dataset.json",
+    "src/research_assistant/eval/run_eval.py"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "src/research_assistant/eval/__init__.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 0,
+   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/eval/eval_report.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 41,
+   "sha": "7225c8d75ab1e99b4659c15aef95ca951e9409b4",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/eval/eval_report_PRECHUNKFIX.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 127,
+   "sha": "0ee845fcc75571644a19522eefa1acd826750e3c",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/eval/eval_report_template.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 29,
+   "sha": "4b3f50f0c373cb2ca72ebbf99550d02a718fd4cf",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/eval/qa_dataset.json",
+   "language": "json",
+   "kind": "data",
+   "lines": 198,
+   "sha": "58b7ddceb91c1bca78f078a8ce8b805c8b306453",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/eval/run_eval.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 207,
+   "sha": "8e1cdc006d1f44b2885da1b88cd8bcc3c77a51e5",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "EVAL_DIR",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/eval/run_eval.py",
+      "start_line": 31,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "load_dataset",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/eval/run_eval.py",
+      "start_line": 34,
+      "end_line": 38
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_patch_ragas_vertexai_import",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/eval/run_eval.py",
+      "start_line": 41,
+      "end_line": 57
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "run_eval",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/eval/run_eval.py",
+      "start_line": 60,
+      "end_line": 199
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/config.py",
+    "src/research_assistant/core.py"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 18,
+     "reason": "system"
+    },
+    {
+     "spec": "argparse",
+     "line": 20,
+     "reason": "system"
+    },
+    {
+     "spec": "json",
+     "line": 21,
+     "reason": "system"
+    },
+    {
+     "spec": "time",
+     "line": 22,
+     "reason": "system"
+    },
+    {
+     "spec": "pathlib",
+     "line": 23,
+     "reason": "system"
+    },
+    {
+     "spec": "typing",
+     "line": 24,
+     "reason": "system"
+    },
+    {
+     "spec": "datasets",
+     "line": 26,
+     "reason": "external"
+    },
+    {
+     "spec": "sys",
+     "line": 50,
+     "reason": "system"
+    },
+    {
+     "spec": "types",
+     "line": 51,
+     "reason": "system"
+    },
+    {
+     "spec": "langchain_anthropic",
+     "line": 62,
+     "reason": "external"
+    },
+    {
+     "spec": "langchain_community.embeddings",
+     "line": 63,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas",
+     "line": 64,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.dataset_schema",
+     "line": 65,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.embeddings.base",
+     "line": 71,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.llms.base",
+     "line": 72,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.metrics._answer_relevance",
+     "line": 73,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.metrics._context_precision",
+     "line": 74,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.metrics._context_recall",
+     "line": 75,
+     "reason": "external"
+    },
+    {
+     "spec": "ragas.metrics._faithfulness",
+     "line": 76,
+     "reason": "external"
+    },
+    {
+     "spec": "math",
+     "line": 144,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "src/research_assistant/eval",
+  "title": "Tour of src/research_assistant/eval",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/eval/run_eval.py",
+     "start_line": 31,
+     "end_line": 31
+    },
+    "symbol": "EVAL_DIR",
+    "module": "src/research_assistant/eval",
+    "check": "unchecked",
+    "check_reason": null
+   }
+  ],
+  "also_in_module": [
+   "src/research_assistant/eval/eval_report.md",
+   "src/research_assistant/eval/eval_report_PRECHUNKFIX.md",
+   "src/research_assistant/eval/eval_report_template.md",
+   "src/research_assistant/eval/qa_dataset.json"
+  ]
+ },
+ "file_edges": [
+  {
+   "from": "src/research_assistant/eval/run_eval.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/eval/run_eval.py",
+   "to": "src/research_assistant/core.py",
+   "external_module": "src/research_assistant"
+  }
+ ]
+}

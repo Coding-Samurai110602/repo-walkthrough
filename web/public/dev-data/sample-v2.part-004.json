@@ -1,0 +1,620 @@
+{
+ "schema_version": 2,
+ "module": "src/research_assistant/rag",
+ "folders": [
+  {
+   "path": "src/research_assistant/rag",
+   "parent": "src/research_assistant",
+   "subfolders": [],
+   "files": [
+    "src/research_assistant/rag/__init__.py",
+    "src/research_assistant/rag/graph.py",
+    "src/research_assistant/rag/nodes.py",
+    "src/research_assistant/rag/prompts.py",
+    "src/research_assistant/rag/state.py"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  }
+ ],
+ "files": [
+  {
+   "path": "src/research_assistant/rag/__init__.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 0,
+   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/rag/graph.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 110,
+   "sha": "7a918e0b0bfc3e66c13b850885450d6362f92f40",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "MIN_GRADED_CHUNKS",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/graph.py",
+      "start_line": 51,
+      "end_line": 51
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_should_retry_or_generate",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/graph.py",
+      "start_line": 54,
+      "end_line": 65
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_increment_retry",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/graph.py",
+      "start_line": 68,
+      "end_line": 70
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "build_graph",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/graph.py",
+      "start_line": 73,
+      "end_line": 99
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "get_compiled_graph",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/graph.py",
+      "start_line": 106,
+      "end_line": 110
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/config.py",
+    "src/research_assistant/rag/nodes.py",
+    "src/research_assistant/rag/state.py"
+   ],
+   "imported_by": [
+    "src/research_assistant/core.py",
+    "tests/test_graph.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 35,
+     "reason": "system"
+    },
+    {
+     "spec": "typing",
+     "line": 37,
+     "reason": "system"
+    },
+    {
+     "spec": "langgraph.graph",
+     "line": 39,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/rag/nodes.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 273,
+   "sha": "6f47313a5eca8d0f7eb8229d7a64e0511331b984",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "_get_llm",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 38,
+      "end_line": 68
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_get_embed_fn",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 71,
+      "end_line": 73
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_parse_json_field",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 76,
+      "end_line": 83
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "_parse_json",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 86,
+      "end_line": 91
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "_extract_content",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 94,
+      "end_line": 118
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "analyze_query",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 123,
+      "end_line": 145
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "retrieve",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 150,
+      "end_line": 172
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "grade_relevance",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 177,
+      "end_line": 190
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "generate",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 195,
+      "end_line": 251
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "check_groundedness",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/nodes.py",
+      "start_line": 256,
+      "end_line": 273
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [
+    "src/research_assistant/config.py",
+    "src/research_assistant/db/vector_store.py",
+    "src/research_assistant/rag/prompts.py",
+    "src/research_assistant/rag/state.py"
+   ],
+   "imported_by": [
+    "src/research_assistant/rag/graph.py",
+    "tests/test_graph.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 15,
+     "reason": "system"
+    },
+    {
+     "spec": "functools",
+     "line": 17,
+     "reason": "system"
+    },
+    {
+     "spec": "json",
+     "line": 18,
+     "reason": "system"
+    },
+    {
+     "spec": "re",
+     "line": 19,
+     "reason": "system"
+    },
+    {
+     "spec": "typing",
+     "line": 20,
+     "reason": "system"
+    },
+    {
+     "spec": "langchain_core.language_models",
+     "line": 22,
+     "reason": "external"
+    },
+    {
+     "spec": "sqlalchemy.orm",
+     "line": 23,
+     "reason": "external"
+    },
+    {
+     "spec": "langchain_openai",
+     "line": 63,
+     "reason": "external"
+    },
+    {
+     "spec": "langchain_anthropic",
+     "line": 57,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/rag/prompts.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 92,
+   "sha": "ddf77a05ffa4a8175305a0d0ba93977c56593f1e",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "QUERY_ANALYSIS_PROMPT",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/prompts.py",
+      "start_line": 8,
+      "end_line": 24
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "QUERY_REWRITE_PROMPT",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/prompts.py",
+      "start_line": 26,
+      "end_line": 43
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "RELEVANCE_GRADING_PROMPT",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/prompts.py",
+      "start_line": 45,
+      "end_line": 56
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GENERATION_PROMPT",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/prompts.py",
+      "start_line": 58,
+      "end_line": 81
+     },
+     "plain": "",
+     "technical": ""
+    },
+    {
+     "name": "GROUNDEDNESS_PROMPT",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/prompts.py",
+      "start_line": 83,
+      "end_line": 92
+     },
+     "plain": "",
+     "technical": ""
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "src/research_assistant/rag/nodes.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "langchain_core.prompts",
+     "line": 6,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "src/research_assistant/rag/state.py",
+   "language": "python",
+   "kind": "code",
+   "lines": 61,
+   "sha": "635cfbf84e664c424194e597c9e80b40c0fac84b",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "RetrievedChunk",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/state.py",
+      "start_line": 10,
+      "end_line": 18
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Citation",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/state.py",
+      "start_line": 21,
+      "end_line": 27
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GraphState",
+     "kind": "class",
+     "parent": null,
+     "ref": {
+      "file": "src/research_assistant/rag/state.py",
+      "start_line": 30,
+      "end_line": 61
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "src/research_assistant/core.py",
+    "src/research_assistant/rag/graph.py",
+    "src/research_assistant/rag/nodes.py",
+    "tests/test_graph.py"
+   ],
+   "unresolved": [
+    {
+     "spec": "__future__",
+     "line": 3,
+     "reason": "system"
+    },
+    {
+     "spec": "typing",
+     "line": 5,
+     "reason": "system"
+    },
+    {
+     "spec": "typing_extensions",
+     "line": 7,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  }
+ ],
+ "tour": {
+  "kind": "module",
+  "module": "src/research_assistant/rag",
+  "title": "Tour of src/research_assistant/rag",
+  "summary": "Placeholder summary from a sample run.",
+  "stops": [
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/rag/graph.py",
+     "start_line": 1,
+     "end_line": 80
+    },
+    "symbol": null,
+    "module": "src/research_assistant/rag",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/rag/state.py",
+     "start_line": 21,
+     "end_line": 27
+    },
+    "symbol": "Citation",
+    "module": "src/research_assistant/rag",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/rag/nodes.py",
+     "start_line": 38,
+     "end_line": 68
+    },
+    "symbol": "_get_llm",
+    "module": "src/research_assistant/rag",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "src/research_assistant/rag/prompts.py",
+     "start_line": 26,
+     "end_line": 43
+    },
+    "symbol": "QUERY_REWRITE_PROMPT",
+    "module": "src/research_assistant/rag",
+    "check": "failed",
+    "check_reason": "Example reason: the cited lines do not show what the stop claims. (Sample data, not a real check.)"
+   }
+  ],
+  "also_in_module": []
+ },
+ "file_edges": [
+  {
+   "from": "src/research_assistant/core.py",
+   "to": "src/research_assistant/rag/graph.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/core.py",
+   "to": "src/research_assistant/rag/state.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/rag/graph.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/rag/graph.py",
+   "to": "src/research_assistant/rag/nodes.py",
+   "external_module": null
+  },
+  {
+   "from": "src/research_assistant/rag/graph.py",
+   "to": "src/research_assistant/rag/state.py",
+   "external_module": null
+  },
+  {
+   "from": "src/research_assistant/rag/nodes.py",
+   "to": "src/research_assistant/config.py",
+   "external_module": "src/research_assistant"
+  },
+  {
+   "from": "src/research_assistant/rag/nodes.py",
+   "to": "src/research_assistant/db/vector_store.py",
+   "external_module": "src/research_assistant/db"
+  },
+  {
+   "from": "src/research_assistant/rag/nodes.py",
+   "to": "src/research_assistant/rag/prompts.py",
+   "external_module": null
+  },
+  {
+   "from": "src/research_assistant/rag/nodes.py",
+   "to": "src/research_assistant/rag/state.py",
+   "external_module": null
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/rag/graph.py",
+   "external_module": "tests"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/rag/nodes.py",
+   "external_module": "tests"
+  },
+  {
+   "from": "tests/test_graph.py",
+   "to": "src/research_assistant/rag/state.py",
+   "external_module": "tests"
+  }
+ ]
+}
