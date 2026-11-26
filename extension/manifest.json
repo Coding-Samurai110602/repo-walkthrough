@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Repo Walkthrough",
+  "version": "0.1.0",
+  "description": "Open a guided, verified walkthrough of the GitHub repo and branch you're looking at.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxzzz4v1An9VnlojjN38rX36cudn4aCZUFhNxr0evij7jaeT1blGEPpXHyMmqdyu5AnmG5AqtM4cbrUDN/qNNUlnA8rDPzwvbkX6VW1mF6fYvWzvwIBMfJLofEGrkQHeZIzaOI85+DDajeOJ44igJjbcN0StboufOvGM2JCLAdj74jATE1rY00bBr+qMrbg9obk7hF5UkQCAcLwdqLhVcnFXqHytJgnohzpGcZObFgL8i8SRt07qRLq0HMLUV04AWMQbUwWrjICZ8bMxDzGvrmJzKkEvg/mxtwDOoz3Jm5QIAUR4DeV/vlguaru1phU0FJDvuO8wH5m4+/0RCW9hiEwIDAQAB",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "https://codeload.github.com/*"
+  ],
+  "action": { "default_title": "Show the Repo Walkthrough button on GitHub" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["config.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "matches": ["https://repo-walkthrough.web.app/*", "https://repo-walkthrough.firebaseapp.com/*"]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}
