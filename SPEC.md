@@ -1140,8 +1140,15 @@ the ref, and none when the ref came from the page.
 
 ### Scanner port (`web/src/scanner/`)
 
-**Shape.** `scan(files: Map<path, Uint8Array>, {source, ref, commit, repoName})
-→ repo map v2`, in a module Worker, standard JS only. **No network inside the
+**Shape.** `scan(files: Map<path, Uint8Array | null>, {repoName, source, ref,
+commit, links}) → repo map v2 + source, ref, commit`, in a module Worker,
+standard JS only.
+- `files` holds every regular file outside pruned folders. `null` means
+  acquisition withheld the bytes, because `pathPolicy(path)` said `secret`.
+- `links` is `[{path, target}]` for symlink entries. They are never followed,
+  and the scanner uses the target only to tell folder links from file links.
+- `repoFromZip(buf)` in `web/src/acquire/zip.js` produces exactly these
+  inputs. **No network inside the
 scanner.** It gets bytes and returns the map. Nothing in a repo is executed,
 evaluated or imported. `sha` is SHA-1 via `crypto.subtle`. A main-thread
 watchdog terminates the Worker if one file takes over 2 s. The scan is then
@@ -1203,13 +1210,26 @@ A file in a language not yet ported is still listed, counted and explained,
 but has no symbols and no import edges.
 
 **Comparison test** (`web/test/scanner.test.js`, Node 24, no browser):
-1. For each fixture, read the cached zip (`.zips/`, fetched again from codeload
-   at the recorded commit if missing) and build the file map the zip route
-   would build.
+1. For each fixture, read the cached zip from `.zips/` (gitignored) and build the
+   file map the zip route would build. `npm test` stays offline: a fixture with
+   no cached zip is skipped. `npm run fixtures:zips` fetches the missing ones
+   from codeload at the recorded commit. Before a PR, and in CI, run with
+   `SCANNER_REQUIRE_ZIPS=1`, which turns a skip into a failure.
 2. Run the JS scanner on it.
 3. Deep-compare with `<name>.map.json.gz`, field by field, for the current
    tier.
 4. Print the first 20 differences per repo.
+
+**Crafted fixture** (`make_crafted.py`; `crafted.zip`, `crafted.map.json.gz` and
+`crafted.meta.json` are committed): the edge cases the real repos lack.
+- **Content:** a BOM, CRLF and a lone CR, invalid UTF-8, a file over
+  `MAX_READ_BYTES`, one over `MAX_EXPLAIN_LINES`, more than
+  `MAX_FILES_EXPLAINED` code files, shebang-only scripts, astral-plane and
+  fullwidth names, secrets and their allowed look-alikes, pruned and dot
+  folders, and folder, dangling and outside symlinks.
+- Python scans the files on disk; JS scans the zip.
+- **Tables:** `web/src/scanner/tables.js` is generated from the Python modules
+  by `make_tables.py`, so both scanners share one copy.
 
 **Fixtures** (`web/scanner-fixtures/`): `repos.json`, `make_fixtures.py`, and
 per repo `<name>.map.json.gz` and `<name>.meta.json` (`source`, `commit`, zip
@@ -1221,6 +1241,8 @@ gives byte-identical files. 2.4 MB compressed in total.
 | Difference | Reason | Fixtures affected |
 |---|---|---|
 | Python symbols (from `ast` in Python, a tokenizer in JS): `end_line` and `exact` may differ. `name`, `kind`, `parent` and `line` must match. | JS has no `ast`. The start of a symbol is what refs and tours depend on; end lines only widen or narrow a highlight. Decided by Abhishek on Nov 26. | all with Python code |
+| Key order of `files`, `folders` and `modules`: JS objects list integer-like keys (`"1"`, `"2024"`) first, whatever order they were added in. | A JS object can't hold Python's order for such keys, and `JSON.parse` reorders them the same way. Consumers must not rely on key order. `moduleOrder(map)` in `web/src/scanner/scan.js` gives the modules in Python's order, and the test compares that. | crafted (`1/`, `2024/`) |
+| A symlink whose own name looks like a secret (`.envrc` → `README.md`): Python lists it in `skipped_secrets` when its target is inside the repo. JS lists it in `skipped_links` and never reads its target. | The secret guard comes before any inflate (AGENTS.md), so JS can't resolve the target. | none |
 | A symlink to a file *inside* the repo: Python follows it and lists the target's content under the link's path. JS lists it in `skipped_links`. | The contract says symlink entries are skipped, and a zip stores a link as its target path, not the file. Folder links are already in `skipped_links` in both scanners. | none (ripgrep's one link is a folder link and matches) |
 
 ### Chrome extension (`extension/`)
