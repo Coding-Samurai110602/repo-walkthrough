@@ -1,0 +1,87 @@
+# CI for Phase 2 (web/ and extension/). No secrets, read-only token, no deploys, no AI calls.
+# Action versions and inputs checked Nov 26 against each action's latest release and action.yml:
+#   actions/checkout v7.0.1, actions/setup-node v7.1.0, actions/setup-java v6.3.0, actions/cache v6.1.0.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"            # firebase 13 needs >= 24.12; "24" resolves to the latest 24.x
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Node version is at least 24.12
+        run: node -e "const [a,b]=process.versions.node.split('.').map(Number); if (a<24||(a===24&&b<12)) { console.error('Node '+process.versions.node+' < 24.12'); process.exit(1) }"
+
+      - run: npm ci
+
+      # The fixture zips (codeload, at each fixture's recorded commit) are immutable, so cache them.
+      - name: Cache fixture zips
+        uses: actions/cache@v6
+        with:
+          path: web/scanner-fixtures/.zips
+          key: fixture-zips-${{ hashFiles('web/scanner-fixtures/repos.json', 'web/scanner-fixtures/*/meta.json', 'web/scanner-fixtures/*.meta.json') }}
+
+      - run: npm run fixtures:zips
+
+      - name: Unit and scanner tests (zips required)
+        run: npm test
+        env:
+          SCANNER_REQUIRE_ZIPS: "1"
+
+      # Firestore rules under the emulator (needs JDK 21+). demo-* project: no real Firebase project is used.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache the Firestore emulator
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('web/package-lock.json') }}
+
+      - name: Firestore rules tests (emulator)
+        run: npm run test:rules
+
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Syntax check and manifest check
+        run: |
+          if [ ! -d extension ]; then echo "no extension/ on this commit; skipping"; exit 0; fi
+          for f in extension/*.js extension/*.mjs; do [ -f "$f" ] && node --check "$f"; done
+          node .github/scripts/check-manifest.mjs extension/manifest.json
