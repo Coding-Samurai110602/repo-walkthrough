@@ -22,7 +22,7 @@ SPEC.md ever disagree, SPEC.md wins, and whoever notices opens an Issue.
 | Foundation: Vite app, `web/src/firebase/`, AI helpers, all fakes, rules draft + emulator tests | **merged** (PR #3) | Abhishek |
 | Scanner tier 1 + fixture comparison test | **merged** (PR #5; 20/20 fixtures + a crafted edge-case fixture match) | Abhishek |
 | CI workflow, then scanner tiers 2–3, acquisition, Studio pipeline | in progress, autonomous loop (see `progress/HANDOFF.md`) | Abhishek |
-| Extension fixes (fix-list items 1–3) | PR #6 reopened (it was closed by accident by a closing keyword in PR #7), awaiting the steward; the signed-in check is manual | Abhishek |
+| Extension fixes (fix-list items 1–3) | **merged** (PR #6, after it was reopened); signed-in check is manual (Issue #11) | Abhishek |
 | Phase 1 workflow made manual-only | done (Issue #2, by Abhishek) | Abhishek |
 | On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | not started; unblocked by PR #3 (pull `main`, then step 1b) | Ashish |
 
@@ -551,3 +551,4 @@ title, checks run, results, time.*
 | #3 | Foundation | unit tests, rules tests (emulator), reviewer | pass; merged with Abhishek's prior approval | Nov 26, 4:31 PM |
 | #5 | Scanner tier 1 | unit tests with zips, reviewer (before opening) | pass; merged by Abhishek | Nov 26, 4:48 PM |
 | #7 | Status Nov 26 | reviewer (before opening) | pass; merged by Abhishek | Nov 26, 4:52 PM |
+| #6 | Extension: the real Chrome extension, with the signed-in bugs fixed | fresh checkout: npm ci, fixtures:zips, `SCANNER_REQUIRE_ZIPS=1 npm test`, rules tests (emulator, JDK 21), `node --check` extension/*, manifest check, full review | 51 pass / 0 fail (11 rules skipped, run separately: 11/11); manifest as SPEC; no high/medium (lows in #12; signed-in check in #11); new main re-tested: pass | Nov 26, 5:48 PM (pr-steward, b353544) |

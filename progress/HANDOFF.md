@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 5:57 PM EST.
+**Last checkpoint:** Thu Nov 26, 5:52 PM EST (clock check: earlier stamps were estimates).
 
 ## Machine state (local, not in git)
 
@@ -33,15 +33,15 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## Branches
 
-- `abhishek` can't exist yet: git can't hold `abhishek` next to
-  `abhishek/extension` (PR #6's branch). Renaming PR #6's branch was blocked by
-  the permission checker, so the plan is: when PR #6 merges and
-  `abhishek/extension` is deleted, create `abhishek` from main.
-  Until then, work goes on sub-branches `abhishek-<topic>` (max two open).
+- `abhishek` exists now (created from main after PR #6 merged; tracks
+  `origin/abhishek`). New work goes on it or on `abhishek-<topic>`
+  sub-branches (max two open). Until PR #8 merges, HANDOFF.md and the merge
+  log live on `abhishek-setup` (PR #8): keep the main checkout on
+  `abhishek-setup` when idle so a resumed session finds this file.
 - Deleted (all 0 commits ahead of main): abhishek/status-nov26,
   abhishek/scanner-tier1, abhishek/foundation, deep-walkthrough, hybrid-ai,
-  live-app, viewer. Removed the old worktree `../rw-review` (its only change
-  was the lockfile engines edit, already on main via PR #7).
+  live-app, viewer, and abhishek/extension (after #6 merged). Removed the old
+  worktree `../rw-review`. The steward's worktree is `../rw-main`.
 
 ## Done
 
@@ -55,18 +55,10 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-- PR #8 (`abhishek-setup`): this setup (docs, agents, HANDOFF). Needs Ashish's
-  approval (plan.md change), requested. HANDOFF.md is updated on this branch
-  until `abhishek` exists.
-- PR (from `abhishek-ci`): CI workflow. Reviewer ran, fixes pushed (b13fa5d).
-  Its `extension` job fails until PR #6 merges (extension/ isn't on main yet).
-  Next: after #6 merges, merge main into `abhishek-ci`, push, and have the
-  steward check CI and merge.
-- PR #6: main merged in (45b3e70), tests pass (51 pass, 11 rules skipped
-  without emulator). The steward was reviewing it at 5:55 PM; check
-  `gh pr view 6 --comments` for its result.
-- Two sub-branches are open (`abhishek-setup`, `abhishek-ci`), which is the
-  limit. Start scanner tier 2 only after one merges.
+- PR #8 (`abhishek-setup`): setup docs, agents, HANDOFF, merge log. Waits for
+  Ashish's approval (plan.md change).
+- PR #9 (`abhishek-ci`): CI workflow. main (with the extension) merged in at
+  b48e160, so CI now runs fully on the PR. Next: the steward checks CI and merges.
 
 **Scanner tier 2 is already being built** (started 5:47 PM) by a subagent in
 its own git worktree, on local branch `abhishek-scanner-t2` (not pushed yet).
@@ -95,17 +87,23 @@ into the regex audit test.
 
 ## Open PRs
 
-- #6 Extension (reopened, updated with main; steward reviewing)
 - #8 Loop setup (docs; needs Ashish's approval)
-- CI workflow (from `abhishek-ci`)
+- #9 CI workflow
+
+## Merged in this run
+
+- #6 Extension (steward, 5:48 PM). It also carries the `tokens.css` fix
+  (Issue #10: `TOKENS.*` hid `web/src/styles/tokens.css` on macOS, so main's
+  build test failed on a fresh checkout).
 
 ## Open Issues
 
 - #1 Fixture licenses (decision needed: Abhishek)
 - #4 `checkCitation` returning the normalised path (interface; needs Ashish)
+- #11 Manual check: extension while signed in to GitHub (Abhishek)
+- #12 Extension: low findings from the PR #6 review (Abhishek's loop)
 
 ## Decisions waiting for Abhishek
 
 - #1 fixture licenses, before the repo goes public.
-- The branch name clash above: OK to wait for #6, or rename PR #6's branch
-  yourself (GitHub → Branches → rename `abhishek/extension`)?
+- #11: load `extension/` unpacked and check it while signed in to GitHub.
