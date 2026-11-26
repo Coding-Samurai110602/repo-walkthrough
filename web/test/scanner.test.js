@@ -1,0 +1,33 @@
+// JS scanner vs the Python oracle fixtures (SPEC.md "Scanner port": the fixtures are the definition
+// of done). Uses the zips cached in web/scanner-fixtures/.zips/ (gitignored); a fixture whose zip is
+// missing is skipped. `npm run fixtures:zips` fetches them (network, codeload only).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { FIXTURE_NAMES, hasZip, jsMap, diffTier1, fixtureMap } from "./scanner-compare.js";
+import { WEB } from "./helpers.js";
+import { repoFromZip } from "../src/acquire/zip.js";
+import { scan } from "../src/scanner/scan.js";
+
+for (const name of FIXTURE_NAMES) {
+  test(`tier 1: ${name}`, { skip: hasZip(name) ? false : "zip not cached (npm run fixtures:zips)", timeout: 120_000 }, async () => {
+    const { map, zipCommit, meta } = await jsMap(name);
+    assert.equal(zipCommit, meta.commit, "the cached zip is the fixture's commit");
+    assert.equal(map.commit, meta.commit);
+    assert.equal(map.source, meta.source);
+    const diffs = diffTier1(map, fixtureMap(name));
+    assert.deepEqual(diffs, [], `${name}: ${diffs.length} difference(s)\n  ` + diffs.join("\n  "));
+  });
+}
+
+// The crafted fixture: edge cases the real repos don't cover (make_crafted.py). Its zip is committed.
+test("tier 1: crafted edge cases", async () => {
+  const repo = repoFromZip(new Uint8Array(readFileSync(join(WEB, "scanner-fixtures", "crafted.zip"))));
+  assert.equal(repo.commit, "c".repeat(40));
+  assert.equal(repo.files.get(".env"), null, "secrets are listed but never inflated");
+  assert.ok(![...repo.files.keys()].some(p => p.startsWith("node_modules/") || p.startsWith(".hidden/")), "pruned folders are never listed");
+  const map = await scan(repo.files, { repoName: "crafted", source: "crafted/crafted", ref: "HEAD", commit: repo.commit, links: repo.links });
+  const diffs = diffTier1(map, fixtureMap("crafted"));
+  assert.deepEqual(diffs, [], `crafted: ${diffs.length} difference(s)\n  ` + diffs.join("\n  "));
+});

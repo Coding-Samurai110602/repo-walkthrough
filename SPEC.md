@@ -1140,8 +1140,15 @@ the ref, and none when the ref came from the page.
 
 ### Scanner port (`web/src/scanner/`)
 
-**Shape.** `scan(files: Map<path, Uint8Array>, {source, ref, commit, repoName})
-→ repo map v2`, in a module Worker, standard JS only. **No network inside the
+**Shape.** `scan(files: Map<path, Uint8Array | null>, {repoName, source, ref,
+commit, links}) → repo map v2 + source, ref, commit`, in a module Worker,
+standard JS only.
+- `files` holds every regular file outside pruned folders. `null` means
+  acquisition withheld the bytes, because `pathPolicy(path)` said `secret`.
+- `links` is `[{path, target}]` for symlink entries. They are never followed,
+  and the scanner uses the target only to tell folder links from file links.
+- `repoFromZip(buf)` in `web/src/acquire/zip.js` produces exactly these
+  inputs. **No network inside the
 scanner.** It gets bytes and returns the map. Nothing in a repo is executed,
 evaluated or imported. `sha` is SHA-1 via `crypto.subtle`. A main-thread
 watchdog terminates the Worker if one file takes over 2 s. The scan is then
@@ -1210,6 +1217,17 @@ but has no symbols and no import edges.
 3. Deep-compare with `<name>.map.json.gz`, field by field, for the current
    tier.
 4. Print the first 20 differences per repo.
+
+**Crafted fixture** (`make_crafted.py`; `crafted.zip`, `crafted.map.json.gz` and
+`crafted.meta.json` are committed): the edge cases the real repos lack.
+- **Content:** a BOM, CRLF and a lone CR, invalid UTF-8, a file over
+  `MAX_READ_BYTES`, one over `MAX_EXPLAIN_LINES`, more than
+  `MAX_FILES_EXPLAINED` code files, shebang-only scripts, astral-plane and
+  fullwidth names, secrets and their allowed look-alikes, pruned and dot
+  folders, and folder, dangling and outside symlinks.
+- Python scans the files on disk; JS scans the zip.
+- **Tables:** `web/src/scanner/tables.js` is generated from the Python modules
+  by `make_tables.py`, so both scanners share one copy.
 
 **Fixtures** (`web/scanner-fixtures/`): `repos.json`, `make_fixtures.py`, and
 per repo `<name>.map.json.gz` and `<name>.meta.json` (`source`, `commit`, zip

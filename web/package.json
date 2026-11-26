@@ -13,7 +13,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test \"test/**/*.test.js\"",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-repo-walkthrough --config ../firebase.json \"node --test test/rules.test.js\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-repo-walkthrough --config ../firebase.json \"node --test test/rules.test.js\"",
+    "fixtures:zips": "node test/fetch-fixture-zips.js"
   },
   "dependencies": {
     "fflate": "0.8.3",
