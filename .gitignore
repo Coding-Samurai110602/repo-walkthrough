@@ -14,3 +14,12 @@ node_modules/
 web/dist/
 .firebase/
 *-debug.log
+
+# Autonomous loop (local only)
+progress/caffeinate.pid
+progress/resume.log
+progress/resume.sh
+.claude/settings.local.json
+extension-dev/
+progress/resume.pid
+progress/loop.lock
