@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 5:45 PM EST.
+**Last checkpoint:** Thu Nov 26, 5:57 PM EST.
 
 ## Machine state (local, not in git)
 
@@ -55,8 +55,29 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-- Branch `abhishek-setup`: this setup (docs, agents, HANDOFF). Next: PR it.
-- Next item: CI workflow `.github/workflows/ci.yml`, on sub-branch `abhishek-ci`.
+- PR #8 (`abhishek-setup`): this setup (docs, agents, HANDOFF). Needs Ashish's
+  approval (plan.md change), requested. HANDOFF.md is updated on this branch
+  until `abhishek` exists.
+- PR (from `abhishek-ci`): CI workflow. Reviewer ran, fixes pushed (b13fa5d).
+  Its `extension` job fails until PR #6 merges (extension/ isn't on main yet).
+  Next: after #6 merges, merge main into `abhishek-ci`, push, and have the
+  steward check CI and merge.
+- PR #6: main merged in (45b3e70), tests pass (51 pass, 11 rules skipped
+  without emulator). The steward was reviewing it at 5:55 PM; check
+  `gh pr view 6 --comments` for its result.
+- Two sub-branches are open (`abhishek-setup`, `abhishek-ci`), which is the
+  limit. Start scanner tier 2 only after one merges.
+
+**Next item: scanner tier 2** (SPEC.md "Tiers" table, ~line 1199): symbols for
+JS/TS, Python, Go, Java, matching each fixture's `symbols` for files in those
+languages (Python: name, kind, parent, line must match; end_line/exact may
+differ, SPEC "Allowed differences"). Port from `walkthrough/langs/symbols.py`
+(brace languages: masking in `text.py`, `match_braces`, header classification)
+and `walkthrough/langs/python_lang.py` (Python uses `ast`; JS needs a
+tokenizer). Add a `diffTier2` in `web/test/scanner-compare.js` and extend
+`web/test/scanner.test.js`. Files: `web/src/scanner/symbols.js`,
+`web/src/scanner/masking.js`, `web/src/scanner/python.js`. Every new regex goes
+into the regex audit test.
 
 ## Work list (plan.md section 7, item 4)
 
@@ -67,7 +88,9 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## Open PRs
 
-- #6 Extension (reopened; waiting for the steward)
+- #6 Extension (reopened, updated with main; steward reviewing)
+- #8 Loop setup (docs; needs Ashish's approval)
+- CI workflow (from `abhishek-ci`)
 
 ## Open Issues
 
