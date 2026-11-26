@@ -56,4 +56,29 @@ export function diffTier1(js, py, limit = 20) {
   return out;
 }
 
+// Tier 2: symbols of the files in these languages (SPEC.md "Scanner port" tiers table).
+export const T2_LANGS = new Set(["javascript", "typescript", "python", "go", "java"]);
+// Python symbols come from ast in Python and a tokenizer in JS: name, kind, parent and line must
+// match, end_line and exact may differ (SPEC.md "Allowed differences"). Order follows end_line (cap()
+// sorts largest first), so Python symbols are compared as sorted lists of those four fields.
+const pyKey = (s) => ({ name: s.name, kind: s.kind, parent: s.parent, line: s.line });
+const pyOrder = (a, b) => a.line - b.line || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0);
+
+/** Tier 2 differences: `symbols` of every file in T2_LANGS; at most `limit`. */
+export function diffTier2(js, py, limit = 20) {
+  const out = [];
+  const add = (msg) => { if (out.length < limit) out.push(msg); };
+  for (const [p, pf] of Object.entries(py.files)) {
+    if (!T2_LANGS.has(pf.language) || !Object.hasOwn(js.files, p)) continue;
+    let a = js.files[p].symbols, b = pf.symbols;
+    if (pf.language === "python") { a = a.map(pyKey).sort(pyOrder); b = b.map(pyKey).sort(pyOrder); }
+    if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    const n = Math.max(a.length, b.length);
+    let k = 0;
+    while (k < n && JSON.stringify(a[k]) === JSON.stringify(b[k])) k++;
+    add(`files[${p}].symbols (${a.length} js, ${b.length} py) first differ at [${k}]: js ${show(a[k])} vs py ${show(b[k])}`);
+  }
+  return out;
+}
+
 export { fixtureMap };
