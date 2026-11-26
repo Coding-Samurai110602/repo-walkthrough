@@ -11,21 +11,21 @@ SPEC.md ever disagree, SPEC.md wins, and whoever notices opens an Issue.
 
 *Updated at each sync, in a small PR.*
 
-**Last update:** Thu Nov 26, by Abhishek's Claude Code.
+**Last update:** Thu Nov 26, evening, by Abhishek's Claude Code.
 
 | Area | State | Who |
 |---|---|---|
 | Firebase console (project, AI Logic, App Check, Firestore, Auth, CLI) | done | Abhishek |
 | Contract: SPEC.md Phase 2 (A, A2, A3), this plan, templates, labels | done, on `main` | Abhishek |
-| Hybrid spike: cloud run | done (works; streaming has no token counts; notes too technical) | Abhishek |
-| Hybrid spike: on-device, offline and no-Nano runs | **next** | Ashish |
-| Zip spike and extension spike | done; 3 extension bugs found signed in (fix list) | Abhishek |
-| Foundation: Vite app, `web/src/firebase/`, rules draft, all fakes | in progress (`abhishek/foundation`) | Abhishek |
-| Scanner tier 1 + fixture comparison test | queued (`abhishek/scanner-tier1`) | Abhishek |
-| Extension fixes | queued (`abhishek/extension`) | Abhishek |
-| On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | not started | Ashish |
+| Hybrid spike: cloud run | done (works; no streamed token counts, so `usageOf()` is used; notes too technical) | Abhishek |
+| Hybrid spike: on-device, offline and no-Nano runs | **next** (plan section 6, step 1) | Ashish |
+| Foundation: Vite app, `web/src/firebase/`, AI helpers, all fakes, rules draft + emulator tests | **merged** (PR #3) | Abhishek |
+| Scanner tier 1 + fixture comparison test | PR #5 open, awaiting review (20/20 fixtures + a crafted edge-case fixture match) | Abhishek |
+| Extension fixes (#1–#3) | PR #6 open, awaiting review; the signed-in check is manual | Abhishek |
+| Phase 1 workflow made manual-only | done (Issue #2, by Abhishek) | Abhishek |
+| On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | not started; unblocked by PR #3 (pull `main`, then step 1b) | Ashish |
 
-**Blockers:** none open.
+**Blockers:** none. Open decisions: #1 (fixture licenses), #4 (`checkCitation` returning the normalised path).
 
 ---
 
@@ -496,16 +496,16 @@ of us:
 
 | # | Fix | Owner | Where |
 |---|---|---|---|
-| 1 | Extension: detect repo pages mainly from the URL (owner/repo pattern plus a reserved-path list); treat `route-pattern` only as a hint, in both formats (`/:user_id/:repository…` and the signed-in `/$owner/$repo/tree/$branch/$`) | Abhishek | `extension/` |
-| 2 | Extension: read both page-data formats for the ref (signed out, `refInfo` was read; signed in, the API fallback was used). Find the signed-in format, keep the URL-confirmation rule | Abhishek | `extension/` |
-| 3 | Extension: the button covers GitHub's ⋯ next to "Add file" when signed in. Move it, and test signed in and signed out at 1280, 1024, 800 and 400 px | Abhishek | `extension/` |
-| 4 | Fixture license check, before the repo goes public. Checked Nov 26:<br>- **Open source, keep:** Apollo-11 (public domain mark), cobra, django, equatable, FreeRTOS-Kernel, gen_stage (Apache-2.0, in `mix.exs`), gin, gson, kotlinpoet, libuv, rack (MIT), ripgrep (Unlicense), Slim, taxonomy, Alamofire, changesets, cJSON, Claude-BugHunter.<br>- **Problem:** MediatR (now Lucky Penny's commercial license) and research-assistant-rag (Abhishek's own repo, no license file). Decision Issue opened, because MediatR's fixture is already in git history.<br>Then add `web/scanner-fixtures/ATTRIBUTION.md`. | Abhishek | `web/scanner-fixtures/` |
-| 5 | Python symbol rule: names and start lines must match the fixtures; end lines may differ (allowed difference, recorded in SPEC.md) | Abhishek | scanner tier 2 |
-| 6 | Token counts from streaming: `usageOf()` reads the last chunk's `usageMetadata`; the Studio uses non-streaming calls | Abhishek | `web/src/ai/usage.js` |
+| 1 | Extension: detect repo pages mainly from the URL (owner/repo pattern plus a reserved-path list); treat `route-pattern` only as a hint, in both formats (`/:user_id/:repository…` and the signed-in `/$owner/$repo/tree/$branch/$`) | Abhishek | `extension/` (PR #6; signed-in check manual) |
+| 2 | Extension: read both page-data formats for the ref (signed out, `refInfo` was read; signed in, the API fallback was used). Find the signed-in format, keep the URL-confirmation rule | Abhishek | `extension/` (PR #6; signed-in check manual) |
+| 3 | Extension: the button covers GitHub's ⋯ next to "Add file" when signed in. Move it, and test signed in and signed out at 1280, 1024, 800 and 400 px | Abhishek | `extension/` (PR #6; signed-in check manual) |
+| 4 | Fixture license check, before the repo goes public. Checked Nov 26:<br>- **Open source, keep:** Apollo-11 (public domain mark), cobra, django, equatable, FreeRTOS-Kernel, gen_stage (Apache-2.0, in `mix.exs`), gin, gson, kotlinpoet, libuv, rack (MIT), ripgrep (Unlicense), Slim, taxonomy, Alamofire, changesets, cJSON, Claude-BugHunter.<br>- **Problem:** MediatR (now Lucky Penny's commercial license) and research-assistant-rag (Abhishek's own repo, no license file). Decision Issue #1 opened, because MediatR's fixture is already in git history.<br>Then add `web/scanner-fixtures/ATTRIBUTION.md`. | Abhishek | `web/scanner-fixtures/` |
+| 5 | Python symbol rule: names and start lines must match the fixtures; end lines may differ (allowed difference, recorded in SPEC.md) | Abhishek | scanner tier 2 (recorded in SPEC; code next) |
+| 6 | Token counts from streaming: `usageOf()` reads the last chunk's `usageMetadata`; the Studio uses non-streaming calls | Abhishek | `web/src/ai/usage.js` (**done**, PR #3) |
 | 7 | Plain-language prompts: rules, examples and a code-run readability check (SPEC.md Studio step 4) | Abhishek | `web/src/ai/prompts.js` |
 | 8 | Apache-2.0 `LICENSE` at the repo root | Abhishek | repo root |
 | 9 | Make the repo public before submission (after #4) | Abhishek | GitHub settings |
-| 10 | The old Phase 1 workflow (`.github/workflows/walkthrough.yml`) runs on every push to `main` and fails. Make it manual-only (needs Abhishek's OK; an agent edit was blocked) | Abhishek | `.github/workflows/` |
+| 10 | The old Phase 1 workflow (`.github/workflows/walkthrough.yml`) ran on every push to `main` and failed | Abhishek | **done** (Issue #2) |
 
 The spike's hand-patched `spike/extension/content.js` stays uncommitted on
 purpose. The extension-builder redoes it properly in `extension/`.
