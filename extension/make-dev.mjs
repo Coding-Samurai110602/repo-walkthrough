@@ -1,7 +1,7 @@
 // Writes extension-dev/ (gitignored): the same extension with localhost settings, for development.
 // Load it unpacked instead of extension/ when running the Studio on localhost.
 //   node extension/make-dev.mjs [studioOrigin]     default http://localhost:5173
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +11,9 @@ const origin = process.argv[2] || "http://localhost:5173";
 if (!/^http:\/\/localhost(:\d{1,5})?$/.test(origin)) throw new Error("dev origin must be http://localhost[:port]");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
-for (const f of ["background.js", "content.js"]) cpSync(join(here, f), join(out, f));
+// Every file except the ones this script rewrites or that aren't part of the extension.
+const SKIP = new Set(["manifest.json", "config.js", "make-dev.mjs", "README.md"]);
+for (const f of readdirSync(here)) if (!SKIP.has(f)) cpSync(join(here, f), join(out, f), { recursive: true });
 const manifest = JSON.parse(readFileSync(join(here, "manifest.json"), "utf8"));
 manifest.name += " (dev)";
 manifest.externally_connectable.matches.push("http://localhost/*");

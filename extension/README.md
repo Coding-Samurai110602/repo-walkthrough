@@ -13,7 +13,8 @@ downloads the repo's zip for the Studio (pages can't fetch GitHub's zips themsel
    Click it, then **Use this repo**.
 
 For local development against `npm run dev` (localhost:5173), run `node extension/make-dev.mjs` and
-load `extension-dev/` instead. It is the same code, with localhost settings.
+load `extension-dev/` instead. It is the same code, with localhost settings. Both builds share the
+extension ID, so load one at a time.
 
 ## What it can do, and nothing more
 

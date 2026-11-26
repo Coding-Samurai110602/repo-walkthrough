@@ -38,7 +38,12 @@ async function apiJson(path) {
   const r = await fetch(API + path, { credentials: "omit",
     headers: { Accept: "application/vnd.github+json" } });
   const remaining = r.headers.get("x-ratelimit-remaining");
-  if (r.status === 403 || r.status === 429) throw new Error(`GitHub API limit reached (remaining ${remaining})`);
+  if ((r.status === 403 || r.status === 429) && remaining === "0") {
+    const reset = Number(r.headers.get("x-ratelimit-reset"));
+    const at = Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "within the hour";
+    throw new Error(`GitHub's hourly limit for this network is used up; it resets at ${at}`);
+  }
+  if (r.status === 403 || r.status === 429) throw new Error(`GitHub refused the request (${r.status})`);
   if (r.status === 404) return { status: 404, data: null, remaining };
   if (!r.ok) throw new Error(`GitHub API ${r.status}`);
   return { status: r.status, data: await r.json(), remaining };
@@ -53,7 +58,8 @@ async function resolveRef(owner, repo, rest) {
   if (!validRef(first)) throw new Error("bad ref");
   let best = null;
   for (const kind of ["heads", "tags"]) {
-    const { data } = await apiJson(`/repos/${owner}/${repo}/git/matching-refs/${kind}/${enc(first)}`);
+    const { status, data } = await apiJson(`/repos/${owner}/${repo}/git/matching-refs/${kind}/${enc(first)}`);
+    if (status === 404) throw new Error("repository not found, or private");
     for (const r of Array.isArray(data) ? data : []) {
       const name = String(r.ref || "").replace(`refs/${kind}/`, "");
       if (!validRef(name)) continue;
@@ -101,33 +107,36 @@ function originAllowed(origin) {
 chrome.runtime.onConnectExternal.addListener(port => {
   // externally_connectable already limits who can connect; check the origin again here.
   if (!originAllowed(port.sender?.origin || "")) { port.disconnect(); return; }
-  let busy = false;                       // one download per port at a time
+  let busy = false, connected = true;     // one download per port at a time
+  const aborter = new AbortController();  // a page that goes away stops its download
+  port.onDisconnect.addListener(() => { connected = false; aborter.abort(); });
+  const post = (m) => { if (connected) try { port.postMessage(m); } catch { connected = false; } };
   port.onMessage.addListener(async msg => {
     if (msg?.type !== "downloadZip") return;
-    if (busy) { port.postMessage({ type: "error", message: "a download is already running" }); return; }
-    busy = true;
     const { owner, repo, ref, kind } = msg;
     if (!validOwnerRepo(owner, repo) || !validRef(ref) || !["branch", "tag", "commit", "unknown"].includes(kind)) {
-      port.postMessage({ type: "error", message: "refused: invalid owner, repo or ref" });
+      post({ type: "error", message: "refused: invalid owner, repo or ref" });
       return;
     }
+    if (busy) { post({ type: "error", message: "a download is already running" }); return; }
+    busy = true;
     const url = `https://codeload.github.com/${owner}/${repo}/legacy.zip/${refPath(ref, kind)}`;
     const t0 = Date.now();
     try {
       // codeload answers directly; any redirect is refused, and the final URL must still be codeload.
-      const r = await fetch(url, { credentials: "omit", redirect: "error" });
+      const r = await fetch(url, { credentials: "omit", redirect: "error", signal: aborter.signal });
       if (!r.ok) throw new Error(`codeload ${r.status}`);
       if (!r.url.startsWith("https://codeload.github.com/")) throw new Error("unexpected response origin");
       const declared = Number(r.headers.get("content-length") || 0);
       if (declared > MAX_ZIP_BYTES) throw new Error(`zip is ${declared} bytes, over the limit`);
-      port.postMessage({ type: "start", url, declared });
+      post({ type: "start", url, declared });
       const reader = r.body.getReader();
       let total = 0, seq = 0, buf = [], bufLen = 0;
       const flush = () => {
         if (!bufLen) return;
         const out = new Uint8Array(bufLen); let o = 0;
         for (const b of buf) { out.set(b, o); o += b.length; }
-        port.postMessage({ type: "chunk", seq: seq++, b64: b64(out) });
+        post({ type: "chunk", seq: seq++, b64: b64(out) });
         buf = []; bufLen = 0;
       };
       for (;;) {
@@ -139,9 +148,9 @@ chrome.runtime.onConnectExternal.addListener(port => {
         if (bufLen >= CHUNK_BYTES) flush();
       }
       flush();
-      port.postMessage({ type: "done", bytes: total, chunks: seq, ms: Date.now() - t0 });
+      post({ type: "done", bytes: total, chunks: seq, ms: Date.now() - t0 });
     } catch (e) {
-      port.postMessage({ type: "error", message: String(e.message || e) });
+      post({ type: "error", message: String(e.message || e) });
     } finally {
       busy = false;
     }

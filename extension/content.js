@@ -25,7 +25,8 @@
     "trending", "users", "watching"]);
   const REPO_ROUTE = /^\/(?::user_id|\$owner)\/(?::repository|\$repo)(?:[/(]|$)/;
 
-  let hiddenForTab = false, alwaysHidden = false, current = null, lastHref = "";
+  let hiddenForTab = false, alwaysHidden = false, current = null, lastPath = "", navSeq = 0;
+  const refCache = new Map();   // "owner/repo/rest" -> resolved result, so a URL is resolved once
 
   // Same subset of git check-ref-format as the background worker.
   function validRef(ref) {
@@ -55,10 +56,10 @@
     const route = m?.content || "";
     return !route || REPO_ROUTE.test(route) || !route.startsWith("/");
   }
-  /** Every refInfo.name in GitHub's embedded JSON (both known formats), at most 2 MB per script. */
+  /** Every refInfo.name in GitHub's embedded page data (react-app and react-partial), at most 2 MB per script. */
   function refNamesFromPage() {
     const names = [];
-    const scripts = document.querySelectorAll('script[type="application/json"]');
+    const scripts = document.querySelectorAll('script[type="application/json"][data-target$="embeddedData"]');
     for (const s of scripts) {
       const text = s.textContent || "";
       if (text.length > 2_000_000 || !text.includes('"refInfo"')) continue;
@@ -75,18 +76,27 @@
     }
     return names;
   }
+  /** The longest page-data ref that the URL confirms at a segment boundary. */
   function refFromPage(rest) {
+    let best = null;
     for (const name of refNamesFromPage())
-      if (validRef(name) && (rest === name || rest.startsWith(name + "/"))) return name;
-    return null;
+      if (validRef(name) && (rest === name || rest.startsWith(name + "/")) && (!best || name.length > best.length)) best = name;
+    return best;
   }
   async function resolve(p) {
     if (!p.kind) return { ...p, ref: "HEAD", refKind: "default", via: "default branch (HEAD)" };
+    const key = `${p.owner}/${p.repo}/${p.rest}`;
+    if (refCache.has(key)) return { ...p, ...refCache.get(key) };
     const name = refFromPage(p.rest);
-    if (name) return { ...p, ref: name, refKind: "unknown", via: "page data" };
-    const r = await chrome.runtime.sendMessage({ type: "resolveRef", owner: p.owner, repo: p.repo, rest: p.rest });
-    if (r?.ok && validRef(r.ref)) return { ...p, ref: r.ref, refKind: r.kind, via: r.via };
-    return { ...p, ref: null, error: r?.error || "could not resolve the branch" };
+    let got;
+    if (name) got = { ref: name, refKind: "unknown", via: "page data" };
+    else {
+      const r = await chrome.runtime.sendMessage({ type: "resolveRef", owner: p.owner, repo: p.repo, rest: p.rest });
+      if (!(r?.ok && validRef(r.ref))) return { ...p, ref: null, error: r?.error || "could not resolve the branch" };
+      got = { ref: r.ref, refKind: r.kind, via: r.via };
+    }
+    refCache.set(key, got);
+    return { ...p, ...got };
   }
 
   function openStudio(owner, repo, ref, refKind) {
@@ -133,7 +143,7 @@
   const wrap = document.createElement("div"); wrap.className = "wrap";
   const fab = document.createElement("button");
   fab.className = "fab"; fab.type = "button";
-  fab.setAttribute("aria-label", "Repo Walkthrough"); fab.setAttribute("aria-haspopup", "menu");
+  fab.setAttribute("aria-label", "Repo Walkthrough"); fab.setAttribute("aria-controls", "rw-panel");
   fab.setAttribute("aria-expanded", "false"); fab.title = "Repo Walkthrough";
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
@@ -146,11 +156,13 @@
   svg.append(path); fab.append(svg);
 
   const menu = document.createElement("div");
-  menu.className = "menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+  // A disclosure panel (button + region), not an ARIA menu: it holds a text field, and Tab works normally.
+  menu.className = "menu"; menu.hidden = true; menu.id = "rw-panel";
+  menu.setAttribute("role", "region"); menu.setAttribute("aria-label", "Repo Walkthrough");
   const title = document.createElement("div"); title.className = "title"; title.textContent = "Repo Walkthrough";
   const sub = document.createElement("div"); sub.className = "sub";
   const mk = (label) => { const b = document.createElement("button"); b.type = "button"; b.className = "item";
-    b.setAttribute("role", "menuitem"); b.textContent = label; return b; };
+    b.textContent = label; return b; };
   const useBtn = mk("Use this repo");
   const pasteBtn = mk("Paste a link…");
   const libBtn = mk("My walkthroughs");
@@ -195,26 +207,34 @@
       return out;
     };
     // Top right first, as asked; then down the right edge; else the spot covering the fewest points.
-    let best = null;
-    for (let t = 96; t <= window.innerHeight - h - 16; t += 8) {
-      const hits = pts(t).filter(([x, y]) => blocked(x, y)).length;
-      if (!best || hits < best.hits) best = { top: t, hits };
-      if (hits === 0) break;
+    let top = null;
+    for (let t = 96; t <= window.innerHeight - h - 16 && top === null; t += 8)
+      if (!pts(t).some(([x, y]) => blocked(x, y))) top = t;   // stops at the first blocked point
+    if (top === null) {   // nowhere free: the spot covering the fewest points
+      let best = { top: 96, hits: Infinity };
+      for (let t = 96; t <= window.innerHeight - h - 16; t += 24) {
+        const hits = pts(t).filter(([x, y]) => blocked(x, y)).length;
+        if (hits < best.hits) best = { top: t, hits };
+      }
+      top = best.top;
     }
-    const top = best ? best.top : 96;
     wrap.style.top = `${top}px`;
     menu.classList.toggle("up", top > window.innerHeight / 2);
   }
   let placeTimer = 0;
   const schedulePlace = () => { clearTimeout(placeTimer); placeTimer = setTimeout(place, 150); };
   window.addEventListener("resize", schedulePlace);
+  // Controls can scroll under a fixed button (sticky headers): re-check after scrolling stops.
+  window.addEventListener("scroll", () => { if (menu.hidden) schedulePlace(); }, { passive: true });
 
   // ---------- menu behaviour ----------
   function setOpen(open) {
     menu.hidden = !open; fab.setAttribute("aria-expanded", String(open));
     if (open) (useBtn.disabled ? pasteBtn : useBtn).focus();
   }
-  fab.addEventListener("click", () => setOpen(menu.hidden));
+  fab.addEventListener("click", () => { if (menu.hidden) place(); setOpen(menu.hidden); });
+  // Close when focus leaves the button and panel (e.g. Tab past the last item).
+  root.addEventListener("focusout", e => { if (!menu.hidden && e.relatedTarget && !root.contains(e.relatedTarget)) setOpen(false); });
   root.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { setOpen(false); fab.focus(); } });
   document.addEventListener("click", e => { if (!menu.hidden && !e.composedPath().includes(host)) setOpen(false); });
   useBtn.addEventListener("click", () => {
@@ -255,19 +275,24 @@
   }
 
   async function update() {
-    if (location.href === lastHref) return;
-    lastHref = location.href;
+    // Only the path matters: line anchors (#L10) and query strings don't change owner, repo or ref.
+    if (location.pathname === lastPath) return;
+    lastPath = location.pathname;
+    const token = ++navSeq;
     const p = parsePath(location.pathname);
     if (!isRepoPage(p)) { current = null; render(); return; }
     current = { ...p, ref: null };
     render();
-    try { current = await resolve(p); } catch (e) { current = { ...p, ref: null, error: String(e?.message || e) }; }
+    let next;
+    try { next = await resolve(p); } catch (e) { next = { ...p, ref: null, error: String(e?.message || e) }; }
+    if (token !== navSeq) return;   // the reader has moved on; a late answer must not overwrite the new page
+    current = next;
     render();
     schedulePlace();
   }
   // GitHub navigates without full page loads: check on its events and on a slow timer as a backstop,
   // and re-place the button after each navigation, when the layout may have changed.
-  document.addEventListener("turbo:load", () => { lastHref = ""; update(); });
+  document.addEventListener("turbo:load", () => { lastPath = ""; update(); });
   window.addEventListener("popstate", update);
   setInterval(update, 800);
   update();
