@@ -1,0 +1,338 @@
+// Repo map v2 in JavaScript: a direct translation of walkthrough/scan.py (SPEC.md "Scanner port").
+// Tier 1: tree, binary and secret detection, SKIP_DIRS, skip rules, line counts, kinds, languages,
+// hashes, folders, modules. Symbols and imports come in tiers 2-4; until then every file has none,
+// and the edge-derived fields (edges, imported_by, isolated, tour_order, entry_files, import_audit)
+// are computed from no edges.
+//
+// No network here and nothing executed: the scanner takes bytes and returns a map.
+import {
+  VERSION, SKIP_DIRS, SECRET_PATTERNS, SECRET_ALLOW, SCRIPT_DIRS, ENTRY_NAMES, MAX_READ_BYTES,
+  BINARY_SNIFF_BYTES, MAX_EXPLAIN_LINES, MAX_FILES_EXPLAINED, MINIFIED_AVG_LINE, MINIFIED_MIN_BYTES,
+  GENERATED_HEAD_LINES, GENERATED_MARKERS, LOCK_NAMES, LOCK_PATTERNS,
+} from "./tables.js";
+import { fnmatch } from "./fnmatch.js";
+import { decode, countLines, countLinesBytes, cpSlice, cpCompare } from "./text.js";
+import { detect, detectShebang } from "./detect.js";
+
+const SKIP_DIR_SET = new Set(SKIP_DIRS), SECRET_ALLOW_SET = new Set(SECRET_ALLOW);
+const LOCK_NAME_SET = new Set(LOCK_NAMES), ENTRY_NAME_SET = new Set(ENTRY_NAMES), SCRIPT_DIR_SET = new Set(SCRIPT_DIRS);
+const basename = (p) => p.slice(p.lastIndexOf("/") + 1);
+// Maps keyed by repo paths use null-prototype objects: a folder named "constructor" or a file named
+// "__proto__" must be an ordinary key, as in Python.
+const dict = () => Object.create(null);
+const sorted = (arr) => [...arr].sort(cpCompare);
+
+/** scan.is_secret: true for files whose contents must never be read or shown. */
+export function isSecret(relPath) {
+  const name = basename(relPath).toLowerCase();
+  if (SECRET_ALLOW_SET.has(name)) return false;
+  return SECRET_PATTERNS.some(p => fnmatch(name, p));
+}
+
+/** os.walk's pruning in scan(): SKIP_DIRS and dot folders other than .github are never entered. */
+export function skippedDir(name) {
+  return SKIP_DIR_SET.has(name) || (name.startsWith(".") && name !== ".github");
+}
+
+/**
+ * What acquisition may do with a path before reading it (SPEC.md "Repo acquisition": the secret
+ * guard and SKIP_DIRS apply before an entry is inflated or fetched).
+ * @returns {"skip"|"secret"|"read"}  skip: under a pruned folder, never listed; secret: listed, never read
+ */
+export function pathPolicy(relPath) {
+  const parts = relPath.split("/");
+  for (const d of parts.slice(0, -1)) if (skippedDir(d)) return "skip";
+  return isSecret(relPath) ? "secret" : "read";
+}
+
+/** scan.module_of */
+export function moduleOf(relPath) {
+  const parts = relPath.split("/");
+  if (parts.length === 1) return "(root)";
+  if (parts[0] === "src" || parts[0] === "lib") {
+    if (parts.length >= 4) return parts.slice(0, 3).join("/");
+    return parts.length === 3 ? parts.slice(0, 2).join("/") : parts[0];
+  }
+  if ((parts[0] === "packages" || parts[0] === "apps" || parts[0] === "app") && parts.length > 2) return `${parts[0]}/${parts[1]}`;
+  return parts[0];
+}
+const folderModule = (folder) => (folder ? moduleOf(folder + "/_") : "(root)");
+
+/** scan._skip_reason */
+function skipReason(name, kind, lines, size, head) {
+  const low = name.toLowerCase();
+  if (LOCK_NAME_SET.has(low) || LOCK_PATTERNS.some(p => fnmatch(low, p))) return "lock file";
+  if (low.endsWith(".min.js") || low.endsWith(".min.css") || low.endsWith(".min.mjs")) return "minified";
+  if (kind !== "notebook" && size >= MINIFIED_MIN_BYTES && lines && size / lines > MINIFIED_AVG_LINE) return "minified";
+  const first = cpSlice(head.split("\n").slice(0, GENERATED_HEAD_LINES).join("\n"), 2000).toLowerCase();
+  if (GENERATED_MARKERS.some(m => first.includes(m))) return "generated";
+  if (lines > MAX_EXPLAIN_LINES) return "over MAX_EXPLAIN_LINES";
+  return null;
+}
+
+async function sha1hex(bytes) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes));
+  let s = "";
+  for (const b of d) s += b.toString(16).padStart(2, "0");
+  return s;
+}
+
+/** scan._read_file, on bytes already in memory: "binary", or {raw text or null, lines, sha, head, size}. */
+async function readFile(bytes) {
+  const head = bytes.subarray(0, BINARY_SNIFF_BYTES);
+  if (head.includes(0)) return "binary";
+  const size = bytes.length, sha = (await sha1hex(bytes)).slice(0, 12);
+  if (size <= MAX_READ_BYTES) {
+    const text = decode(bytes);
+    return { text, lines: countLines(text), sha, head: cpSlice(text, 4000), size };
+  }
+  return { text: null, lines: countLinesBytes(bytes), sha, head: decode(head), size };
+}
+
+/** Normalise a symlink's target against its folder; null if it leaves the repo. */
+function resolveLink(linkPath, target) {
+  if (target.startsWith("/")) return null;
+  const parts = linkPath.split("/").slice(0, -1);
+  for (const seg of target.split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") { if (!parts.length) return null; parts.pop(); }
+    else parts.push(seg);
+  }
+  return parts.join("/");
+}
+
+/**
+ * Walk the paths in os.walk order (top-down; at each folder: its symlinked folders, then its files,
+ * then its subfolders, each sorted by code point), with scan()'s pruning.
+ * Yields {type: "dirlink"|"file"|"filelink", path}.
+ */
+function* walk(paths, links, extraDirs = []) {
+  const root = { dirs: new Map(), files: [] };
+  const linkByPath = new Map(links.map(l => [l.path, l.target]));
+  const allPaths = [...paths, ...links.map(l => l.path)];
+  const dirPrefixes = new Set(extraDirs);   // every folder in the archive, pruned ones included
+  for (const p of allPaths) {
+    const parts = p.split("/");
+    for (let i = 1; i < parts.length; i++) dirPrefixes.add(parts.slice(0, i).join("/"));
+  }
+  const node = (dirParts) => {
+    let n = root;
+    for (const d of dirParts) {
+      if (!n.dirs.has(d)) n.dirs.set(d, { dirs: new Map(), files: [] });
+      n = n.dirs.get(d);
+    }
+    return n;
+  };
+  for (const p of allPaths) {
+    const parts = p.split("/");
+    const parent = node(parts.slice(0, -1));
+    const name = parts[parts.length - 1];
+    if (linkByPath.has(p)) {
+      const t = resolveLink(p, linkByPath.get(p));
+      // os.walk lists a link to a folder among the folders, anything else among the files.
+      if (t !== null && (t === "" || dirPrefixes.has(t))) { parent.dirs.set(name, { link: true }); continue; }
+      parent.files.push({ name, link: true });
+    } else parent.files.push({ name, link: false });
+  }
+  function* visit(n, prefix) {
+    const keep = [];
+    for (const d of sorted(n.dirs.keys())) {
+      if (skippedDir(d)) continue;
+      const child = n.dirs.get(d);
+      if (child.link) { yield { type: "dirlink", path: prefix + d }; continue; }
+      keep.push(d);
+    }
+    for (const f of [...n.files].sort((a, b) => cpCompare(a.name, b.name)))
+      yield { type: f.link ? "filelink" : "file", path: prefix + f.name };
+    for (const d of keep) yield* visit(n.dirs.get(d), prefix + d + "/");
+  }
+  yield* visit(root, "");
+}
+
+/**
+ * The repo map v2 for files already in memory.
+ * @param {Map<string, Uint8Array|null>} files  every regular file the acquisition listed; null = not read (secrets)
+ * @param {{repoName: string, source?: string, ref?: string, commit?: string,
+ *          links?: {path: string, target: string}[], dirs?: string[]}} opts
+ *        dirs: every folder path in the archive (pruned ones too), to tell folder links from file links
+ *
+ * Key order: JS objects list integer-like keys ("1", "2024") first, whatever order they were added
+ * in, so the key order of files, folders and modules can differ from Python's (SPEC.md "Allowed
+ * differences"). Use moduleOrder(map) for the modules in Python's order.
+ */
+export async function scan(files, opts) {
+  const out = dict(), skippedSecrets = [], skippedBinary = [], skippedLinks = [];
+  const order = [];
+  for (const item of walk([...files.keys()], opts.links || [], opts.dirs || [])) {
+    if (item.type === "dirlink" || item.type === "filelink") {
+      // Allowed difference (SPEC.md): Python follows a link to a file inside the repo; JS lists every link here.
+      skippedLinks.push(item.path);
+      continue;
+    }
+    if (isSecret(item.path)) { skippedSecrets.push(item.path); continue; }
+    order.push(item.path);
+  }
+  const read = await Promise.all(order.map(p => (files.get(p) ? readFile(files.get(p)) : Promise.resolve(null))));
+  order.forEach((rel, i) => {
+    const got = read[i];
+    if (got === "binary") { skippedBinary.push(rel); return; }
+    if (got === null) return;
+    let [lang, kind] = detect(rel);
+    const { head, lines, sha, size } = got;
+    if (lang === "text" && head && head.startsWith("#!")) lang = detectShebang(head.split("\n", 1)[0]) || lang;
+    const name = basename(rel);
+    const reason = skipReason(name, kind, lines, size, head || "");
+    out[rel] = {
+      path: rel, language: lang, kind, explain: reason ? "skip" : (kind === "code" ? "full" : "summary"),
+      skip_reason: reason, lines, sha, module: moduleOf(rel),
+      folder: rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "",
+      symbols: [], imports: [], imports_internal: [], unresolved: [], imported_by: [], is_script: false, entry: false,
+    };
+  });
+
+  const edges = [];   // tiers 3-4
+  for (const [p, f] of Object.entries(out)) {
+    f.entry = f.kind === "code" && f.language !== "text" &&
+      (ENTRY_NAME_SET.has(basename(p)) || f.is_script || (f.language === "shell" && SCRIPT_DIR_SET.has(p.split("/")[0])));
+  }
+  const entryPoints = sorted(Object.keys(out).filter(p => out[p].entry));
+
+  const full = Object.keys(out).filter(p => out[p].explain === "full")
+    .sort((a, b) => (out[b].lines - out[a].lines) || cpCompare(a, b));
+  for (const p of full.slice(MAX_FILES_EXPLAINED)) out[p].explain = "summary";
+
+  const folders = buildFolders(out);
+  const modules = await buildModules(out, folders, edges);
+  const readme = sorted(Object.keys(out)).find(p => !p.includes("/") && basename(p).toLowerCase().startsWith("readme")) ?? null;
+  return {
+    version: VERSION,
+    root_name: opts.repoName,
+    files: out,
+    folders,
+    modules,
+    edges,
+    entry_points: entryPoints,
+    readme,
+    tree: treeText(out),
+    skipped_secrets: skippedSecrets,
+    skipped_binary: skippedBinary,
+    skipped_links: skippedLinks,
+    resolvers: [],
+    import_audit: audit(modules),
+    has_package_json: Object.hasOwn(out, "package.json"),
+    source: opts.source ?? null,
+    ref: opts.ref ?? null,
+    commit: opts.commit ?? null,
+  };
+}
+
+/** scan._folders */
+function buildFolders(files) {
+  const folders = dict();
+  folders[""] = { path: "", parent: null, depth: 0, module: "(root)", files: [], subfolders: [], code_lines: 0 };
+  for (const p of sorted(Object.keys(files))) {
+    const parts = p.split("/");
+    for (let depth = 1; depth < parts.length; depth++) {
+      const d = parts.slice(0, depth).join("/");
+      if (!Object.hasOwn(folders, d)) {
+        const parent = parts.slice(0, depth - 1).join("/");
+        folders[d] = { path: d, parent, depth, module: folderModule(d), files: [], subfolders: [], code_lines: 0 };
+        folders[parent].subfolders.push(d);
+      }
+    }
+    const folder = parts.slice(0, -1).join("/");
+    folders[folder].files.push(p);
+    if (files[p].kind === "code") {
+      for (let d = folder; ; d = folders[d].parent) {
+        folders[d].code_lines += files[p].lines;
+        if (d === "") break;
+      }
+    }
+  }
+  return folders;
+}
+
+const rank = (files, p) => [-files[p].imported_by.length, p];
+const byRank = (files) => (a, b) => {
+  const [x, y] = [rank(files, a), rank(files, b)];
+  return (x[0] - y[0]) || cpCompare(x[1], y[1]);
+};
+
+/** scan.tour_order */
+export function tourOrder(files, members) {
+  const core = members.filter(p => (files[p].kind === "code" || files[p].kind === "notebook") && files[p].explain !== "skip");
+  const coreSet = new Set(core);
+  const importedInside = new Set();
+  for (const p of core) for (const t of files[p].imports_internal) if (coreSet.has(t) && t !== p) importedInside.add(t);
+  const entries = core.filter(p => files[p].entry).sort(byRank(files));
+  const roots = core.filter(p => !importedInside.has(p) && !files[p].entry).sort(byRank(files));
+  const order = [], seen = new Set(), queue = [];
+  for (const p of [...entries, ...roots]) if (!seen.has(p)) { seen.add(p); order.push(p); queue.push(p); }
+  while (queue.length) {
+    const p = queue.shift();
+    const next = files[p].imports_internal.filter(t => coreSet.has(t) && !seen.has(t)).sort(byRank(files));
+    for (const t of next) { seen.add(t); order.push(t); queue.push(t); }
+  }
+  order.push(...sorted(core.filter(p => !seen.has(p))));
+  order.push(...sorted(members.filter(p => !coreSet.has(p) && files[p].explain !== "skip")));
+  order.push(...sorted(members.filter(p => !coreSet.has(p) && files[p].explain === "skip")));
+  return order;
+}
+
+/** scan._modules */
+async function buildModules(files, folders, edges) {
+  const modules = dict();
+  for (const [p, f] of Object.entries(files)) {
+    const m = (modules[f.module] ??= { id: f.module, files: [], code_lines: 0, depends_on: new Set(), used_by: new Set() });
+    m.files.push(p);
+    if (f.kind === "code") m.code_lines += f.lines;
+  }
+  for (const e of edges) {
+    const a = files[e.from].module, b = files[e.to].module;
+    if (a !== b) { modules[a].depends_on.add(b); modules[b].used_by.add(a); }
+  }
+  const enc = new TextEncoder();
+  for (const [mid, m] of Object.entries(modules)) {
+    m.files = sorted(m.files);
+    m.depends_on = sorted(m.depends_on);
+    m.used_by = sorted(m.used_by);
+    m.sha = (await sha1hex(enc.encode(m.files.map(p => files[p].sha).join("")))).slice(0, 12);
+    m.folders = sorted(Object.keys(folders).filter(d => folders[d].module === mid));
+    m.entry_files = sorted(m.files.filter(p => files[p].entry));
+    m.isolated = !m.depends_on.length && !m.used_by.length;
+    m.tour_order = tourOrder(files, m.files);
+  }
+  const ids = Object.keys(modules).sort((a, b) => (modules[b].code_lines - modules[a].code_lines) || cpCompare(a, b));
+  const outModules = dict();
+  for (const id of ids) outModules[id] = modules[id];
+  return outModules;
+}
+
+/** scan._audit, with no imports yet (tiers 3-4 fill it). */
+function audit(modules) {
+  const out = dict();
+  for (const mid of Object.keys(modules))
+    out[mid] = { resolved: 0, external: 0, system: 0, unresolved: 0, dynamic: 0, unresolved_examples: [] };
+  return out;
+}
+
+/** scan.tree_text */
+export function treeText(files, maxLines = 300) {
+  let lines = [];
+  const seen = new Set();
+  for (const p of sorted(Object.keys(files))) {
+    const parts = p.split("/");
+    for (let depth = 0; depth < parts.length - 1; depth++) {
+      const d = parts.slice(0, depth + 1).join("/");
+      if (!seen.has(d)) { seen.add(d); lines.push("  ".repeat(depth) + parts[depth] + "/"); }
+    }
+    lines.push("  ".repeat(parts.length - 1) + parts[parts.length - 1]);
+  }
+  if (lines.length > maxLines) lines = [...lines.slice(0, maxLines), `... ${lines.length - maxLines} more entries`];
+  return lines.join("\n");
+}
+
+/** The modules in Python's order (largest code_lines first, then id), whatever the object's key order. */
+export function moduleOrder(map) {
+  return Object.keys(map.modules).sort((a, b) => (map.modules[b].code_lines - map.modules[a].code_lines) || cpCompare(a, b));
+}
