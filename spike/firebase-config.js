@@ -4,10 +4,12 @@
 // client code when it is used only with Firebase APIs. Never put a Gemini API key or an App Check
 // debug token string in this file. See docs/firebase-setup.md.
 export const firebaseConfig = {
-  apiKey: "REPLACE_ME",
-  authDomain: "REPLACE_ME.firebaseapp.com",
-  projectId: "REPLACE_ME",
-  appId: "REPLACE_ME",
+  apiKey: "AIzaSyC3SpDD_EektidI5U9pt46ccEGMiwMeG_s",
+  authDomain: "repo-walkthrough.firebaseapp.com",
+  projectId: "repo-walkthrough",
+  storageBucket: "repo-walkthrough.firebasestorage.app",
+  messagingSenderId: "633910380656",
+  appId: "1:633910380656:web:5db581a10dcccc62b98cb5",
 };
 
 // Public site key from Google Cloud → Security → reCAPTCHA (a Web, score-based key). On localhost
