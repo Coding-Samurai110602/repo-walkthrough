@@ -845,6 +845,23 @@ build. Nothing here is built yet except the day 1 spikes (`spike/`).
 6. `--export-map` and uploaded maps are dropped. "Demo maps" become instant
    demos (pre-published walkthroughs), no longer needed for judges to try it.
 
+**Changes in A3** (Nov 26; these win over anything older in this section):
+1. **Two people.** Abhishek and Ashish split the work along the line in
+   "Ownership (A3)". The functions between the two halves are fixed in
+   "Interfaces (A3)", and each side builds against fakes until the other's real
+   code lands. `plan.md` at the repo root is the entry point for both of us.
+2. **Repo questions use retrieval first.** Layer 1 is structural facts from the
+   walkthrough data, Layer 2 is keyword search over the notes, and Layer 3 is a
+   tool-using cloud answerer. All three ship. Good retrieval lets more repo
+   questions fit on-device. The routing table below is updated.
+3. **Measured since A2** (see "Findings, Nov 25–26"): the Firebase project is
+   set up; the cloud path works with App Check; streaming responses carry no
+   `usageMetadata`; the explanations were accurate but too technical; Ashish's
+   Mac is the on-device test machine; the extension broke on GitHub's
+   signed-in pages.
+4. Python symbols: names and start lines must match the fixtures; end lines
+   may differ. This is an allowed difference.
+
 ### What changes, in one paragraph
 
 Every AI call moves from the Python pipeline into the browser and goes through
@@ -856,8 +873,9 @@ for the repo and branch on screen. Two products sit on Firebase Hosting: the
 model, once), edits it and publishes it to Firestore; and
 the **Viewer**, where anyone with the link reads the tour and asks a chat panel
 that knows where they are. Questions about the code on screen are answered by
-**Gemini Nano on the reader's device**; questions about the whole repo go to the
-cloud. Once a walkthrough has loaded, the tour and the on-device chat keep
+**Gemini Nano on the reader's device**. Questions about the whole repo go
+through retrieval first, then on-device, or to the cloud answerer when they
+need tools. Once a walkthrough has loaded, the tour and the on-device chat keep
 working offline.
 
 ### Verified SDK facts this contract relies on
@@ -907,6 +925,64 @@ and with real requests. "Measured" means a real response, in headless Chrome
 | Load unpacked: `chrome://extensions` → Developer mode → Load unpacked. Automated tests load it through CDP `Extensions.loadUnpacked` (`--remote-debugging-pipe --enable-unsafe-extension-debugging`), which worked in Chrome 158. | [hello world](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world); measured |
 | `fflate@0.8.3` (MIT, no dependencies). Its unzip API doesn't expose external attributes, so it can't see symlinks. We read the central directory ourselves and use fflate's streaming `Inflate` only to inflate. We push 16 KB slices and stop as soon as the output passes the entry's declared size, which bounds memory and work: a 200 MB zero bomb declared as 10 bytes is refused in 21 ms. | `fflate/lib/index.d.ts` 0.8.3; measured |
 
+### Findings, Nov 25–26
+
+**Firebase console (done by Abhishek):**
+- project `repo-walkthrough`;
+- AI Logic with the Gemini Developer API;
+- web app registered;
+- App Check with Fraud Defense (reCAPTCHA): registered, Basic enforcement on
+  AI Logic, replay protection off, Abhishek's debug token registered;
+- Firestore `(default)` in `nam5`, production mode;
+- Google sign-in, with the authorized domains set;
+- Firebase CLI installed and logged in.
+
+The web config and the reCAPTCHA site key are in `spike/firebase-config.js`.
+Both are public by design.
+
+**Hybrid spike, cloud run (Abhishek's Mac):**
+- App Check token obtained.
+- `gemini-3.5-flash-lite` explained `walkthrough/check.py` in 2.3 s, with the
+  first chunk at 1.4 s.
+- Structured JSON parsed, and all 4 cited ranges were correct.
+- `inferenceSource` was `in_cloud`.
+- **`usageMetadata` was null in the streaming response.** The SDK code
+  explains it: `aggregateResponses` in `@firebase/ai` 3.1.0 builds the final
+  response without `usageMetadata`, but each streamed chunk carries it. So:
+  - Studio calls use `generateContent` (not streaming) and read
+    `response.usageMetadata`;
+  - streaming callers take `usageMetadata` from the last chunk that has one;
+  - a missing count is shown as "—", never as 0.
+- The explanation was accurate but too technical. Prompts must push harder for
+  plain language (see the fix list in `plan.md`).
+
+**On-device:**
+- Abhishek's Mac reports Nano `downloadable`, but has 9.4 GB free (22 GB is
+  needed), so no on-device testing there.
+- Ashish's MacBook Pro M3 Pro (18 GB RAM, 85 GB free, macOS 26.6.2,
+  Chrome 158) reports `available`. It is the on-device machine.
+
+**Zip spike, signed in to GitHub:**
+- Both direct downloads were blocked by CORS.
+- Via the extension: OK (230 KB, commit from the zip comment).
+- Trees + raw: OK, with the same commit and 66 files.
+
+**Extension bugs found signed in:**
+1. `route-pattern` is now `/$owner/$repo/tree/$branch/$`, not
+   `/:user_id/:repository/…`, so the button didn't appear. A hand patch of the
+   spike's regex is uncommitted.
+2. The ref came from the API fallback, not page data, so the `refInfo` format
+   changed too.
+3. The button covers GitHub's ⋯ button next to "Add file" in the signed-in
+   layout.
+
+So the real extension:
+- detects repo pages **mainly from the URL** (owner/repo pattern plus a list of
+  reserved top-level paths), with `route-pattern` (either format) only as a
+  hint;
+- reads both page-data formats;
+- is tested signed in.
+
 ### Architecture
 
 ```
@@ -923,19 +999,7 @@ and with real requests. "Measured" means a real response, in headless Chrome
                                        Firebase AI Logic ─► Gemini (cloud)    Gemini Nano in Chrome
 ```
 
-| Piece | Paths | Owner subagent |
-|---|---|---|
-| JS scanner: zip reading, tree, binary/secret detection, skip rules, lines, folders, modules, hashes, symbols, imports, resolvers (repo map v2). Pure: no network | `web/src/scanner/` | scanner-builder |
-| Repo acquisition: ref resolution, extension handoff, trees + raw fallback, limits | `web/src/acquire/` | scanner-builder |
-| Oracle fixtures and the comparison test | `web/scanner-fixtures/`, `web/test/scanner.test.js` | scanner-builder |
-| Chrome extension | `extension/` | extension-builder |
-| Firebase wiring: app init, App Check, Auth, Remote Config, rules, Hosting, emulators | `web/src/firebase/`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json` | firebase-builder |
-| Generation core: limiter, quota, retries, cache, prompts, schemas, grounding | `web/src/ai/` | studio-builder |
-| Studio UI and its pipeline; library page (`/library`) | `web/src/studio/`, `web/src/library/` | studio-builder |
-| Viewer: port of `viewer/index.html`, Firestore loading, offline copy, creator notes display | `web/src/viewer/`, `web/src/sw.js` | viewer-builder |
-| Chat panel, location tracking, routing, badges | `web/src/chat/` | chat-builder |
-| Build config and dependencies | `web/package.json`, `web/vite.config.js` | firebase-builder; others ask |
-| Day 1 spikes (throwaway, not wired in) | `spike/`, `spike/extension/` | — |
+Ownership is in "Ownership (A3)" below, which replaces the A2 table.
 
 The Python pipeline (`walkthrough/pipeline.py`, `check.py`, `prompts.py`,
 `schema.py`), the local app (`app/`) and the Python scanner (`walkthrough/scan.py`,
@@ -972,6 +1036,15 @@ fills in.
    symbol table, `ref_problem` on every model ref, 12-stop module tours,
    at most 8 flows with Jaccard de-duplication. Prompts are ported from
    `walkthrough/prompts.py` with `NOTES_VERSION` bumped to `v3.0`.
+   **Plain language first** (the Nov 26 spike was accurate but too
+   technical):
+   - `plain` is written for someone who has never seen this codebase, in
+     short sentences, saying what the code is for before how it works;
+   - jargon goes in `technical` only;
+   - each prompt carries one good and one bad example of a plain note;
+   - the check is a readability rule run by code (average sentence length and
+     a list of banned jargon words in `plain`), which flags notes for one
+     rewrite.
 5. **Progress UI:** the rings, grouped item lists and capped log from
    `app/static/index.html`, fed by the Phase 1c event contract emitted in the
    browser. `model_call` adds `source` (`on_device`|`in_cloud`), shown as a
@@ -1143,10 +1216,11 @@ per repo `<name>.map.json.gz` and `<name>.meta.json` (`source`, `commit`, zip
 SHA-256, entries, symlinks, Python version 3.12.7, scanner commit). Rebuilding
 gives byte-identical files. 2.4 MB compressed in total.
 
-**Allowed differences** (each needs a reason here; the list starts with one):
+**Allowed differences** (each needs a reason here):
 
 | Difference | Reason | Fixtures affected |
 |---|---|---|
+| Python symbols (from `ast` in Python, a tokenizer in JS): `end_line` and `exact` may differ. `name`, `kind`, `parent` and `line` must match. | JS has no `ast`. The start of a symbol is what refs and tours depend on; end lines only widen or narrow a highlight. Decided by Abhishek on Nov 26. | all with Python code |
 | A symlink to a file *inside* the repo: Python follows it and lists the target's content under the link's path. JS lists it in `skipped_links`. | The contract says symlink entries are skipped, and a zip stores a link as its target path, not the file. Folder links are already in `skipped_links` in both scanners. | none (ripgrep's one link is a folder link and matches) |
 
 ### Chrome extension (`extension/`)
@@ -1161,7 +1235,12 @@ A thin front door. The hosted Studio and Viewer work without it.
   with no remote code, no `eval`, and CSP `script-src 'self'`.
 - **Reads from GitHub pages only owner, repo and ref:**
   - owner and repo from the URL;
-  - "is this a repo page" from `<meta name="route-pattern">`;
+  - "is this a repo page" mainly from the URL: the owner/repo pattern, and a
+    first segment not in GitHub's reserved list (`settings`, `orgs`,
+    `topics`, `marketplace`, `features`, `explore`, …). `<meta
+    name="route-pattern">` is only a hint, in either format
+    (`/:user_id/:repository…` or `/$owner/$repo…`, the signed-in one seen on
+    Nov 26);
   - on `/tree/` and `/blob/` pages, the ref from the embedded
     `refInfo.name`, accepted only when it passes `validRef` and the URL path
     starts with it at a segment boundary, so stale data after in-page
@@ -1176,7 +1255,7 @@ A thin front door. The hosted Studio and Viewer work without it.
   - It is a real `<button>` with `aria-haspopup` and `aria-expanded`. Escape
     closes the menu, focus moves into the menu, and focus outlines are
     visible.
-  - It shows only on repo pages (route-pattern), and follows GitHub's in-page
+  - It shows only on repo pages (the URL rule above), and follows GitHub's in-page
     navigation (`turbo:load`, `popstate`, and an 800 ms URL check).
   - Dismissible: "Hide this button" for the tab, and "Always hide", which
     the toolbar icon undoes.
@@ -1217,15 +1296,8 @@ A thin front door. The hosted Studio and Viewer work without it.
 
 ### Chat panel
 
-**Location.** The viewer publishes a `ReaderLocation` whenever the reader moves:
-
-```js
-{ walkthrough: "<id>", repo: "owner/name", commit: "abc1234",
-  view: "tour" | "file" | "module" | "folder" | "map",
-  module: "src/api", tour: { kind: "module", title: "Tour of src/api", stop: 3, of: 9 },
-  file: "src/api/routes.py", symbol: "handle_query",
-  visible: { start: 120, end: 168 } }   // from the code panel's scroll position
-```
+**Location.** The viewer publishes a `ReaderLocation` whenever the reader moves.
+"Interfaces (A3)" has the exact shape and the functions to read it.
 
 **Scope.** Code decides first, so the choice is explainable and free:
 - **repo** if the question names a file, module or symbol that is not in the
@@ -1247,9 +1319,10 @@ focusing it with the keyboard, shows the reason.
 | Same, but Nano unavailable or still downloading | SDK falls back to cloud | "Cloud: the on-device model isn't available in this browser (<availability>)" | A good answer still beats no answer. Availability comes from `LanguageModel.availability()`. |
 | Same, but context over the budget | `ONLY_IN_CLOUD` | "Cloud: this context is too long for the on-device model" | Nano's limit is 9216 tokens and the SDK can't count tokens in hybrid mode, so code estimates by characters. |
 | Nano available but the call threw (e.g. `QuotaExceededError`) | retry `ONLY_IN_CLOUD` | "Cloud: the on-device model failed (<error name>)" | The SDK does not fall back after an on-device error, so our router does. With streaming, the error can surface while reading `stream` or awaiting `response`, after the call returned. The router catches there too, and drops the partial text. |
-| Scope **repo** | `PREFER_IN_CLOUD` | "Cloud: answering about the whole repo needs more context than the on-device model holds" | Needs the overview, every module summary and retrieved file notes. |
-| Scope **repo**, offline | SDK falls back to device | "On this device: you're offline, so this answer uses only the walkthrough's summaries and may be incomplete" | Offline reading is a promise. Answer from what's saved, and say so. |
-| Private mode on (reader's toggle) | `ONLY_ON_DEVICE` | "On this device: private mode" | The reader chose privacy. Repo questions are answered from summaries or refused, and nothing goes to the cloud. |
+| Scope **repo**, and retrieval (Layers 1 and 2) answers it within `device_max_input_chars` with `needsTools: false` | `PREFER_ON_DEVICE` with the retrieved context | "On this device: the walkthrough's own data was enough to answer" | Structural facts and the right notes are small. Retrieval turns many repo questions into small ones. |
+| Scope **repo**, retrieval not enough (`needsTools`, or too long) | Layer 3: the cloud answerer with tools (`ONLY_IN_CLOUD`) | "Cloud: this needed a search across the repo with tools" | Function calling exists only in the cloud. The tools are Layers 1 and 2 plus reading lines at `commit`. |
+| Scope **repo**, offline | on-device with Layers 1 and 2 only | "On this device: you're offline, so this answer uses only what's saved and may be incomplete" | Offline reading is a promise. Answer from what's saved, and say so. |
+| Private mode on (reader's toggle) | `ONLY_ON_DEVICE`, Layers 1 and 2 only | "On this device: private mode" | The reader chose privacy. Nothing goes to the cloud. A question that needs Layer 3 gets an honest "can't answer that privately". |
 
 The routing values (`routing.here`, `routing.repo`, `device_max_input_chars`,
 model names) come from Remote Config, with these rules as code defaults.
@@ -1282,19 +1355,310 @@ QUESTION
 <reader's question>
 ```
 
-Scope **repo** replaces STOP NOTE and CODE with OVERVIEW, the MODULES list (one
-plain line each), and up to 6 FILE NOTES picked by keyword overlap with the
-question, within the cloud budget.
+Scope **repo** replaces STOP NOTE and CODE with the `context` text from
+`retrieve()` ("Interfaces (A3)"): FACTS from Layer 1, then NOTES from Layer 2,
+within the budget given.
 
 **Answer shape** (structured output, both paths):
-`{answer: string, citations: [{file, start, end}], show: {kind, target} | null}`.
+`{answer: string, citations: [{file, start_line, end_line}], show: {kind, target} | null}`.
+Lines are 1-based and inclusive everywhere (`Ref`, `ReaderLocation.visible`,
+`read_lines`).
 
-**Citations are grounded by code.** The port of `check.ref_problem` and
-`find_symbol` in `web/src/ai/grounding.js` checks three things: the file is in
+**Citations are grounded by code.** `checkCitation()` in
+`web/src/ai/grounding.js` ("Interfaces (A3)"), the port of `check.ref_problem`,
+checks three things: the file is in
 the walkthrough, the range is valid and within the file's `lines`, and, for
 on-device answers, the file was in the prompt. Only citations that pass become
 links (to the code panel and to GitHub at `commit`). The others show as plain
 text with an amber "unverified" mark.
+
+### Ownership (A3)
+
+Two people, Abhishek and Ashish. Each owns paths, and each Claude Code session
+stays in its owner's paths. A change to the other person's code starts as a
+GitHub Issue, never as an edit.
+
+| Piece | Paths | Person | Agent |
+|---|---|---|---|
+| Firebase wiring: init, App Check, Auth, Remote Config, settings, rules + tests, Hosting, build | `web/src/firebase/`, `web/package.json`, `web/vite.config.js`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `web/test/rules.test.js` | Abhishek | firebase-builder |
+| Fakes for every interface (Ashish asks for changes through an Issue) | `web/src/fakes/` | Abhishek | firebase-builder |
+| App shell and dev page, committed dev data | `web/index.html`, `web/dev/`, `web/src/dev/`, `web/public/` | Abhishek | firebase-builder |
+| Python scanner (frozen oracle); Phase 1 viewer until it's ported | `walkthrough/scan.py`, `walkthrough/langs/`; `viewer/` | Abhishek | scanner-builder; viewer-builder |
+| JS scanner, acquisition, fixtures | `web/src/scanner/`, `web/src/acquire/`, `web/scanner-fixtures/`, `web/test/scanner.test.js` | Abhishek | scanner-builder |
+| Generation core: limiter, quota, retries, cache, prompts, schemas, grounding | `web/src/ai/` | Abhishek | studio-builder |
+| Studio and library | `web/src/studio/`, `web/src/library/` | Abhishek | studio-builder |
+| Layer 3: cloud answerer with tools | `web/src/answerer/` | Abhishek | studio-builder |
+| Walkthrough data loading (Firestore, static, offline copy), viewer, location | `web/src/data/`, `web/src/viewer/`, `web/src/sw.js` | Abhishek | viewer-builder |
+| Chrome extension | `extension/` | Abhishek | extension-builder |
+| On-device wrapper: availability, download with progress, calls | `web/src/ondevice/` | Ashish | chat-builder |
+| Retrieval Layers 1 and 2, and `retrieve()` | `web/src/retrieval/` | Ashish | chat-builder |
+| Chat panel, router (scope, routing, badges and reasons, cloud fallback, offline, private mode) | `web/src/chat/` | Ashish | chat-builder |
+| Private-mode generation experiment (Nano writes explanations from a local folder) | `experiments/private-generation/` | Ashish | chat-builder |
+| Hybrid spike on-device runs (reported in Issues; `spike/` itself has no owner); the demo video | — | Ashish | — |
+| Tests | `web/test/<area>/` mirrors the owner of `web/src/<area>/` (e.g. `web/test/retrieval/` is Ashish's); `web/test/rules.test.js`, `web/test/scanner.test.js`, `web/test/build.test.js` are Abhishek's | per area | the area's agent |
+| Shared docs and templates: `plan.md`, `SPEC.md`, `AGENTS.md`, `.github/` | | both, through PRs | reviewer |
+
+### Interfaces (A3)
+
+These are the only calls that cross between the two halves. All are ES
+modules in `web/src/`. Types are JSDoc-style here and must also be JSDoc in
+the code. **An interface changes only through an Issue labelled `interface`,
+then one PR that updates this section and both sides' code.**
+
+Shared types (from Walkthrough data v2, `walkthrough/schema.py`):
+
+```js
+/** @typedef {{file: string, start_line: number, end_line: number}} Ref */
+// Index: {schema_version: 2, repo, source, commit, visibility, generated_at, model, stats, tree,
+//   graph: {nodes: [{id, files, code_lines, isolated}], edges: [{from, to, count}]},   // module level
+//   overview: {summary, stack, how_to_run}, directories, glossary: [{term, meaning, ref}],
+//   first_steps: [{task, where, ref}], modules: [ModuleSummary], flows: [Tour], unsupported, parts}
+// Part: {schema_version: 2, module, folders: [FolderNote], files: [FileNote], tour: Tour|null,
+//   file_edges: [{from, to, external_module|null}]}
+// FileNote: {path, language, kind, lines, sha, explained, skip_reason, plain, how_it_fits, technical,
+//   symbols: [SymbolNote], imports: [path], imported_by: [path], unresolved: [{spec, line, reason}],
+//   gotchas, note?}
+// SymbolNote: {name, kind, parent, ref: Ref, plain, technical}
+// Tour: {kind: "module"|"flow", module, title, summary, stops: [TourStop], also_in_module}
+// TourStop: {title, explanation, technical, ref: Ref, symbol, module, check, check_reason, note?}
+```
+
+What the data really holds, which Layer 1 relies on:
+- `FileNote.imports` and `imported_by` are repo paths, resolved by the scanner.
+  They are the map's `imports_internal` and `imported_by`.
+- **Rule for the Studio port (A3):** `FileNote.symbols` holds **every**
+  symbol in the scanner's table for **every** listed file, including
+  summarised, skipped and failed files and notebooks. Each is matched to the
+  table by `(name, parent, line)`, with a `ref` from the table
+  (`start_line` = `line`, `end_line` = `end_line`). Symbols the model explained
+  also carry `plain` and `technical`. A table symbol whose range fails
+  `ref_problem` is kept with its range clamped to the file and a note in
+  `unsupported`.
+- The Python pipeline did less. `symbol_notes(..., with_table=True)` adds
+  table symbols only for explained, non-notebook files, and drops duplicate
+  qualified names: 9 in cobra, 41 in Django. So Phase 1 outputs and
+  `viewer/sample-v2*.json` are incomplete, but `walkthroughFromMap()` follows
+  the rule.
+- Module-level imports are `index.graph.edges`. File-level edges per module are
+  `part.file_edges`.
+- The old `viewer/sample-v2*.json` predates the every-symbol rule (147 symbols;
+  the scanner finds 278). `walkthroughFromMap()` gives complete symbols.
+
+#### 1. `web/src/firebase/index.js`: what the rest of the app imports
+
+Implemented by Abhishek (firebase-builder), and called by everyone. There is no
+fake: the module is real from the foundation PR. With placeholder or missing
+config it still loads, and `ready()` resolves with `{ok: false, reason}`.
+
+```js
+export const app;            // FirebaseApp
+export const appCheck;       // AppCheck | null (null only when the config is a placeholder)
+export const ai;             // AI from getAI(app, {backend: new GoogleAIBackend()})
+export const db;             // Firestore
+export const auth;           // Auth
+export const rc;             // RemoteConfig
+export const isLocal;        // boolean: location.hostname === "localhost"
+/** Fetch and activate Remote Config (2 s timeout; offline uses the last values or defaults). Never throws. */
+export function ready(): Promise<{ok: boolean, reason: string | null}>;
+/** A Remote Config value, parsed to the type of its default in web/src/firebase/settings.js. */
+export function setting(key: string): string | number | boolean | object;
+/** A cloud-only model for a purpose; model name and generation config from settings. */
+export function cloudModel(purpose: "studio" | "chat" | "answerer",
+                           params?: {generationConfig?, systemInstruction?, tools?}): GenerativeModel;
+```
+
+Ashish builds his own hybrid and on-device models with `getGenerativeModel(ai,
+{mode, onDeviceParams, inCloudParams})`, importing `ai` from here.
+`settings.js` holds the defaults for every Remote Config key ("Remote Config
+parameters").
+
+#### 2. `WalkthroughData`: the loaded walkthrough
+
+Implemented by Abhishek in `web/src/data/` (viewer-builder), and called by the
+viewer, the chat, retrieval and the answerer. The fake is
+`web/src/fakes/walkthrough-data.js`:
+- `loadSampleWalkthrough()` reads the committed sample
+  (`web/public/dev-data/sample-v2*.json`, copied from `viewer/`);
+- `walkthroughFromMap(map, {source, commit, id})` turns any
+  `web/scanner-fixtures/*.map.json.gz` into a structure-complete walkthrough
+  with empty notes, for real repos up to Django's 5,650 files.
+
+```js
+/** @typedef {object} WalkthroughData
+ * @property {string} id                     link id, or "sample" / "fixture:<name>"
+ * @property {object} index                  Data v2 index (above)
+ * @property {(module: string) => Promise<object>} part   one module's Part; cached; works offline once saved
+ * @property {() => Promise<object[]>} allParts            every Part, loaded once and cached
+ * @property {(path: string) => Promise<string | null>} fileText
+ *           code at index.commit (raw.githubusercontent.com, or the offline copy); null if unavailable
+ * @property {boolean} offline              true when served from the saved copy */
+export function loadWalkthrough(id: string): Promise<WalkthroughData>;
+```
+
+#### 3. `ReaderLocation`: where the reader is
+
+Implemented by Abhishek in `web/src/viewer/location.js`, and called by the
+chat (Ashish). The fake is `web/src/fakes/location.js`, which has the same two
+functions plus `setFakeLocation(partial)` for tests and a dev panel.
+
+```js
+/** @typedef {object} ReaderLocation
+ * @property {string} walkthrough            WalkthroughData.id
+ * @property {string} repo                   "owner/name"
+ * @property {string} commit                 full sha
+ * @property {"map"|"module"|"folder"|"file"|"tour"} view
+ * @property {string|null} module
+ * @property {string|null} folder
+ * @property {string|null} file
+ * @property {string|null} symbol             a symbol name on screen, if one is selected
+ * @property {{kind: "module"|"flow", module: string|null, flow: number|null, title: string,
+ *             stop: number, of: number}|null} tour   stop is 1-based; flow is the index in index.flows
+ * @property {{start: number, end: number}|null} visible   lines in the code panel, 1-based, inclusive */
+export function getLocation(): ReaderLocation;
+/** Calls fn now and on every change; returns an unsubscribe function. */
+export function onLocation(fn: (loc: ReaderLocation) => void): () => void;
+```
+
+#### 4. Layer 1: structural facts (`web/src/retrieval/structure.js`)
+
+Implemented by Ashish. It is called by `retrieve()` (Ashish) and by the Layer 3
+tools (Abhishek). The fake, `web/src/fakes/structure.js`, answers the same
+calls from `walkthroughFromMap(cobra)` with simple loops, without the index;
+Abhishek's answerer tests use it.
+
+```js
+/** @typedef {{name: string, kind: string, parent: string|null, file: string, module: string,
+ *             ref: Ref, plain: string}} SymbolHit */
+/** Builds every lookup once from allParts(). No AI, no network beyond data.part(). */
+export function buildStructureIndex(data: WalkthroughData): Promise<StructureIndex>;
+/** @typedef {object} StructureIndex   (all methods synchronous after build)
+ * @property {(name: string, opts?: {file?: string, kind?: string}) => SymbolHit[]} findSymbol
+ *           exact name first, then "Parent.name", then case-insensitive; at most 20, best first
+ * @property {(path: string) => string[]} importsOf        files this file imports
+ * @property {(path: string) => string[]} importersOf      files that import this file
+ * @property {(path: string) => string|null} moduleOf
+ * @property {(module: string) => {to: string, count: number}[]} moduleImports
+ * @property {(module: string) => {from: string, count: number}[]} moduleImporters
+ * @property {(from: string, to: string, level?: "file"|"module") => string[]|null} importPath
+ *           shortest chain along import edges, both ends included; null if none; at most 12 hops
+ * @property {(path: string) => {path, module, language, lines, explained, symbols: SymbolHit[],
+ *            imports: string[], imported_by: string[]}|null} fileFacts */
+```
+
+#### 5. Layer 2: keyword search (`web/src/retrieval/search.js`)
+
+Implemented by Ashish, and called by `retrieve()` and the Layer 3 tools. The
+fake, `web/src/fakes/search.js`, does a substring match over notes.
+
+```js
+/** @typedef {{kind: "overview"|"module"|"folder"|"file"|"symbol"|"stop"|"glossary"|"note",
+ *             id: string, title: string, text: string, ref: Ref|null, module: string|null,
+ *             score: number}} SearchHit     text: at most 400 characters */
+/** In-browser index over the published notes and names. No AI; works offline. */
+export function buildSearchIndex(data: WalkthroughData): Promise<SearchIndex>;
+/** @typedef {object} SearchIndex
+ * @property {(query: string, opts?: {limit?: number, module?: string, kinds?: string[]}) => SearchHit[]} search
+ *           limit defaults to 8 */
+```
+
+#### 6. `retrieve()`: Layers 1 and 2 combined (`web/src/retrieval/index.js`)
+
+Implemented by Ashish, and called by the router (Ashish). No fake is needed
+across halves, because both ends are Ashish's.
+
+```js
+/** @typedef {{kind: "symbol"|"imports"|"importers"|"module"|"path"|"file", text: string, refs: Ref[]}} Fact */
+/** @typedef {object} Retrieval
+ * @property {Fact[]} facts           from Layer 1
+ * @property {SearchHit[]} hits       from Layer 2
+ * @property {string} context         prompt-ready text: FACTS then NOTES, at most budgetChars
+ * @property {Ref[]} refs             every Ref quoted in context (what an answer may cite)
+ * @property {boolean} needsTools     true when Layers 1–2 can't answer (multi-step, code reading)
+ * @property {string} reason          one plain line, used in the badge's hover text */
+export function retrieve(question: string, location: ReaderLocation,
+                         opts: {data: WalkthroughData, structure: StructureIndex, search: SearchIndex,
+                                budgetChars: number}): Promise<Retrieval>;
+```
+
+#### 7. Layer 3: the cloud answerer (`web/src/answerer/index.js`)
+
+Implemented by Abhishek (studio-builder), and called by the router (Ashish).
+The fake, `web/src/fakes/answerer.js`, returns a canned answer that cites a real
+range in the data after 800 ms. A `fail` option makes it throw a chosen error
+kind, so the router's error paths can be tested.
+
+```js
+/** @typedef {object} CloudAnswer
+ * @property {string} answer
+ * @property {Ref[]} citations          raw; the router verifies them
+ * @property {{name: string, args: object, ms: number}[]} toolCalls
+ * @property {"in_cloud"} source        from response.inferenceSource
+ * @property {string} model
+ * @property {number} ms
+ * @property {{input: number, output: number}|null} usage */
+/** Function calling over Layers 1–2 and read_lines(file, start, end) (1-based, inclusive) at commit, at most
+ *  setting("answerer_max_tool_calls") rounds. Throws AnswerError {kind, message}, kind from classifyError(). */
+export function answerWithTools(question: string, location: ReaderLocation,
+                                opts: {data: WalkthroughData, structure: StructureIndex, search: SearchIndex,
+                                       history?: {q: string, a: string}[], signal?: AbortSignal}): Promise<CloudAnswer>;
+```
+
+#### 8. The router's `ask()` (`web/src/chat/router.js`)
+
+Implemented by Ashish, and called by his chat panel. Abhishek calls it only for
+"show me", which is stretch. No fake is needed across halves.
+
+```js
+/** @typedef {{file: string, start_line: number, end_line: number, verified: boolean,
+ *             problem: string|null}} Citation */
+/** @typedef {object} AskResult
+ * @property {string} answer
+ * @property {Citation[]} citations     every citation checked by checkCitation(); only verified ones become links
+ * @property {"on_device"|"in_cloud"|null} source   from inferenceSource; null when nothing answered
+ * @property {string} reason            one plain line for the badge's hover and focus text
+ * @property {"here"|"repo"} scope
+ * @property {("structure"|"search"|"tools")[]} layers
+ * @property {number} ms
+ * @property {{kind: string, message: string}|null} error
+ * @property {{kind: "file"|"module"|"symbol", target: string}|null} show   stretch */
+export function ask(question: string, location: ReaderLocation,
+                    opts?: {history?: {q: string, a: string}[], privateMode?: boolean,
+                            signal?: AbortSignal}): Promise<AskResult>;
+```
+
+#### 9. Shared helpers in `web/src/ai/` (Abhishek, real from the foundation PR)
+
+```js
+// web/src/ai/grounding.js: port of check.ref_problem
+/** {verified, problem}: the file is in the walkthrough, the range is valid and within its lines,
+ *  and, if allowedFiles is given (on-device answers), the file is in that set. */
+export function checkCitation(ref: Ref, data: WalkthroughData,
+                              opts?: {allowedFiles?: Set<string>}): Promise<{verified: boolean, problem: string|null}>;
+// web/src/ai/quota.js: the spike's classifier, extended
+/** kind: "daily_quota"|"rate_limit"|"app_check"|"not_enabled"|"network"|"server"|"device_unavailable"|
+ *        "device_context_too_long"|"aborted"|"other"; retryAfterS from RetryInfo when present */
+export function classifyError(e: unknown): {kind: string, status: number|null, retryAfterS: number|null,
+                                            quotaIds: string[], message: string};
+// web/src/ai/usage.js
+/** Token counts from a response or the last streamed chunk that has usageMetadata; null if none. */
+export function usageOf(responseOrChunks): {input: number, output: number} | null;
+```
+
+#### Fakes and when they go away
+
+| Interface | Real | Fake until then | Used by |
+|---|---|---|---|
+| `firebase/` exports | foundation PR | — | everyone |
+| `WalkthroughData` | `web/src/data/` (viewer port) | `fakes/walkthrough-data.js` (sample + fixtures) | Ashish now, the viewer later |
+| `ReaderLocation` | `web/src/viewer/location.js` | `fakes/location.js` + `setFakeLocation` | Ashish's chat |
+| Layer 1 | Ashish's `retrieval/structure.js` | `fakes/structure.js` | Abhishek's answerer tests |
+| Layer 2 | Ashish's `retrieval/search.js` | `fakes/search.js` | Abhishek's answerer tests |
+| Layer 3 | Abhishek's `answerer/` | `fakes/answerer.js` | Ashish's router |
+| Cloud and on-device models in tests | — | `fakes/models.js`: a fake `GenerativeModel` (`generateContent`, `generateContentStream`) with canned text or JSON, a chosen `inferenceSource`, delays, and injected errors (429 with `QuotaFailure`, `QuotaExceededError`, network) | both; no real AI calls in tests |
+
+Each module picks real or fake through one switch, `web/src/fakes/use.js`. In
+dev it reads `?fake=data,location,answerer` from the URL. Tests import fakes
+directly. Production builds never include `fakes/`.
 
 ### Firestore data
 
@@ -1413,9 +1777,12 @@ show verified traffic.
 |---|---|---|
 | `studio_model` | `gemini-3.5-flash-lite` | cloud model for generation |
 | `chat_cloud_model` | `gemini-3.5-flash-lite` | cloud model for chat |
-| `routing` | `{"here":"prefer_on_device","repo":"prefer_in_cloud"}` | inference mode per scope |
+| `routing` | `{"here":"prefer_on_device","repo_retrieved":"prefer_on_device","repo_tools":"only_in_cloud"}` | inference mode per routing-table row: "here" questions, repo questions answered from retrieval, and Layer 3 |
 | `device_max_input_chars` | `12000` | prompt budget for Nano (about 3k tokens, leaving room for the answer) |
 | `studio_rpm`, `studio_concurrency` | `10`, `2` | Studio gate |
+| `answerer_model` | `gemini-3.5-flash-lite` | Layer 3 cloud answerer |
+| `answerer_max_tool_calls` | `6` | function-calling rounds per Layer 3 answer |
+| `retrieval_budget_chars` | `{"device": 8000, "cloud": 60000}` | the **context share** passed to `retrieve()` as `budgetChars`. The whole on-device prompt (header, location, context, history, question) stays within `device_max_input_chars`, so the device share leaves 4,000 characters for the rest. |
 
 `minimumFetchIntervalMillis` is 0 in development and 3,600,000 in production.
 With no network, the last activated values or the defaults apply.
@@ -1433,7 +1800,10 @@ With no network, the last activated values or the defaults apply.
    quota pause.
 4. Publish to Firestore (public links), with rules.
 5. Viewer from `/w/<id>`.
-6. Hybrid chat with location, scope, routing, badges and grounded citations.
+6. Hybrid chat with location, scope, routing, badges and grounded citations,
+   with all three retrieval layers (Layer 1 structure, Layer 2 keyword search,
+   Layer 3 cloud answerer with tools), routing reasons on hover and focus,
+   private mode, and routing and model names from Remote Config.
 7. 2–3 demo walkthroughs generated through the Studio and published.
 8. The Chrome extension: button, the three menu items, slash-branch
    resolution, zip handoff, and load-unpacked steps.
@@ -1444,14 +1814,20 @@ With no network, the last activated values or the defaults apply.
 - JS scanner tier 4 (every other language).
 - Creator notes and stop editing.
 - Offline reading: IndexedDB copy plus service worker.
-- Routing reasons on hover.
 - Cross-module flows (tracers with cloud function calling).
 - Shared Firestore cache.
-- Private mode in the chat.
+
+**Experiment (decided after Ashish's on-device spike):** private-mode
+generation. Nano writes the explanations from a local folder, so private code
+never leaves the machine.
+
+**Roadmap only** (Devpost and README "what's next"):
+- a vector database (Firebase AI Logic has no embeddings);
+- an MCP server;
+- Vertex AI and self-hosted models for private code.
 
 **Stretch:**
 - Private links with an allowlist (Auth plus rules).
-- Remote Config routing.
 - "Show me": the answer's `show` field, validated against the map, moves the
   map camera.
 - App Check replay protection.
@@ -1460,7 +1836,7 @@ With no network, the last activated values or the defaults apply.
 
 | Criterion | What we build | What the demo shows |
 |---|---|---|
-| Technological implementation, hybrid inference | Every AI call goes through `firebase/ai`. The Studio is cloud-only by design. The chat routes per question with `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD`, plus our own fallback after on-device errors. Structured output works on both paths (`responseConstraint` and `responseSchema`). App Check is on every call, rules are tested, and Remote Config holds the policy. | The log labels every Studio call "cloud". In the chat, a stop question gets an **On-device** badge and a repo question a **Cloud** badge, each with its reason on hover. Wi-Fi off: the tour and the on-device chat keep working. |
+| Technological implementation, hybrid inference | Every AI call goes through `firebase/ai`. The Studio is cloud-only by design. The chat routes each question: on-device for the code on screen and for repo questions that retrieval (Layers 1–2) makes small, and the Layer 3 cloud answerer with function calling for multi-step ones. Our own fallback runs after on-device errors. Structured output works on both paths (`responseConstraint` and `responseSchema`). App Check is on every call, rules are tested, and Remote Config holds the policy. | The log labels every Studio call "cloud". In the chat, a stop question and a structural repo question ("who imports this?") get an **On-device** badge. A multi-step repo question gets a **Cloud** badge from the answerer. Each shows its reason on hover. Wi-Fi off: the tour and the on-device chat keep working. |
 | Design: a complete product | Three connected surfaces: the extension on GitHub, the Studio and the Viewer, in the Phase 1b dark design system, plus a library of your walkthroughs. Scanning, generation and reading all happen in the browser, with nothing to install but the optional extension. Live rings, editing, publish and share links, an offline copy. AA contrast, keyboard and phone layouts. | The full loop in under 3 minutes: on a GitHub repo page, click the button, watch it scan and generate, reorder a stop, add a note, publish, and open the link as a reader. |
 | Potential impact | For maintainers onboarding contributors, and teams onboarding new hires: a tour written once, read many times. The extension meets developers where they already are, on the repo page, on any branch. Readers' questions stay on their own machine. | A newcomer on a GitHub repo clicks the button, follows the tour, reads the maintainer's note, and asks "what does this function return on error?" on-device, offline. |
 | Quality of the idea | An ordered tour instead of a wiki. Verification the reader can see (amber "not verified" stops, grounded citation links). Notes from a person who knows the code. A chat that knows the exact lines on screen. On-device for privacy and offline use, not as a gimmick. | An amber stop, an unverified citation shown as plain text, and a creator note beside AI text. We stay complementary to Code Wiki and DeepWiki, which are wikis with chat. |
@@ -1473,21 +1849,13 @@ them together.
 
 ### Schedule to the deadline
 
-| Day | Work |
-|---|---|
-| Wed Nov 25 | Contract, setup guide and spikes (Steps A and A2). The person creates the Firebase project and runs the spikes. |
-| Thu Nov 26 | firebase-builder: Vite app, init, App Check, Hosting. scanner-builder: zip reader, acquisition, scanner tier 1, comparison test. extension-builder: the extension from the spike. studio-builder: limiter, quota, cache, grounding, prompts. |
-| Fri Nov 27 | scanner-builder: tiers 2–3. Studio pipeline end to end on a small repo, then publish. viewer-builder: Firestore loading. |
-| Sat Nov 28 | chat-builder: chat, routing, badges. Offline copy. Notes and editing. Generate demo walkthroughs. scanner-builder: tier 4 if time allows. |
-| Sun Nov 29 | Rules tests, polish, README, LICENSE, Devpost text, record the video. |
-| Mon Nov 30 | Buffer. Submit by noon EST. |
+`plan.md` has the day-by-day plan and the live status. In short:
+- Thu Nov 26 and Fri Nov 27: core logic on both sides, against fakes.
+- Sat Nov 28: the real interface, with fakes swapped out and end-to-end runs.
+- Sun Nov 29: the video and the submission.
+- Mon Nov 30: buffer. Submit by noon EST; the deadline is 5:00 PM EST.
 
-### Open questions for the person
+### Open questions
 
-- The demo repos to publish as instant demos (small, permissively licensed,
-  ideally ones a judge recognises).
-- Whether to publish the extension on the Chrome Web Store. It's optional;
-  review can take days, so load-unpacked is the plan for judges.
-- The Firebase project ID and region for Firestore.
-- Whether to publish this repo to a new public GitHub repository (needed for
-  submission). Today it has no remote.
+These are tracked as GitHub Issues from Nov 26: the ones labelled `question`
+or `blocker`.

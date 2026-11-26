@@ -99,19 +99,42 @@ These rules apply to all new work and win over anything below that disagrees.
 - **Validate everything twice.** The worker re-checks owner, repo, ref and the
   caller's origin, whatever the content script or page already checked.
 
-**Phase 2 layout and ownership** (SPEC.md "Architecture" has the details)
+**Phase 2 layout and ownership** (two people; SPEC.md "Ownership (A3)" and
+"Interfaces (A3)" have the details, and `plan.md` is the entry point)
 
-| Path | What it is | Owner subagent |
-|---|---|---|
-| `web/src/scanner/`, `web/src/acquire/`, `web/scanner-fixtures/`, `web/test/scanner.test.js` | the JS scanner (repo map v2), repo download and ref resolution, the oracle fixtures and their test | scanner-builder |
-| `walkthrough/scan.py`, `walkthrough/langs/` | the Python scanner: frozen, the test oracle | scanner-builder (bug fixes shared with the JS port only) |
-| `extension/` | the Chrome extension | extension-builder |
-| `web/src/firebase/`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `web/package.json`, `web/vite.config.js` | Firebase init, App Check, Auth, Remote Config, rules and their tests, Hosting, build | firebase-builder |
-| `web/src/ai/`, `web/src/studio/`, `web/src/library/` | generation core (limiter, quota, retries, cache, prompts, schemas, grounding), the Studio and the library page | studio-builder |
-| `web/src/viewer/`, `web/src/sw.js` | the viewer, Firestore loading, offline copy | viewer-builder |
-| `web/src/chat/` | chat panel, reader location, scope, routing, badges | chat-builder |
-| `spike/`, `spike/extension/` | day 1 spikes, throwaway, not wired into the product | — |
-| anything | review before every commit | reviewer |
+| Path | What it is | Person | Owner subagent |
+|---|---|---|---|
+| `web/src/firebase/`, `web/src/fakes/`, `web/index.html`, `web/dev/`, `web/src/dev/`, `web/public/`, `web/test/build.test.js`, `web/package.json`, `web/vite.config.js`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `web/test/rules.test.js` | Firebase init, App Check, Auth, Remote Config, settings, rules and their tests, Hosting, build, the first set of fakes | Abhishek | firebase-builder |
+| `web/src/scanner/`, `web/src/acquire/`, `web/scanner-fixtures/`, `web/test/scanner.test.js` | the JS scanner (repo map v2), repo download and ref resolution, the oracle fixtures and their test | Abhishek | scanner-builder |
+| `walkthrough/scan.py`, `walkthrough/langs/` | the Python scanner: frozen, the test oracle | Abhishek | scanner-builder (bug fixes shared with the JS port only) |
+| `web/src/ai/`, `web/src/studio/`, `web/src/library/`, `web/src/answerer/` | generation core (limiter, quota, retries, cache, prompts, schemas, grounding), the Studio, the library page, the Layer 3 cloud answerer | Abhishek | studio-builder |
+| `web/src/data/`, `web/src/viewer/`, `web/src/sw.js` | walkthrough loading (Firestore, static, offline copy), the viewer, `ReaderLocation` | Abhishek | viewer-builder |
+| `extension/` | the Chrome extension | Abhishek | extension-builder |
+| `web/src/ondevice/`, `web/src/retrieval/`, `web/src/chat/`, `experiments/private-generation/` | on-device wrapper, retrieval Layers 1–2 and `retrieve()`, the chat panel and router, the private-generation experiment | Ashish | chat-builder |
+| `web/test/<area>/` | tests, owned like the matching `web/src/<area>/` | per area | per area |
+| `viewer/` | the Phase 1 viewer, until `web/src/viewer/` replaces it | Abhishek | viewer-builder |
+| `spike/`, `spike/extension/` | day 1 spikes, throwaway, not wired into the product (Ashish reports his runs in Issues) | — | — |
+| `plan.md`, `SPEC.md`, `AGENTS.md`, `.github/` | shared docs and templates; changed through PRs the other person approves | both | reviewer |
+| anything | review before every PR | — | reviewer |
+
+**How Claude Code sessions work in this repo** (`plan.md` "Collaboration" has
+the full rules):
+- Find out whose session you are in (Abhishek's or Ashish's), and stay in that
+  person's paths in the table above. Never edit the other person's paths. For
+  a bug, question or wish about their code, open a GitHub Issue (`gh issue
+  create`) with a clear title, what happened, what was expected, and links to
+  the files or lines. Label it (`bug`, `question`, `interface`, `blocker`,
+  `ashish`, `abhishek`) and assign the person who must act.
+- Never push to `main`. Work on a branch from `main` named `abhishek/<topic>`
+  or `ashish/<topic>`. Open a PR with the template filled in (what changed,
+  how it was tested, `Closes #N`). Run the reviewer before opening it. The
+  other person reviews and merges.
+- An interface in SPEC.md "Interfaces (A3)" changes only through an Issue
+  labelled `interface`, then one PR that updates SPEC.md and both sides' code.
+- Build against the fakes in `web/src/fakes/` until the real side lands. No
+  real AI calls in tests: use `web/src/fakes/models.js`.
+- Secrets: never commit `.env`, App Check debug tokens, `TOKENS` or any key.
+  Don't paste them into chats. Keep token notes outside the repo.
 
 The Phase 1 agents `pipeline-builder`, `app-builder` and `ci-builder` are
 deleted (they're in git history). Their code (`walkthrough/pipeline.py`,
