@@ -130,5 +130,21 @@ python -m http.server 8080 --bind 127.0.0.1
 5. Send back the **Copy report** text. It contains no secrets: no token values
    or keys, only availability, timings, sources and error details.
 
+## 10. Load the extension spike and run the zip test
+
+1. Keep the server from section 9 running.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click
+   **Load unpacked**, and pick `spike/extension/`.
+3. Open
+   `https://github.com/spf13/cobra/tree/dependabot/github_actions/codelytv/pr-size-labeler-1.10.0/.github`.
+   This branch name has slashes. Click the small tab on the right edge, then
+   **Use this repo**.
+4. On the spike page that opens, scroll to **Zip download test** and click all
+   four buttons. Expect:
+   - the two **Direct** buttons to fail (blocked by CORS);
+   - **Via extension** to succeed;
+   - **No zip** to succeed.
+5. Then click **Copy zip report** and send it back.
+
 Remote Config needs no console step yet. The firebase-builder publishes
 `remoteconfig.template.json` once the routing is built.

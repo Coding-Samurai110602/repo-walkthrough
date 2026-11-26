@@ -34,6 +34,8 @@ Phase 2 (`web/`, `spike/`, Firebase files):
 - Are chat citations checked by `grounding.js` before they become links? Is model, repo or creator text ever put in `innerHTML`?
 - Do `firestore.rules` match SPEC.md, and do the emulator tests cover a stranger on a private link, a draft, and a non-owner write?
 - Do pages work with placeholder config without crashing, and say clearly what is missing?
+- JS scanner: does `web/src/scanner/` make no network calls and execute nothing from a repo? Does the fixture comparison pass for the claimed tier (run `cd web && node --test test/`)? Is every new difference listed in SPEC.md "Allowed differences" with a reason? Were fixtures or the Python scanner edited to make a test pass? Are new regexes audited on crafted input? Does the zip reader refuse before inflating (limits, `..`, absolute paths, backslashes, zip64, encryption) and skip symlinks? Is the secret guard applied before an entry is inflated or fetched?
+- Extension: are the permissions exactly those in SPEC.md (no `<all_urls>`, `tabs`, `scripting`, `cookies`, `webRequest`)? Is there any remote code, `eval` or `innerHTML`? Does it read anything from GitHub pages beyond owner, repo and ref? Does the worker re-validate input and the port's origin, fetch without credentials, and cap the zip size? Is `http://localhost/*` absent from the production `externally_connectable`?
 
 Run `python -m walkthrough.scan` on a sample repo and `python -m py_compile walkthrough/*.py` to confirm nothing broke.
 

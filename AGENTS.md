@@ -60,20 +60,62 @@ These rules apply to all new work and win over anything below that disagrees.
 - **Never criticise Code Wiki or DeepWiki** in product text, README or
   Devpost. We are complementary.
 
+**The JS scanner (`web/src/scanner/`)**
+
+- **The fixtures are the definition of done.** The scanner is right when
+  `web/test/scanner.test.js` matches `web/scanner-fixtures/*.map.json.gz` for
+  the current tier. A difference is either a bug or a row in SPEC.md "Allowed
+  differences" with its reason. Never edit a fixture by hand, and never change
+  the Python scanner to make a test pass. Rebuild fixtures only with
+  `make_fixtures.py`, and only after a shared bug fix in both scanners.
+- **No network inside the scanner.** It takes bytes and returns a map.
+  Downloading lives in `web/src/acquire/`.
+- **Nothing is executed.** No `eval`, `new Function`, dynamic `import()` of repo
+  content, or `<script>` from repo content. Files are bytes and text.
+- **Secret guard first.** `SECRET_PATTERNS`, `SKIP_DIRS` and the dot-folder rule
+  apply to the path before an entry is inflated or fetched. Add patterns;
+  never remove one.
+- **Bounded regexes.** Translate Python patterns by the rules in SPEC.md
+  "Scanner port". Every pattern passes the crafted-input audit (50 ms per
+  pattern on 400 KB inputs). The Worker watchdog is a backstop, not a fix.
+- **Zip safety.** The central directory is checked against the limits before
+  anything is inflated. Refuse `..`, absolute paths, backslashes, NUL, zip64
+  and encryption. Skip symlinks and submodules.
+
+**The extension (`extension/`)**
+
+- **Minimal permissions:** `storage`, host permissions for `api.github.com` and
+  `codeload.github.com` only, and a content script on `https://github.com/*`
+  only. Never `<all_urls>`, `tabs`, `scripting`, `cookies` or
+  `webRequest`. Adding a permission needs the person's approval.
+- **No remote code.** Everything is bundled. No `eval`, no CDN scripts, and
+  CSP `script-src 'self'`.
+- **No `innerHTML` with page data.** UI lives in a closed shadow root, built
+  with DOM calls.
+- **Read only owner, repo and ref from GitHub pages,** as SPEC.md "Chrome
+  extension" describes. Never read, store or send anything else on the page:
+  no code, no user names, no tokens, no cookies. Fetch with
+  `credentials: "omit"`.
+- **Validate everything twice.** The worker re-checks owner, repo, ref and the
+  caller's origin, whatever the content script or page already checked.
+
 **Phase 2 layout and ownership** (SPEC.md "Architecture" has the details)
 
 | Path | What it is | Owner subagent |
 |---|---|---|
-| `walkthrough/scan.py`, `walkthrough/langs/`, `--export-map` | the repo map and its export | scanner-builder |
+| `web/src/scanner/`, `web/src/acquire/`, `web/scanner-fixtures/`, `web/test/scanner.test.js` | the JS scanner (repo map v2), repo download and ref resolution, the oracle fixtures and their test | scanner-builder |
+| `walkthrough/scan.py`, `walkthrough/langs/` | the Python scanner: frozen, the test oracle | scanner-builder (bug fixes shared with the JS port only) |
+| `extension/` | the Chrome extension | extension-builder |
 | `web/src/firebase/`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `web/package.json`, `web/vite.config.js` | Firebase init, App Check, Auth, Remote Config, rules and their tests, Hosting, build | firebase-builder |
-| `web/src/ai/`, `web/src/studio/`, `web/public/demo-maps/` | generation core (limiter, quota, retries, cache, prompts, schemas, grounding) and the Studio | studio-builder |
+| `web/src/ai/`, `web/src/studio/`, `web/src/library/` | generation core (limiter, quota, retries, cache, prompts, schemas, grounding), the Studio and the library page | studio-builder |
 | `web/src/viewer/`, `web/src/sw.js` | the viewer, Firestore loading, offline copy | viewer-builder |
 | `web/src/chat/` | chat panel, reader location, scope, routing, badges | chat-builder |
-| `spike/` | day 1 spike, throwaway, not wired into the product | — |
+| `spike/`, `spike/extension/` | day 1 spikes, throwaway, not wired into the product | — |
 | anything | review before every commit | reviewer |
 
 The Phase 1 agents `pipeline-builder`, `app-builder` and `ci-builder` are
-retired. Their code (`walkthrough/pipeline.py`, `app/`, `.github/`) is frozen.
+deleted (they're in git history). Their code (`walkthrough/pipeline.py`,
+`app/`, `.github/`) is frozen.
 
 **Commands (Phase 2)**
 
@@ -82,6 +124,9 @@ cd web && npm ci && npm run dev                      # Studio and viewer on loca
 firebase emulators:start --only firestore,auth       # rules tests run against this
 firebase deploy --only hosting,firestore:rules
 python -m http.server 8080 --bind 127.0.0.1                           # repo root: then open /spike/
+python web/scanner-fixtures/make_fixtures.py         # rebuild the oracle fixtures (Python scanner)
+cd web && node --test test/                          # JS scanner vs fixtures
+# extension: chrome://extensions → Developer mode → Load unpacked → extension/
 ```
 
 ---
@@ -110,6 +155,10 @@ whether a notebook already shows it, and follow that version:
 When you use one, say which notebook in a code comment, as `pipeline.py` does.
 
 ## 2. Layout and ownership (Phase 1)
+
+Historical: the agents named in this table (`pipeline-builder`, `app-builder`,
+`ci-builder`) were deleted in Phase 2, and their code is frozen. Section 0 has
+the current owners.
 
 | Path | What it is | Owner subagent |
 |---|---|---|

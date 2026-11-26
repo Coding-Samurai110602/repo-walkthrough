@@ -19,8 +19,9 @@ python -m walkthrough.cli path/to/repo               # full walkthrough.json
 
 ## Building it with agents in VS Code
 
-`.claude/agents/` defines four subagents for Claude Code: `pipeline-builder`,
-`viewer-builder`, `ci-builder` and `reviewer`. Open this folder in VS Code
+`.claude/agents/` defines the Phase 2 subagents for Claude Code:
+`scanner-builder`, `extension-builder`, `firebase-builder`, `studio-builder`,
+`viewer-builder`, `chat-builder` and `reviewer` (see AGENTS.md section 0). Open this folder in VS Code
 with Claude Code and ask for a piece of work by agent, for example:
 
 > Use the viewer-builder to build viewer/index.html from SPEC.md, with a

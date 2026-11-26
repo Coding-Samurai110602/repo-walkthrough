@@ -819,15 +819,41 @@ private repos in the live app, more than one job at a time, caching cross-module
 
 Target: the #BuildHybridAI 2026 hackathon on Devpost, deadline **Mon Nov 30,
 5:00 PM EST**. Platform: Web (Chrome). This section is the contract for the
-build. Nothing here is built yet except the day 1 spike (`spike/`).
+build. Nothing here is built yet except the day 1 spikes (`spike/`).
+
+**Changes in A2** (Nov 25; these win over anything older in this section):
+1. **The scanner moves to JavaScript and runs in the browser**, in a Web
+   Worker. The Studio takes a public GitHub repo and ref, gets its files, and
+   scans them. There are no uploaded repo maps and no Python in the product.
+   The output is repo map v2 exactly as the Python scanner produces it, plus
+   `source`, `ref` and `commit`.
+2. **The Python scanner becomes the test oracle.** 20 fixtures in
+   `web/scanner-fixtures/` (the 19 Phase 1c repos plus research-assistant-rag)
+   define "done" for the JS scanner. See "Scanner port".
+3. **A Chrome extension is the front door** on github.com: a floating button
+   with "Use this repo", "Paste a link" and "My walkthroughs". It stays thin.
+   The hosted Studio and Viewer do the work and also work without it.
+4. **A normal page can't download GitHub's zip** (checked in Chrome: codeload
+   only allows the origin `https://render.githubusercontent.com`). So the zip
+   comes through the extension. Without the extension, the Studio reads the
+   tree through the GitHub API and the files from `raw.githubusercontent.com`.
+   Both routes give the scanner the same bytes. See "Repo acquisition".
+5. The commit comes from the zip's comment (git archive writes it there), or
+   from the commits API on the no-extension route. Generation reads files from
+   memory, not from `raw.githubusercontent.com`. The Viewer still fetches code
+   from raw at `commit`.
+6. `--export-map` and uploaded maps are dropped. "Demo maps" become instant
+   demos (pre-published walkthroughs), no longer needed for judges to try it.
 
 ### What changes, in one paragraph
 
 Every AI call moves from the Python pipeline into the browser and goes through
-**Firebase AI Logic** (`firebase/ai`), with App Check on every call. The Python
-scanner stays: it makes no AI calls and produces the repo map. Two products sit
-on Firebase Hosting: the **Studio**, where a creator turns a repo map into a
-walkthrough (cloud model, once), edits it and publishes it to Firestore; and
+**Firebase AI Logic** (`firebase/ai`), with App Check on every call. The
+scanner, which makes no AI calls, is ported to JavaScript and runs in a Web
+Worker on the repo's files. A Chrome extension on github.com opens the Studio
+for the repo and branch on screen. Two products sit on Firebase Hosting: the
+**Studio**, where a creator turns a GitHub repo into a walkthrough (cloud
+model, once), edits it and publishes it to Firestore; and
 the **Viewer**, where anyone with the link reads the tour and asks a chat panel
 that knows where they are. Questions about the code on screen are answered by
 **Gemini Nano on the reader's device**; questions about the whole repo go to the
@@ -861,57 +887,83 @@ Every builder re-checks before relying on anything not listed here.
 | Firestore: 1 MiB per document, 1 MiB − 89 bytes per field. Spark: 20,000 writes and 50,000 reads a day. | [Firestore quotas](https://firebase.google.com/docs/firestore/quotas) |
 | **Cloud Storage needs the Blaze plan** for a new default bucket (since Feb 3, 2026); on Spark, bucket calls return 402/403. | [Storage FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) |
 
+**GitHub and Chrome extension facts (A2).** Checked on 2026-11-25 in the docs
+and with real requests. "Measured" means a real response, in headless Chrome
+158 where it says so.
+
+| Fact | Source |
+|---|---|
+| `GET /repos/{owner}/{repo}/zipball/{ref}` answers 302 to `codeload.github.com/{owner}/{repo}/legacy.zip/{ref}`. The 302 has `access-control-allow-origin: *`; **codeload's 200 has `access-control-allow-origin: https://render.githubusercontent.com`**. In Chrome, `fetch()` of either URL from `http://localhost:8080` fails, with "blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://render.githubusercontent.com'". | [REST: download a zip](https://docs.github.com/en/rest/repos/contents#download-a-repository-archive-zip); measured |
+| `api.github.com` (trees, commits, matching-refs) and `raw.githubusercontent.com` answer with `access-control-allow-origin: *`. A page fetched commit, tree and a raw file directly. | measured |
+| Unauthenticated REST API: 60 requests an hour, per IP; headers `x-ratelimit-limit`, `-remaining`, `-used`, `-reset`. Whether codeload and raw count is not stated. | [REST rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
+| git archive stores the commit ID in a zip's file comment ("In ZIP files it is stored as a file comment"). GitHub's zips carry the full 40-hex commit there, identical to the commits API's answer; the top folder only has 7 hex (`owner-repo-sha7/`, or `repo-<branch>/` for `zip/`). | [git-archive](https://git-scm.com/docs/git-archive); measured on all 20 fixture zips |
+| `GET /repos/{o}/{r}/commits/{ref}` with `Accept: application/vnd.github.sha` "Returns the commit's SHA-1 hash" (one API call). | [REST: get a commit](https://docs.github.com/en/rest/commits/commits#get-a-commit); measured |
+| Trees API with `recursive`: at most 100,000 entries and 7 MB, else `truncated: true`. Modes: `120000` symlink, `160000` submodule. | [REST: get a tree](https://docs.github.com/en/rest/git/trees#get-a-tree) |
+| Branch names may contain `/` ([git-check-ref-format](https://git-scm.com/docs/git-check-ref-format)). codeload accepts `refs/heads/<branch with slashes>`, the bare name, and `HEAD`. `git/matching-refs/heads/<first segment>` lists every branch under that segment in one call. | measured |
+| GitHub pages embed `"refInfo":{"name":"<ref>",…}` in `<script type="application/json" data-target="react-app.embeddedData">` on tree, blob and front pages, with the full ref (slashes included). This is undocumented page markup, so it is used only when the URL confirms it, and the API is the fallback. `<meta name="route-pattern">` starts with `/:user_id/:repository` on repo pages only. | measured on github.com |
+| MV3: an extension service worker "can talk to remote servers outside of its origin, as long as the extension requests host permissions". Content scripts are "subject to the same origin policy". | [network requests](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests) |
+| A page reaches an extension only if `externally_connectable.matches` lists its origin (`http://localhost/*` matches any port). Chrome's messaging is JSON-serialised, "The maximum size of a message is 64 MiB", and an extension can't message a page first. The page opens the port. | [externally_connectable](https://developer.chrome.com/docs/extensions/reference/manifest/externally-connectable), [messaging](https://developer.chrome.com/docs/extensions/develop/concepts/messaging), [match patterns](https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns) |
+| MV3: "all of your extension's logic must be part of the extension package"; no `eval` or `new Function`. | [improve security](https://developer.chrome.com/docs/extensions/develop/migrate/improve-security) |
+| Load unpacked: `chrome://extensions` → Developer mode → Load unpacked. Automated tests load it through CDP `Extensions.loadUnpacked` (`--remote-debugging-pipe --enable-unsafe-extension-debugging`), which worked in Chrome 158. | [hello world](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world); measured |
+| `fflate@0.8.3` (MIT, no dependencies). Its unzip API doesn't expose external attributes, so it can't see symlinks. We read the central directory ourselves and use fflate's streaming `Inflate` only to inflate. We push 16 KB slices and stop as soon as the output passes the entry's declared size, which bounds memory and work: a 200 MB zero bomb declared as 10 bytes is refused in 21 ms. | `fflate/lib/index.d.ts` 0.8.3; measured |
+
 ### Architecture
 
 ```
-                         ┌──────────────── Firebase Hosting (one Vite app) ─────────────────┐
- repo ─► scan.py (no AI) │ Studio (creator)                         Viewer (reader)          │
-      ─► repo map v2 ───►│  load map ─► generate (cloud) ─► edit ─►  /w/<id> ─► tour + chat  │
-         + source,commit │  rings + log, quota pause      publish   │   on-device ⇄ cloud     │
-                         └──────────────┬─────────────────────┬─────┴───────────┬────────────┘
-                                        │ firebase/ai         │ Firestore        │ IndexedDB +
-                                        │ (App Check)         │ (rules, Auth)    │ service worker
-                                        ▼                     ▼                  ▼ (offline copy)
-                              Firebase AI Logic ──► Gemini (cloud)      Gemini Nano in Chrome
+ github.com page                          Firebase Hosting (one Vite app)
+ ┌───────────────────┐  owner/repo/ref    ┌──────────────────────────────────────────────────────┐
+ │ extension button  │ ─────────────────► │ Studio (creator)                    Viewer (reader)  │
+ │  Use this repo    │                    │  acquire ─► scan (Worker) ─►        /w/<id>          │
+ │  Paste a link     │ ◄── zip (port) ──  │  generate (cloud) ─► edit ─►        tour + chat      │
+ │  My walkthroughs  │   codeload fetch   │  publish        rings + log         on-device⇄cloud  │
+ └───────────────────┘                    └──────┬─────────────────┬──────────────────┬──────────┘
+   no extension: trees API + raw files ──►       │ firebase/ai     │ Firestore         │ IndexedDB +
+                                                 │ (App Check)     │ (rules, Auth)     │ service worker
+                                                 ▼                 ▼                   ▼
+                                       Firebase AI Logic ─► Gemini (cloud)    Gemini Nano in Chrome
 ```
 
 | Piece | Paths | Owner subagent |
 |---|---|---|
-| Map export (scanner plus `source`, `commit`) | `walkthrough/scan.py`, `walkthrough/langs/`, `walkthrough/cli.py` (the `--export-map` flag only) | scanner-builder |
+| JS scanner: zip reading, tree, binary/secret detection, skip rules, lines, folders, modules, hashes, symbols, imports, resolvers (repo map v2). Pure: no network | `web/src/scanner/` | scanner-builder |
+| Repo acquisition: ref resolution, extension handoff, trees + raw fallback, limits | `web/src/acquire/` | scanner-builder |
+| Oracle fixtures and the comparison test | `web/scanner-fixtures/`, `web/test/scanner.test.js` | scanner-builder |
+| Chrome extension | `extension/` | extension-builder |
 | Firebase wiring: app init, App Check, Auth, Remote Config, rules, Hosting, emulators | `web/src/firebase/`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json` | firebase-builder |
 | Generation core: limiter, quota, retries, cache, prompts, schemas, grounding | `web/src/ai/` | studio-builder |
-| Studio UI and its pipeline | `web/src/studio/`, `web/public/demo-maps/` | studio-builder |
+| Studio UI and its pipeline; library page (`/library`) | `web/src/studio/`, `web/src/library/` | studio-builder |
 | Viewer: port of `viewer/index.html`, Firestore loading, offline copy, creator notes display | `web/src/viewer/`, `web/src/sw.js` | viewer-builder |
 | Chat panel, location tracking, routing, badges | `web/src/chat/` | chat-builder |
 | Build config and dependencies | `web/package.json`, `web/vite.config.js` | firebase-builder; others ask |
-| Day 1 spike (throwaway, not wired in) | `spike/` | — |
+| Day 1 spikes (throwaway, not wired in) | `spike/`, `spike/extension/` | — |
 
 The Python pipeline (`walkthrough/pipeline.py`, `check.py`, `prompts.py`,
-`schema.py`) and the local app (`app/`) are frozen. They are the reference for
-the port, and no longer the product. `viewer/` stays until `web/src/viewer/`
+`schema.py`), the local app (`app/`) and the Python scanner (`walkthrough/scan.py`,
+`walkthrough/langs/`) are frozen. They are the reference for the port and the
+oracle for its tests, and no longer the product. The scanner changes only to
+fix a bug both scanners share, and then every fixture is rebuilt. `viewer/` stays until `web/src/viewer/`
 replaces it.
 
 **Build.** One Vite app in `web/` with `firebase` pinned to an exact version in
 `package.json` and a committed lockfile. Bundling keeps the Firebase modules
 same-origin, so the service worker can cache them for offline reading. Pages:
-`/studio/` and `/w/<id>` (Hosting rewrites `/w/**` to the viewer page).
+`/studio/`, `/library/` and `/w/<id>` (Hosting rewrites `/w/**` to the viewer
+page). The Studio URL takes `?owner=&repo=&ref=&refkind=`, which the extension
+fills in.
 
 ### Studio (creator)
 
 1. **Sign in** with Google (Firebase Auth). Required for generating and publishing.
-2. **Load a map:** pick one of the pre-scanned demo maps in
-   `web/public/demo-maps/`, or upload a map made with
-   `python -m walkthrough.cli <repo> --export-map map.json --source <owner>/<repo>`.
-   The export is repo map v2 plus `source`, `commit` (`git rev-parse HEAD`, read
-   only), `scanned_at` and `export_version: 1`. Only public GitHub repos are
-   supported for generation, because the Studio and the Viewer read code from
-   `raw.githubusercontent.com` at `commit`.
-3. **Read code at the commit.** Each file the Studio explains is fetched from
-   `https://raw.githubusercontent.com/<source>/<commit>/<path>`. The browser
-   computes its SHA-1 (`crypto.subtle`) and compares the first 12 hex characters
-   with the map's `sha`. On a mismatch, the file is skipped with a note, so no
-   explanation is written about bytes the scanner never counted. Secret files are
-   never in the map, so they are never fetched.
+2. **Choose a repo:** arrive from the extension with `owner`, `repo`, `ref`,
+   or type a link (`https://github.com/<owner>/<repo>` or `…/tree/<ref>`, checked
+   as a whole string like the old app). Public repos only. A private repo
+   answers 404 to an anonymous request and is refused with the same message as
+   "not found".
+3. **Acquire and scan** (see "Repo acquisition" and "Scanner port"). The
+   files stay in memory, and the scanner's Worker produces repo map v2 plus
+   `source`, `ref` and `commit`. Generation reads code from these in-memory
+   files, so explanations are always about the exact bytes the scanner counted.
+   The rings show a `fetch` and a `scan` phase before `plan`.
 4. **Generate** with the ported pipeline, all calls `ONLY_IN_CLOUD`. Phases:
    `plan`, `files`, `folders`, `modules`, `module_tours` (with stop checks and one
    retry), `flows` (high-value, see the ladder) and `assemble`, with the same
@@ -959,12 +1011,192 @@ the cache) and **Publish what's done** (missing items are listed in
 **Caching.** Same keys as Phase 1c (file key = hash of `sha`,
 `imports_internal`, `imported_by`, `NOTES_VERSION`, model), stored in
 IndexedDB. A shared, read-only cache in Firestore (`cache/{key}`), written only
-by the project owner's uid, lets the demo maps finish in seconds for judges
+by the project owner's uid, lets the demo repos finish in seconds for judges
 without spending the shared quota. It is high-value, not must-ship.
 
-**Demo maps.** Two or three small public repos (Apache/MIT/BSD-licensed, at most
-about 60 explained files each), so a live Studio run stays within a day's free
-quota. One is a tiny repo that judges can generate live.
+**Demo walkthroughs.** Two or three small public repos (Apache/MIT/BSD
+licensed, at most about 60 explained files each) are generated in the Studio and
+published as instant demos linked from the home page. Judges can also generate
+any small public repo live, with or without the extension. A live run stays
+within a day's free quota for repos this size.
+
+### Repo acquisition (`web/src/acquire/`)
+
+| Route | When | How | API calls | Commit from |
+|---|---|---|---|---|
+| **Zip via extension** | the extension is installed and the page knows its ID | The page opens a port (`chrome.runtime.connect(EXT_ID)`) and sends `{downloadZip, owner, repo, ref, kind}`. The extension's service worker fetches `codeload.github.com/<o>/<r>/legacy.zip/<refs/heads/…\|refs/tags/…\|sha\|HEAD>` with `credentials: "omit"`, streams it with a 100 MB cap, and returns 4 MB base64 chunks. The page joins them and hands the `ArrayBuffer` to the Worker (transfer). | 0 (plus 0–2 for ref resolution) | the zip comment |
+| **Trees + raw** (no extension) | always available | `commits/{ref}` (sha media type) → `git/trees/{commit}?recursive=1` → one `raw.githubusercontent.com/<o>/<r>/<commit>/<path>` fetch per needed file, 6 at a time. | 2 | the commits API |
+
+Both routes produce the same `Map<path, Uint8Array>` of regular files at the
+same commit, so the scanner can't tell them apart.
+
+**Ref resolution.** A ref from the extension is used as given, with its kind
+when known. A typed `/tree/<rest>` link goes through `git/matching-refs` for
+heads, then tags, on the first segment of `rest`, taking the longest ref that
+matches whole segments: 1 or 2 API calls. A 40- or 64-hex segment is a commit.
+No `/tree/` part means `HEAD`. Refs are checked against a strict subset of
+`git check-ref-format` before they go into any URL, and each segment is
+URL-encoded.
+
+**Limits**, the old clone limits:
+- 100 MB of zip;
+- 20,000 entries;
+- 200 MB uncompressed.
+
+For the trees + raw route:
+- at most 2,500 files;
+- 6 parallel raw fetches;
+- the trees response must not be `truncated`.
+
+Over a limit, the Studio refuses and says which limit, and on the raw route
+suggests the extension. The zip is checked from the central directory **before
+any entry is inflated**. Paths are normalised: a single top folder is
+stripped, and backslashes, absolute paths, NUL, and `.`, `..` or empty
+segments are refused. Zip64 (end-record markers, the zip64 locator, `0xFFFFFFFF` entry fields or
+the `0x0001` extra field) and encrypted entries are refused. Inflating stops as
+soon as an entry's output passes its declared size. Symlink entries
+(unix mode `0120000`) and submodules are never read. `SECRET_PATTERNS`,
+`SKIP_DIRS` and the dot-folder rule are applied to the path before an entry is
+inflated or fetched, so secrets are never downloaded on the raw route and never
+decompressed on the zip route.
+
+**Rate limit.** The 60 an hour belong to the reader's IP address. The Studio
+shows the remaining count when it drops under 10, and on a 403/429 says when
+the limit resets (`x-ratelimit-reset`). The zip route spends at most 2 calls on
+the ref, and none when the ref came from the page.
+
+### Scanner port (`web/src/scanner/`)
+
+**Shape.** `scan(files: Map<path, Uint8Array>, {source, ref, commit, repoName})
+→ repo map v2`, in a module Worker, standard JS only. **No network inside the
+scanner.** It gets bytes and returns the map. Nothing in a repo is executed,
+evaluated or imported. `sha` is SHA-1 via `crypto.subtle`. A main-thread
+watchdog terminates the Worker if one file takes over 2 s. The scan is then
+restarted with that file listed and counted, but given no symbols or imports,
+and with a warn line.
+
+**Method:** direct translation of `walkthrough/scan.py` and
+`walkthrough/langs/*.py`, function by function, with the Python function named
+in a comment. No tree-sitter. Translation rules found while sizing the port:
+- **Regexes (175 call sites).**
+  - Python `\Z` (10 uses) and `\A` (3) have no JS equivalent: use `$` / `^`
+    without the `m` flag, or slice the string.
+  - With `re.M` (76 uses), JS `^` and `$` also fire at `\r`, `\u2028` and
+    `\u2029`, but Python's fire only at `\n`. Since a lone `\r` stays inside
+    a line, translate them to `(?<=^|\n)` / `(?=\n|$)` without `m`.
+  - JS `.` doesn't match `\r`, `\u2028` or `\u2029`, but Python's does:
+    translate `.` as `[^\n]`.
+  - Python `str` patterns are Unicode-aware, so `\w`, `\d` and `\b` (38 uses)
+    match non-ASCII letters and digits. JS's don't, even with `u`. Use
+    `[\p{L}\p{N}_]`, `\p{Nd}` and explicit boundaries with the `u` flag
+    wherever the Python pattern relied on this.
+  - Lookbehind (23 uses) is supported in JS.
+  - No named groups or inline flags are used.
+- **Strings.**
+  - Python `len()` and slicing count code points; JS counts UTF-16 units. Use
+    code points where Python uses `len()` (the minified average, `head[:4000]`,
+    caps).
+  - Python sorts by code point; JS's default sort uses UTF-16. Use a
+    code-point comparator (44 `sorted()` calls).
+  - `decode` is UTF-8 with replacement, then `\r\n` → `\n`. Use
+    `TextDecoder("utf-8")`, and confirm the replacement behaviour against the
+    fixtures.
+- **`fnmatch`** (`SECRET_PATTERNS`, lock files): port the translate rules
+  exactly. On macOS, where the fixtures were built, it is case-sensitive.
+- **Python symbols and imports.** The Python scanner uses `ast` (35 uses) and
+  a static evaluator for `__file__` paths. JS has no `ast`, so this is the
+  biggest risk in the port. Port it as a Python tokenizer: strings including
+  triple-quoted and f-strings, brackets, backslash continuations, comments,
+  `def`/`class`/decorators by indentation, and `end_line` = the last line of
+  the last statement (ast's `end_lineno`). Imports come from the same
+  tokenizer, including imports inside functions and `try` blocks. Any
+  difference left is listed below with the fixture it shows in.
+- **Regex safety audit, redone for V8.** Every translated regex runs against
+  the Phase 1c crafted inputs (400 KB lines, deep nesting, long runs of one
+  character, unclosed comments and strings) with a 50 ms budget each. A
+  failing pattern is rewritten. The watchdog above is the second line.
+
+**Tiers**, so something always works. Each tier is done when the comparison
+test passes for its fields on all 20 fixtures:
+
+| Tier | Ports | Compared with the fixtures |
+|---|---|---|
+| 1 | zip/tree, binary (NUL in first 8 KB), secrets, `SKIP_DIRS`, skip rules, `lines` (`\n` only), `kind`, `language`, `explain`, `sha`, `module`, `folder`, `folders`, `modules` (minus edge-derived fields), `tree`, `readme`, `skipped_*` | `files` keys and those fields; `folders`; `modules` ids, members and folders |
+| 2 | symbols for JS/TS, Python, Go, Java | `symbols` for files in those languages |
+| 3 | imports and resolvers for those four | `imports`, `imports_internal`, `unresolved`, `imported_by`, `edges`, `isolated`, `tour_order`, `entry_files`, `import_audit`, `resolvers`. Compared only in modules whose code files are all in ported languages. |
+| 4 | every other language in `walkthrough/langs/` | everything |
+
+A file in a language not yet ported is still listed, counted and explained,
+but has no symbols and no import edges.
+
+**Comparison test** (`web/test/scanner.test.js`, Node 24, no browser):
+1. For each fixture, read the cached zip (`.zips/`, fetched again from codeload
+   at the recorded commit if missing) and build the file map the zip route
+   would build.
+2. Run the JS scanner on it.
+3. Deep-compare with `<name>.map.json.gz`, field by field, for the current
+   tier.
+4. Print the first 20 differences per repo.
+
+**Fixtures** (`web/scanner-fixtures/`): `repos.json`, `make_fixtures.py`, and
+per repo `<name>.map.json.gz` and `<name>.meta.json` (`source`, `commit`, zip
+SHA-256, entries, symlinks, Python version 3.12.7, scanner commit). Rebuilding
+gives byte-identical files. 2.4 MB compressed in total.
+
+**Allowed differences** (each needs a reason here; the list starts with one):
+
+| Difference | Reason | Fixtures affected |
+|---|---|---|
+| A symlink to a file *inside* the repo: Python follows it and lists the target's content under the link's path. JS lists it in `skipped_links`. | The contract says symlink entries are skipped, and a zip stores a link as its target path, not the file. Folder links are already in `skipped_links` in both scanners. | none (ripgrep's one link is a folder link and matches) |
+
+### Chrome extension (`extension/`)
+
+A thin front door. The hosted Studio and Viewer work without it.
+- **Manifest V3.** Permissions: `storage` only. Host permissions:
+  `https://api.github.com/*` and `https://codeload.github.com/*`, and nothing
+  else, never `<all_urls>`. A content script on `https://github.com/*` only.
+  `externally_connectable` lists only the hosted origins
+  (`https://<project>.web.app/*`, `https://<project>.firebaseapp.com/*`).
+  `http://localhost/*` is in the development build only. All code is bundled,
+  with no remote code, no `eval`, and CSP `script-src 'self'`.
+- **Reads from GitHub pages only owner, repo and ref:**
+  - owner and repo from the URL;
+  - "is this a repo page" from `<meta name="route-pattern">`;
+  - on `/tree/` and `/blob/` pages, the ref from the embedded
+    `refInfo.name`, accepted only when it passes `validRef` and the URL path
+    starts with it at a segment boundary, so stale data after in-page
+    navigation is never trusted;
+  - on every other repo page (front page, issues…), `HEAD`, the default
+    branch, without reading page data.
+
+  Otherwise it asks the background worker, which uses `git/matching-refs`.
+  Nothing else on the page is read, stored or sent.
+- **Button:** a 28×40 tab on the right edge, `top: 112px`, in a closed shadow
+  root.
+  - It is a real `<button>` with `aria-haspopup` and `aria-expanded`. Escape
+    closes the menu, focus moves into the menu, and focus outlines are
+    visible.
+  - It shows only on repo pages (route-pattern), and follows GitHub's in-page
+    navigation (`turbo:load`, `popstate`, and an 800 ms URL check).
+  - Dismissible: "Hide this button" for the tab, and "Always hide", which
+    the toolbar icon undoes.
+  - At 1280 and 1024 px it sits in the empty right end of the repo tab row.
+    At 800 px it touches GitHub's "More" tab menu, so below 1012 px it moves
+    down to sit beside the page heading. The extension-builder confirms this
+    with screenshots at 1280, 1024, 800 and 400 px, signed in and signed out.
+- **Menu:**
+  - **Use this repo** (repo pages only) opens
+    `<hosted>/studio/?owner=&repo=&ref=&refkind=`.
+  - **Paste a link** is checked with the whole-string pattern and resolved by
+    the worker.
+  - **My walkthroughs** opens `<hosted>/library/`.
+- **Zip handoff:** see "Repo acquisition". The worker accepts ports only from
+  the hosted origins, re-validates owner, repo and ref, and never parses the
+  zip. The extension's ID is pinned with a manifest `key`, so the Studio knows
+  it without trusting a URL parameter.
+- **No `innerHTML`**, nothing from the page in HTML, and no analytics.
+- **Distribution:** "Load unpacked" from `extension/` for judges, with steps in
+  the README. A Chrome Web Store listing is optional.
 
 ### Viewer (reader)
 
@@ -1080,7 +1312,7 @@ walkthroughs/{id}/acl/readers           // private only; readable by the owner a
 walkthroughs/{id}/blobs/{name}~{k}      // k = 0..chunks-1
   name, k, data: string                 // UTF-8 JSON, cut at ≤ 900,000 bytes on a character boundary
 cache/{key}                             // high-value: shared generation cache, read-only to the public
-  value: string, notes_version, model   // written only for demo maps of public repos, never for anything else
+  value: string, notes_version, model   // written only for demo repos (public), never for anything else
 ```
 
 The allowlist lives in its own document, so an allowlisted reader who can
@@ -1169,6 +1401,8 @@ show verified traffic.
   key.
 - No Gemini API key exists anywhere in `web/` or `spike/`. `.env` stays
   Phase 1 only and is never committed.
+- The extension has no keys or tokens of any kind. It talks only to
+  `api.github.com` and `codeload.github.com`, without credentials.
 - App Check debug tokens are never committed and never shipped. Use
   `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` on `localhost` only, which keeps the
   token in that browser's storage. Production uses reCAPTCHA Enterprise.
@@ -1191,18 +1425,23 @@ With no network, the last activated values or the defaults apply.
 **Must ship** (in this order):
 1. Firebase project wiring: Vite app, `firebase/ai` with `GoogleAIBackend`, App
    Check (reCAPTCHA Enterprise; debug token locally), Hosting deploy.
-2. `--export-map` and 2–3 demo maps.
-3. Studio: load map, generate files → folders → modules → module tours (with
-   checks) → assemble, all through Firebase AI Logic. Rings, log with source
-   labels, limiter, retries, content-hash cache, quota pause.
+2. JS scanner tiers 1–3, passing the fixture comparison for their fields, and
+   repo acquisition on both routes, with the limits.
+3. Studio: choose a repo, acquire, scan, then generate files → folders →
+   modules → module tours (with checks) → assemble, all through Firebase AI
+   Logic. Rings, log with source labels, limiter, retries, content-hash cache,
+   quota pause.
 4. Publish to Firestore (public links), with rules.
 5. Viewer from `/w/<id>`.
 6. Hybrid chat with location, scope, routing, badges and grounded citations.
 7. 2–3 demo walkthroughs generated through the Studio and published.
-8. README (value proposition, setup), Apache-2.0 `LICENSE`, public GitHub
+8. The Chrome extension: button, the three menu items, slash-branch
+   resolution, zip handoff, and load-unpacked steps.
+9. README (value proposition, setup), Apache-2.0 `LICENSE`, public GitHub
    repo, demo video (3 minutes or less), Devpost text on how AI Logic is used.
 
 **High value:**
+- JS scanner tier 4 (every other language).
 - Creator notes and stop editing.
 - Offline reading: IndexedDB copy plus service worker.
 - Routing reasons on hover.
@@ -1222,8 +1461,8 @@ With no network, the last activated values or the defaults apply.
 | Criterion | What we build | What the demo shows |
 |---|---|---|
 | Technological implementation, hybrid inference | Every AI call goes through `firebase/ai`. The Studio is cloud-only by design. The chat routes per question with `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD`, plus our own fallback after on-device errors. Structured output works on both paths (`responseConstraint` and `responseSchema`). App Check is on every call, rules are tested, and Remote Config holds the policy. | The log labels every Studio call "cloud". In the chat, a stop question gets an **On-device** badge and a repo question a **Cloud** badge, each with its reason on hover. Wi-Fi off: the tour and the on-device chat keep working. |
-| Design: a complete product | Two finished surfaces, Studio and Viewer, in the Phase 1b dark design system. Live rings, editing, publish and share links, an offline copy. AA contrast, keyboard and phone layouts. | The full loop in under 3 minutes: pick a map, watch it generate, reorder a stop, add a note, publish, open the link as a reader. |
-| Potential impact | For maintainers onboarding contributors, and teams onboarding new hires: a tour written once, read many times. Readers' questions stay on their own machine. | A newcomer follows the tour, reads the maintainer's note, and asks "what does this function return on error?" on-device, offline. |
+| Design: a complete product | Three connected surfaces: the extension on GitHub, the Studio and the Viewer, in the Phase 1b dark design system, plus a library of your walkthroughs. Scanning, generation and reading all happen in the browser, with nothing to install but the optional extension. Live rings, editing, publish and share links, an offline copy. AA contrast, keyboard and phone layouts. | The full loop in under 3 minutes: on a GitHub repo page, click the button, watch it scan and generate, reorder a stop, add a note, publish, and open the link as a reader. |
+| Potential impact | For maintainers onboarding contributors, and teams onboarding new hires: a tour written once, read many times. The extension meets developers where they already are, on the repo page, on any branch. Readers' questions stay on their own machine. | A newcomer on a GitHub repo clicks the button, follows the tour, reads the maintainer's note, and asks "what does this function return on error?" on-device, offline. |
 | Quality of the idea | An ordered tour instead of a wiki. Verification the reader can see (amber "not verified" stops, grounded citation links). Notes from a person who knows the code. A chat that knows the exact lines on screen. On-device for privacy and offline use, not as a gimmick. | An amber stop, an unverified citation shown as plain text, and a creator note beside AI text. We stay complementary to Code Wiki and DeepWiki, which are wikis with chat. |
 
 **Positioning line (for README and Devpost):** Google Code Wiki and DeepWiki
@@ -1236,17 +1475,19 @@ them together.
 
 | Day | Work |
 |---|---|
-| Wed Nov 25 | Contract, setup guide and spike (this step). The person creates the Firebase project and runs the spike. |
-| Thu Nov 26 | firebase-builder: Vite app, init, App Check, Hosting. scanner-builder: `--export-map`, demo maps. studio-builder: limiter, quota, cache, grounding, prompts. |
-| Fri Nov 27 | Studio pipeline end to end on one demo map, then publish. viewer-builder: Firestore loading. |
-| Sat Nov 28 | chat-builder: chat, routing, badges. Offline copy. Notes and editing. Generate demo walkthroughs. |
+| Wed Nov 25 | Contract, setup guide and spikes (Steps A and A2). The person creates the Firebase project and runs the spikes. |
+| Thu Nov 26 | firebase-builder: Vite app, init, App Check, Hosting. scanner-builder: zip reader, acquisition, scanner tier 1, comparison test. extension-builder: the extension from the spike. studio-builder: limiter, quota, cache, grounding, prompts. |
+| Fri Nov 27 | scanner-builder: tiers 2–3. Studio pipeline end to end on a small repo, then publish. viewer-builder: Firestore loading. |
+| Sat Nov 28 | chat-builder: chat, routing, badges. Offline copy. Notes and editing. Generate demo walkthroughs. scanner-builder: tier 4 if time allows. |
 | Sun Nov 29 | Rules tests, polish, README, LICENSE, Devpost text, record the video. |
 | Mon Nov 30 | Buffer. Submit by noon EST. |
 
 ### Open questions for the person
 
-- The demo repos to pre-scan (small, permissively licensed, ideally ones a
-  judge recognises).
+- The demo repos to publish as instant demos (small, permissively licensed,
+  ideally ones a judge recognises).
+- Whether to publish the extension on the Chrome Web Store. It's optional;
+  review can take days, so load-unpacked is the plan for judges.
 - The Firebase project ID and region for Firestore.
 - Whether to publish this repo to a new public GitHub repository (needed for
   submission). Today it has no remote.
