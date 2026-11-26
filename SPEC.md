@@ -1274,9 +1274,17 @@ A thin front door. The hosted Studio and Viewer work without it.
   Nothing else on the page is read, stored or sent.
 - **Button:** a 28×40 tab on the right edge, `top: 112px`, in a closed shadow
   root.
-  - It is a real `<button>` with `aria-haspopup` and `aria-expanded`. Escape
-    closes the menu, focus moves into the menu, and focus outlines are
-    visible.
+  - It is a real `<button>` with `aria-controls` and `aria-expanded`, opening
+    a disclosure panel (not an ARIA menu, since it holds a text field).
+    Escape closes it, focus moves into it, leaving it with Tab closes it, and
+    focus outlines are visible.
+  - Placement is measured, not fixed. It takes the first spot down the right
+    edge, from 96 px, where no control-sized clickable element of GitHub's
+    sits under the button. It re-checks after navigation, a resize, scrolling
+    and opening the panel.
+  - The ref is resolved once per path: line anchors and query strings never
+    cost API calls, and a late answer for a page the reader has left is
+    dropped.
   - It shows only on repo pages (the URL rule above), and follows GitHub's in-page
     navigation (`turbo:load`, `popstate`, and an 800 ms URL check).
   - Dismissible: "Hide this button" for the tab, and "Always hide", which

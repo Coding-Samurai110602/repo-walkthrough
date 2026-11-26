@@ -8,9 +8,12 @@ app-jobs/
 web/scanner-fixtures/.zips/
 TOKENS
 TOKENS.*
+# macOS git ignores case (core.ignorecase), so TOKENS.* also matched this real file:
+!web/src/styles/tokens.css
 
 # Phase 2 web app
 node_modules/
 web/dist/
 .firebase/
 *-debug.log
+extension-dev/
