@@ -57,8 +57,13 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 - PR #8 (`abhishek-setup`): setup docs, agents, HANDOFF, merge log. Waits for
   Ashish's approval (plan.md change).
-- PR #9 (`abhishek-ci`): CI workflow. main (with the extension) merged in at
-  b48e160, so CI now runs fully on the PR. Next: the steward checks CI and merges.
+- PR #9 (`abhishek-ci`): CI workflow. Steward: every check passes (CI green;
+  rules tests ran under the emulator, 11/11; no high/medium). Its two low
+  findings are fixed in ae477c0. **The merge was blocked by the permission
+  checker** (flagged as destructive), so it waits for Abhishek: `gh pr merge 9
+  --merge --delete-branch`. Don't retry or work around it. After it merges:
+  add its merge-log line (see the steward's PR comment) and delete `abhishek-ci`
+  locally.
 
 **Scanner tier 2 is already being built** (started 5:47 PM) by a subagent in
 its own git worktree, on local branch `abhishek-scanner-t2` (not pushed yet).
@@ -104,6 +109,9 @@ into the regex audit test.
 - #12 Extension: low findings from the PR #6 review (Abhishek's loop)
 
 ## Decisions waiting for Abhishek
+
+- Merge PR #9 (CI) yourself: the agent's merge was blocked by the permission
+  checker. Every steward check passed.
 
 - #1 fixture licenses, before the repo goes public.
 - #11: load `extension/` unpacked and check it while signed in to GitHub.
