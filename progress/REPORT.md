@@ -3,6 +3,26 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 23: #26 merged; tidy-up done; #30 synced (Nov 27, evening)
+
+- Abhishek merged #26 by hand: 1db2ab3, 12:34 PM EST. Main merged into
+  `abhishek`.
+- Tidy-up:
+  - Removed worktrees: the three `.claude/worktrees/agent-*`, `../rw-ashish-docs`,
+    `../rw-viewer`, `../rw-scanner-t4` and `../rw-studio-ui`. agent-a8f2c49 held
+    stale Nov 26 copies of HANDOFF and plan.md (rows already in main) and helper
+    scripts. rw-studio-ui held an untracked "Coming soon" `web/library/index.html`
+    that #30 replaces. I looked at both before removing them.
+  - Deleted local branches (all in main): abhishek-acquire, -ashish-docs,
+    -scanner-t2/t3/t4, -studio-gen, -studio-ui, -viewer and four worktree-agent-*.
+  - Deleted remote branches: abhishek-ashish-docs, -scanner-t4, -studio-gen,
+    -viewer, -studio-ui. Left on GitHub: main, abhishek, abhishek-library.
+  - Worktrees left: repo-walkthrough (abhishek), ../rw-library, ../rw-main.
+- #30: merged the new main in (e2a8038). vite input `{ main, studio, w, library }`.
+  339 pass / 1 regex-audit flake (4/4 alone) / 19 skipped; build OK. pr-steward
+  reviewing e2a8038, with one merge attempt allowed.
+- Clean-up PRs start now (#26 is in).
+
 ## Checkpoint 22: #26 passed every check again, merge refused (Nov 27, evening)
 
 - pr-steward on 285539b: CI green (run 46042210117); up to date with main
