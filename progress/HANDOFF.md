@@ -96,6 +96,8 @@ Builder agents now pin `model: opus` in `.claude/agents/*.md` (Abhishek's five).
 
 ## Open PRs
 
+- #26 Studio, #28 Answerer (from `abhishek`): all checks pass, merges refused by permissions; waiting for Abhishek. Library ready on local `abhishek-library` (../rw-library), push after a slot frees. See progress/REPORT.md checkpoint 17.
+
 - #23 Viewer: all checks pass; **merge refused by the permission system; waiting for Abhishek to merge** (merge-log row drafted in progress/REPORT.md checkpoint 7).
 
 ## Merged in this run

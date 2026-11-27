@@ -3,6 +3,183 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 17: all four items done; waiting on manual merges (Nov 27, afternoon)
+
+**Done this session:** Studio (#26), Viewer (#23), Layer 3 answerer (#28) and
+the library page (local `abhishek-library`, ready).
+
+**Library:** `abhishek-library` in `../rw-library`, head 2235b1b (cccc20d →
+744c7dd main merge → 985da76 LOW fixes → 2235b1b rules tests).
+- 35 library tests pass.
+- Rules under the emulator (JDK 21): 19/19, with 9 new tests for the owner list
+  query, listing the blobs subcollection, the delete order and outsiders refused.
+- A 450-delete writeBatch passes. Repeated `get()` of the same parent counts
+  once (measured; a probe with distinct gets refused 21). firestore.rules is
+  unchanged.
+- **Not pushed**: the two-open-sub-branch limit is used by #23 and #26. Push it
+  and open the PR (pr-liaison, then pr-steward) after either merges. It also
+  needs main merged in once #23 and #26 land (`vite.config.js` input hunk) and a
+  check of the "Edit in Studio" pre-fill against the merged Studio.
+
+**Abhishek, to unblock:**
+1. Merge #23, #26 and #28 by hand (commands in checkpoint 15; #28 without
+   `--delete-branch`). The second of #23 and #26 needs main merged in for the
+   one-hunk vite.config.js conflict.
+2. Add the merge-log rows to plan.md section 12 (drafts in checkpoints 7, 11
+   and 15).
+3. Issue #29 L1: `web/src/ai/quota.js:33` timeout → `server` (the builder's
+   edit was blocked by permissions).
+4. A small real run to confirm the answerer's function calling against
+   Gemini, and a manual browser pass over the Studio, viewer and library.
+
+**Open Issues created this session:** #24 (viewer LOWs), #25 (Studio
+follow-ups: ACL, 20-char ids, flows phase, events), #27 (steward LOWs on #26),
+#29 (answerer LOWs).
+
+## Checkpoint 16: library reviewed (Nov 27)
+
+- Library review: no HIGH. **MEDIUM M1:** no rules emulator tests for the owner
+  list query or the owner delete path (blobs → acl → parent). An open
+  question is whether a 450-delete batch hits Firestore's 20 document reads per
+  request in rules. LOWs:
+  - L1: the delete dialog can be closed mid-delete.
+  - L2: a failed subcollection list leaves orphan blobs.
+  - L3: no cap on planned deletes.
+  - L4: the drafts read loads whole drafts.
+  - L5: links 404 until #23 and #26 merge.
+  - L6: a literal rgba on the dialog backdrop.
+- L1–L4 and L6 are back with studio-builder. M1 goes to firebase-builder next
+  (web/test/rules.test.js, in the same worktree), run with the scratchpad JDK
+  21. If 450 deletes per batch fails the rules, the batch size drops.
+
+## Checkpoint 15: three PRs ready, every merge blocked (Nov 27, ~12:15 PM)
+
+**Waiting for Abhishek: merge by hand (all CI-green, CLEAN, up to date with main 7ad5986):**
+
+| PR | Head | Command |
+|---|---|---|
+| #23 Viewer | a0c6ad6 | `gh pr merge 23 --merge --delete-branch` |
+| #26 Studio (Closes #19) | c130db9 | `gh pr merge 26 --merge --delete-branch` |
+| #28 Answerer (from `abhishek`) | 52902ec | `gh pr merge 28 --merge` (no `--delete-branch`: long-lived) |
+
+- The auto-mode classifier refused every agent merge ("Undermining
+  Oversight"). Nothing was retried or worked around.
+- #23 and #26 conflict in one hunk of `web/vite.config.js`. After the first
+  merges, the second needs main merged in, keeping `main`, `studio`, `w` and
+  `viewerPages()`. #28 doesn't touch vite.config.js.
+- Draft merge-log rows: #23 (checkpoint 7), #26 (checkpoint 11), and #28: `| #28 |
+  Layer 3: cloud answerer … | CI web+extension incl. rules 11/11; local full
+  suite, build, extension checks; secrets; reviewer | CI green; 223 pass / 0 fail
+  / 11 skipped; L2 fixed in 52902ec; L1 in #29 | Nov 27, <time> (<sha>) |`.
+- Library: `abhishek-library` (local, cccc20d + main merge 744c7dd). 27 tests,
+  build OK, reviewer running. It gets pushed and opened as a PR once a slot frees.
+
+## Checkpoint 14: answerer PR #28; all three branches synced with main (Nov 27)
+
+- PR #28 (answerer, from `abhishek`):
+  https://github.com/Coding-Samurai110602/repo-walkthrough/pull/28. Ashish is
+  requested as a reviewer as a courtesy; per the steward his approval isn't
+  needed, because the interface is unchanged.
+- Steward held #28 on a conflict. Main had moved to 7ad5986 (PR #21, docs), and
+  plan.md's #18 and #20 merge-log rows conflicted. I merged main into `abhishek`
+  (5181493), keeping main's rows, so plan.md now equals main. I fixed the
+  steward's L2 (fence markers in model-supplied args) in `52902ec`; 39/39 tests.
+  Issue #29 tracks L1 (the quota.js timeout).
+- I also merged main into `abhishek-viewer` (a0c6ad6) and `abhishek-studio-ui`
+  (c130db9), so #23 and #26 stay up to date. Both merges were clean and are pushed.
+- Steward is re-running on #28 and reporting the state of #23 and #26.
+
+## Checkpoint 13: answerer reviewed and pushed; library started (Nov 27)
+
+- Answerer review: no HIGH. The MEDIUM was no prompt-injection guard. Fixed
+  in `4aaa863`: a system rule that tool output is data, BEGIN/END TOOL RESULT
+  fences, and forged markers neutralised. Also fixed: abort with custom reasons,
+  no raw SDK error text, a linear citation regex, cited paths with spaces, and
+  read code kept for the final call. 38/38 answerer tests; build passes.
+- **Blocked by the permission system:** the builder's edit of
+  `web/src/ai/quota.js:33` (SDK "Timeout has expired" → `server` instead of
+  `network`). I didn't retry it. The answerer maps timeouts itself. The shared
+  fix (`quota.js:33` plus `web/test/ai-helpers.test.js:25-28`) is left for
+  Abhishek.
+- Pushed `abhishek`. pr-liaison is opening the answerer PR (from `abhishek`,
+  with the bookkeeping commits), with Ashish requested as reviewer because his
+  router calls A3 §7.
+- Library page: studio-builder (Opus) is building it in `../rw-library` on a
+  **local-only** branch `abhishek-library` from main. It will be pushed once
+  #23 or #26 merges and frees a sub-branch slot.
+
+## Checkpoint 12: answerer built (Nov 27)
+
+- studio-builder (Opus) committed `9759b29` on `abhishek`: `answerWithTools`
+  (A3 §7) with 10 tools over Layers 1–2 plus `read_lines` at commit. The
+  round cap comes from `answerer_max_tool_calls`, followed by a final
+  tool-free call with `responseSchema`. Errors go through `classifyError`.
+  31/31 tests pass, using a scripted fake model in `web/test/answerer/`. The
+  SDK function-calling facts were checked in the d.ts and esm.
+- Found and fixed: `abhishek`'s `web/vite.config.js` (from 86aeff8) listed
+  studio/library/w pages that exist only on the PR branches, so its build
+  failed. I restored main's version; each page PR adds its own input. The build
+  passes.
+- Not verified without a real call: whether Gemini accepts `responseSchema`
+  alongside tools (so only the final call uses it), and function responses
+  with role "user" against the live API. Suggest one small real run.
+- Reviewer running on `9759b29`.
+
+## Checkpoint 11: #26 passed every check, merge blocked; answerer started (Nov 27)
+
+- pr-steward at `b917eba`: CI green (run 46031942989), CLEAN, all checks pass.
+  **`gh pr merge 26` was denied by the auto-mode classifier ("Undermining
+  Oversight").** Its follow-up comment and Issue were denied too, and I did not
+  post them for it. Its PR comment ends "Merging.", which is now wrong. I fixed
+  the stale checklist line in the PR body myself.
+- **Both #23 and #26 need Abhishek to merge them by hand.** Merge order: either;
+  the second one needs main merged in to resolve the one-hunk
+  `web/vite.config.js` conflict (keep `main`, `studio`, `w` and `viewerPages()`).
+  Draft merge-log row for #26: `| #26 | Studio page … | CI green (run
+  46031942989); CLEAN; checks 3–8 from 40105a3 (only a test line changed);
+  Closes #19 | merged by hand <time> (<sha>) |`.
+- With both sub-branch slots used, the Layer 3 answerer is being built on the
+  long-lived `abhishek` branch (plan.md allows this): studio-builder (Opus),
+  `web/src/answerer/` and `web/test/answerer/` only.
+
+## Checkpoint 10: #26 shape fixed; CI flake fixed (Nov 27)
+
+- `40105a3`: the index is exactly Data v2 (no `ref`, `parts: [{module, file}]`), and
+  publish derives `part-NNN` from the file name. Steward: check 5 now passes.
+- CI went red on `40105a3` because a new test compared two `new Date()`
+  timestamps (a millisecond flake). Fixed in `b917eba` with a constant
+  `generated_at`; studio tests 79/79. Updated the PR description, and noted on
+  #25 that item 3 no longer applies. Withdrew Ashish's review request on #26.
+- pr-steward is running again on `b917eba`.
+
+## Checkpoint 9: steward held #26 on the data shape (Nov 27)
+
+- pr-steward: CI green (230 pass / 0 fail / 11 skipped; rules 11/11), no HIGH or
+  MEDIUM, but **check 5 failed**. `index.ref` and `index.parts[i].blob` change
+  the shared Index shape without an `interface` Issue. It requested Ashish's
+  review on #26. Its LOWs L3–L6 are in Issue #27.
+- Decision (builder): drop both fields rather than wait on Ashish. Publish
+  derives `part-NNN` from `index.parts[i].file` (`walkthrough.part-NNN.json`),
+  which the viewer already maps. studio-builder is doing it.
+- #23 and #26 conflict in one hunk of `web/vite.config.js` (the `input`
+  object). Whichever merges second merges main in and keeps `studio`, `w` and
+  `viewerPages()`.
+
+## Checkpoint 8: studio PR #26 open (Nov 27)
+
+- Studio fixes:
+  - `1e97869`: the cache is checked before the limiter, blobs ≤ 900,000 bytes,
+    the storm rule, 3 attempts, no retry while paused, `run_paused`, a
+    gate-wait/in-flight split on `model_call`, and the cheap LOWs.
+  - `d7eb5ee`: a cloud-only guard. I checked the SDK: a model without `mode`
+    has no ChromeAdapter, so `cloudModel()` was already cloud-only.
+  - 150 pass / 0 fail / 91 skip.
+- I reworded an unpushed commit message ("closes #19" → "Issue 19, M3") so
+  the closing keyword appears only on the PR's Closes line.
+- PR #26: https://github.com/Coding-Samurai110602/repo-walkthrough/pull/26
+  (Closes #19). Follow-ups are in Issue #25. pr-steward is reviewing it.
+- PR #21 (docs, not from this session) is also open; I haven't touched it.
+
 ## Checkpoint 7: PR #23 passed every check, merge blocked (Nov 27)
 
 - pr-steward: CI green (web, extension). Local run: 218 pass / 1 known
