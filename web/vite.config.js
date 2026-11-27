@@ -19,9 +19,12 @@ function dropDevData() {
 }
 
 export default defineConfig(({ command }) => {
-  const input = { main: resolve(import.meta.dirname, "index.html") };
-  input.w = resolve(import.meta.dirname, "w/index.html");
-  input.library = resolve(import.meta.dirname, "library/index.html");
+  const input = {
+    main: resolve(import.meta.dirname, "index.html"),
+    studio: resolve(import.meta.dirname, "studio/index.html"),
+    w: resolve(import.meta.dirname, "w/index.html"),
+    library: resolve(import.meta.dirname, "library/index.html"),
+  };
   if (command === "serve") input.dev = resolve(import.meta.dirname, "dev/index.html");
   return {
     plugins: [dropDevData(), viewerPages()],

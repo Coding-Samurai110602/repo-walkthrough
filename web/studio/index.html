@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio · Repo Walkthrough</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/studio/studio.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Repo Walkthrough Studio</h1>
+    <p>Turn a public GitHub repository into a guided walkthrough, check it, edit it, and publish it.</p>
+  </header>
+
+  <main>
+  <p id="config-notice" class="alert" role="alert" hidden></p>
+  <section class="card" aria-labelledby="auth-h">
+    <h2 id="auth-h">Sign in</h2>
+    <p id="auth-status" class="status" role="status" aria-live="polite">Checking sign-in…</p>
+    <div class="row-flex">
+      <button id="sign-in" class="primary" type="button" hidden>Sign in with Google</button>
+      <button id="sign-out" type="button" hidden>Sign out</button>
+    </div>
+  </section>
+
+  <section class="card" id="drafts-card" aria-labelledby="drafts-h" hidden>
+    <h2 id="drafts-h">Saved drafts on this device</h2>
+    <ul id="drafts" class="files-list"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="repo-h">
+    <h2 id="repo-h">Choose a repo</h2>
+    <form id="repo-form" novalidate>
+      <label class="field" for="url">Public GitHub repository link</label>
+      <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://github.com/owner/repo" aria-describedby="url-hint url-error">
+      <p id="url-hint" class="hint">https://github.com/owner/repo, or …/tree/&lt;branch, tag or commit&gt;. Public repositories only.</p>
+      <p id="from-ext" class="hint" hidden></p>
+      <p id="url-error" class="err" role="alert"></p>
+      <div class="row-flex">
+        <button id="generate" class="primary" type="submit">Generate walkthrough</button>
+        <button id="cancel" type="button" hidden>Cancel</button>
+        <span id="route" class="badge" hidden></span>
+      </div>
+    </form>
+  </section>
+
+  <div class="run" id="run" hidden>
+    <section class="card" aria-labelledby="prog-h">
+      <h2 id="prog-h">Progress</h2>
+      <p id="run-status" class="status" role="status" aria-live="polite"></p>
+      <ol class="rings" id="rings" aria-label="Phases"></ol>
+      <div id="pause" class="alert" role="alert" hidden>
+        <p id="pause-text"></p>
+        <div class="row-flex">
+          <button id="resume" class="primary" type="button">Resume</button>
+          <button id="publish-partial" type="button">Publish what's done</button>
+        </div>
+      </div>
+      <div id="run-error" class="alert" role="alert" hidden><p id="run-error-text"></p></div>
+      <div class="groups" id="groups" aria-label="Finished items by phase"></div>
+    </section>
+    <section class="card" aria-labelledby="log-h">
+      <h2 id="log-h">Log</h2>
+      <div class="logbar"><span class="stats" id="stats"></span><span id="log-count"></span></div>
+      <div id="log" class="runlog" role="log" aria-label="Run log" tabindex="0"></div>
+    </section>
+  </div>
+
+  <section class="card" id="edit-card" aria-labelledby="edit-h" hidden>
+    <h2 id="edit-h" tabindex="-1">Edit</h2>
+    <p class="hint">Reorder or remove tour stops with the Up, Down and Remove buttons or by dragging, and add your own notes. Edits are saved on this device as a draft. <span id="draft-status" class="draft-status" aria-live="polite"></span></p>
+    <div id="editor"></div>
+  </section>
+
+  <section class="card" id="publish-card" aria-labelledby="pub-h" hidden>
+    <h2 id="pub-h">Publish</h2>
+    <fieldset class="row-flex vis">
+      <legend class="field">Who can read it</legend>
+      <label><input type="radio" name="visibility" value="public" checked> Public: anyone with the link</label>
+      <label><input type="radio" name="visibility" value="private"> Private: only you</label>
+    </fieldset>
+    <div class="row-flex">
+      <button id="publish" class="primary" type="button">Publish</button>
+    </div>
+    <p id="publish-status" class="status" role="status" aria-live="polite"></p>
+    <div id="published" class="ready" hidden>
+      <p>Published. Share this link:</p>
+      <div class="row-flex">
+        <a id="viewer-link" class="button" href="/"></a>
+        <button id="copy-link" type="button">Copy link</button>
+      </div>
+    </div>
+  </section>
+  </main>
+</div>
+<script type="module" src="/src/studio/page.js"></script>
+</body>
+</html>

@@ -82,7 +82,7 @@ function minimalIndex(overrides = {}) {
     repo: "test-repo",
     source: "fixture/test",
     commit: "0".repeat(40),
-    generated_at: new Date().toISOString(),
+    generated_at: "2026-11-27T00:00:00.000Z",   // fixed, so two calls compare equal
     model: "fake",
     stats: { files_explained: 1, tokens: 100, seconds: 1 },
     tree: "main.js",
@@ -184,7 +184,7 @@ describe("publish()", () => {
 
     // The index blob should exist
     const blobPrefix = `walkthroughs/${id}/blobs/`;
-    const indexBlobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix + "walkthrough.index.json~"));
+    const indexBlobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix + "index~"));
     assert.ok(indexBlobKeys.length >= 1, "index should be stored as a blob");
   });
 
@@ -208,6 +208,66 @@ describe("publish()", () => {
     const db = makeFakeDb();
     await publish(minimalIndex(), minimalParts(), { db });
     assert.ok(db.batchCount() >= 1, "should have used at least one writeBatch");
+  });
+});
+
+describe("blob names (SPEC.md \"Firestore data\")", () => {
+  const part = (module) => ({ schema_version: 2, module, folders: [], files: [{ path: `${module}/a.js` }], tour: null, file_edges: [] });
+  const twoModules = () => minimalIndex({
+    modules: [{ module: "src/api", part: "walkthrough.part-001.json" }, { module: "web/ui/x", part: "walkthrough.part-002.json" }],
+    parts: [{ module: "src/api", file: "walkthrough.part-001.json" }, { module: "web/ui/x", file: "walkthrough.part-002.json" }],
+  });
+
+  for (const [label, parts] of [
+    ["keyed by file name (what generate() returns)", () => new Map([["walkthrough.part-001.json", part("src/api")], ["walkthrough.part-002.json", part("web/ui/x")]])],
+    ["keyed by module id containing \"/\"", () => new Map([["web/ui/x", part("web/ui/x")], ["src/api", part("src/api")]])],
+  ]) {
+    test(`index and part-NNN in index.parts order, ${label}`, async () => {
+      const db = makeFakeDb();
+      const id = await publish(twoModules(), parts(), { db });
+      const prefix = `walkthroughs/${id}/blobs/`;
+      const ids = [...db.store.keys()].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length)).sort();
+      assert.deepEqual(ids, ["index~0", "part-001~0", "part-002~0"]);
+      for (const i of ids) assert.ok(!i.includes("/"), `no "/" in a blob id: ${i}`);
+      const parent = db.store.get(`walkthroughs/${id}`);
+      assert.deepEqual(parent.blobs.map(b => [b.name, b.chunks]), [["index", 1], ["part-001", 1], ["part-002", 1]]);
+      assert.ok(parent.blobs.every(b => b.bytes > 0));
+      const index = JSON.parse(db.store.get(`${prefix}index~0`).data);
+      assert.deepEqual(index.parts, [
+        { module: "src/api", file: "walkthrough.part-001.json" },
+        { module: "web/ui/x", file: "walkthrough.part-002.json" },
+      ], "index.parts stays Data v2 [{module, file}]");
+      assert.deepEqual(index, twoModules(), "the index is published exactly as given");
+      assert.equal(JSON.parse(db.store.get(`${prefix}part-002~0`).data).module, "web/ui/x");
+      const data = await loadWalkthrough(id, { db });
+      assert.equal((await data.part("web/ui/x")).module, "web/ui/x");
+      assert.equal((await data.part("src/api")).module, "src/api");
+    });
+  }
+
+  test("part-NNN comes from the file name, else from the 1-based position", async () => {
+    const { partBlobName } = await import("../../src/studio/publish.js");
+    assert.equal(partBlobName({ module: "a/b", file: "walkthrough.part-007.json" }, 0), "part-007");
+    assert.equal(partBlobName({ module: "a/b", file: "part-012" }, 0), "part-012");
+    assert.equal(partBlobName({ module: "a/b", file: "a/b.json" }, 2), "part-003");
+    const db = makeFakeDb();
+    const index = minimalIndex({ parts: [{ module: "x/y", file: "x/y.json" }] });
+    const id = await publish(index, new Map([["x/y", part("x/y")]]), { db });
+    assert.ok(db.store.has(`walkthroughs/${id}/blobs/part-001~0`));
+    assert.equal((await (await loadWalkthrough(id, { db })).part("x/y")).module, "x/y");
+  });
+
+  test("refuses a part that index.parts doesn't list", async () => {
+    const parts = new Map([["walkthrough.part-001.json", minimalParts().get("walkthrough.part-001.json")], ["extra", part("extra")]]);
+    await assert.rejects(() => publish(minimalIndex(), parts, { db: makeFakeDb() }), /not listed/);
+  });
+
+  test("loadWalkthrough reads chunks by id, never the whole collection", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    db.getDocs = async () => { throw new Error("getDocs must not be used"); };
+    const data = await loadWalkthrough(id, { db });
+    assert.equal((await data.allParts()).length, 1);
   });
 });
 
@@ -288,5 +348,38 @@ describe("splitBlob — UTF-8 character boundary safety", () => {
     const id = await publish(index, minimalParts(), { db });
     const data = await loadWalkthrough(id, { db });
     assert.equal(data.index.repo, "Unicode test: café ☕ 日本語 🎉", "multi-byte chars should round-trip correctly");
+  });
+});
+
+describe("blob size and batches", async () => {
+  const { splitBlob, batchGroups, BLOB_MAX_BYTES } = await import("../../src/studio/publish.js");
+  test("chunks are at most 900,000 bytes and never split a character", () => {
+    assert.equal(BLOB_MAX_BYTES, 900_000);
+    // 899,999 ASCII bytes then a 3-byte character: it can't fit, so it starts the next chunk.
+    const text = "a".repeat(899_999) + "日" + "é".repeat(10) + "🎉";
+    const chunks = splitBlob(text);
+    const enc = new TextEncoder();
+    assert.equal(chunks.join(""), text);
+    for (const c of chunks) assert.ok(enc.encode(c).length <= 900_000);
+    assert.equal(enc.encode(chunks[0]).length, 899_999);
+    assert.ok(chunks[1].startsWith("日"));
+    assert.equal(splitBlob("a".repeat(900_000)).length, 1, "exactly 900,000 bytes is one chunk");
+  });
+  test("batches stay under 499 ops and 8 MB", () => {
+    const docs = Array.from({ length: 30 }, (_, i) => ({ docId: `part-${i}~0`, data: "x".repeat(899_000), name: "p", k: 0 }));
+    const groups = batchGroups(docs);
+    assert.ok(groups.length >= 4);
+    for (const g of groups) assert.ok(g.reduce((n, d) => n + d.data.length, 0) <= 8_000_000);
+    assert.equal(groups.flat().length, 30);
+    assert.ok(batchGroups(Array.from({ length: 1000 }, () => ({ data: "x" }))).every(g => g.length <= 499));
+  });
+  test("loadWalkthrough reads only index / part-NNN blobs, whatever the file name says", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const idx = JSON.parse(db.store.get(`walkthroughs/${id}/blobs/index~0`).data);
+    idx.parts[0].file = "../evil/walkthrough.part-009.json";   // derives part-009, which isn't listed
+    db.store.set(`walkthroughs/${id}/blobs/index~0`, { name: "index", k: 0, data: JSON.stringify(idx) });
+    const data = await loadWalkthrough(id, { db });
+    await assert.rejects(() => data.part("(root)"), /No blobs found for part-009/);
   });
 });
