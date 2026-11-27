@@ -7,8 +7,9 @@ import { buildSearchIndex } from "../../src/fakes/search.js";
 export function codeOf(path, n) {
   return Array.from({ length: n }, (_, i) => `// ${path} line ${i + 1}`).join("\n") + "\n";
 }
-export async function cobraLayers() {
-  const files = new Map([["command.go", codeOf("command.go", 2072)], ["doc/md_docs.go", codeOf("doc/md_docs.go", 158)]]);
+export async function cobraLayers(texts = {}) {
+  const files = new Map([["command.go", codeOf("command.go", 2072)], ["doc/md_docs.go", codeOf("doc/md_docs.go", 158)],
+                         ...Object.entries(texts)]);
   const data = fixtureWalkthrough("cobra", { files });
   return { data, structure: await buildStructureIndex(data), search: await buildSearchIndex(data) };
 }
