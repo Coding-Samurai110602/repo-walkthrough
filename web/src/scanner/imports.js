@@ -11,6 +11,8 @@
 //
 // Every pattern is bounded; all pass the crafted-input audit.
 
+import { matchBraces } from "./masking.js";
+
 const W = "[\\p{L}\\p{N}_]";
 const NB = `(?<!${W})`; // \b before word char
 const NA = `(?!${W})`; // \b after word char
@@ -138,6 +140,98 @@ export const PY_FALLBACK_FROM = new RegExp(
 // Also exported here for the regex audit so test/regex-audit.test.js only needs to import REGEXES from imports.js
 export const PY_CALL_IMPORT = /(?<![\p{L}\p{N}_.])(?:__import__|importlib\.import_module|import_module)\s*\(\s*(['"])([\p{L}\p{N}_.]{1,300})\1/gu;
 
+// ------------------------------------------------------------------------------------------------
+// Tier 4 imports: Rust, Scala/Kotlin/Groovy, C/C++/ObjC, C#, PHP, Ruby, shell, PowerShell, AGC, ASM,
+// Dart, Lua, R, Julia, Elixir, Haskell, Swift, Terraform, Make.
+const DW = "[\\p{L}\\p{N}_.]";     // Python [\w.]
+const M = "(?<![^\\n])";           // re.M ^
+const E = "(?=\\n|$)";             // re.M $ (before any \n, or end of string)
+const S = "\\s";
+
+// RUST_MOD = ^[ \t]*(?:pub(?:\([^)\n]{0,100}\))?[ \t]+)?mod[ \t]+([A-Za-z_]\w{0,200})[ \t]*;  re.M
+export const RUST_MOD = new RegExp(`${M}[ \\t]*(?:pub(?:\\([^)\\n]{0,100}\\))?[ \\t]+)?mod[ \\t]+([A-Za-z_]${W}{0,200})[ \\t]*;`, "dgu");
+// RUST_PATH_ATTR = #\[path[ \t]*=[ \t]*"([^"\n]{0,300})"\][ \t\n]{0,200}\Z
+export const RUST_PATH_ATTR = new RegExp(`#\\[path[ \\t]*=[ \\t]*"([^"\\n]{0,300})"\\][ \\t\\n]{0,200}$`, "du");
+// RUST_USE = ^[ \t]*(?:pub(?:\([^)\n]{0,100}\))?[ \t]+)?use[ \t]+([^;]{1,2000});  re.M
+export const RUST_USE = new RegExp(`${M}[ \\t]*(?:pub(?:\\([^)\\n]{0,100}\\))?[ \\t]+)?use[ \\t]+([^;]{1,2000});`, "dgu");
+// RUST_EXTERN = ^[ \t]*extern[ \t]+crate[ \t]+(\w{1,200})  re.M
+export const RUST_EXTERN = new RegExp(`${M}[ \\t]*extern[ \\t]+crate[ \\t]+(${W}{1,200})`, "dgu");
+// RUST_INLINE_MOD = \bmod[ \t\n]+([A-Za-z_]\w{0,200})[ \t\n]*\Z
+export const RUST_INLINE_MOD = new RegExp(`${NB}mod[ \\t\\n]+([A-Za-z_]${W}{0,200})[ \\t\\n]*$`, "du");
+
+// GROOVY_IMPORT = ^[ \t]*import[ \t]+(static[ \t]+)?([\w.]{1,500}?)(\.\*)?[ \t]*(?:;|$)  re.M
+export const GROOVY_IMPORT = new RegExp(`${M}[ \\t]*import[ \\t]+(static[ \\t]+)?(${DW}{1,500}?)(\\.[*])?[ \\t]*(?:;|${E})`, "dgu");
+// KOTLIN_IMPORT = ^[ \t]*import[ \t]+([\w.`]{1,500}?)(\.\*)?(?:[ \t]+as[ \t]+\w{1,200})?[ \t]*;?[ \t]*$  re.M
+export const KOTLIN_IMPORT = new RegExp(`${M}[ \\t]*import[ \\t]+([\\p{L}\\p{N}_.\`]{1,500}?)(\\.[*])?(?:[ \\t]+as[ \\t]+${W}{1,200})?[ \\t]*;?[ \\t]*${E}`, "dgu");
+// SCALA_IMPORT = ^[ \t]*import[ \t]+([\w.]{1,500}?)(?:\.(\{[^}\n]{0,500}\}|_|\*|given))?[ \t]*;?[ \t]*$  re.M
+export const SCALA_IMPORT = new RegExp(`${M}[ \\t]*import[ \\t]+(${DW}{1,500}?)(?:\\.(\\{[^}\\n]{0,500}\\}|_|[*]|given))?[ \\t]*;?[ \\t]*${E}`, "dgu");
+
+// C_INCLUDE = ^[ \t]*#[ \t]*(?:include|import|include_next)[ \t]*("[^"\n]{0,300}"|<[^>\n]{0,300}>)  re.M
+export const C_INCLUDE = new RegExp(`${M}[ \\t]*#[ \\t]*(?:include|import|include_next)[ \\t]*("[^"\\n]{0,300}"|<[^>\\n]{0,300}>)`, "dgu");
+// OBJC_AT_IMPORT = ^[ \t]*@import[ \t]+([\w.]{1,300})[ \t]*;  re.M
+export const OBJC_AT_IMPORT = new RegExp(`${M}[ \\t]*@import[ \\t]+(${DW}{1,300})[ \\t]*;`, "dgu");
+
+// CS_USING = ^[ \t]*(?:global[ \t]+)?using[ \t]+(static[ \t]+)?(?:(\w{1,200})[ \t]*=[ \t]*)?([\w.]{1,500})[ \t]*;  re.M
+export const CS_USING = new RegExp(`${M}[ \\t]*(?:global[ \\t]+)?using[ \\t]+(static[ \\t]+)?(?:(${W}{1,200})[ \\t]*=[ \\t]*)?(${DW}{1,500})[ \\t]*;`, "dgu");
+// CS_NAMESPACE = (?<![\w.])namespace[ \t]+([\w.]{1,500})
+export const CS_NAMESPACE = new RegExp(`(?<![\\p{L}\\p{N}_.])namespace[ \\t]+(${DW}{1,500})`, "gu");
+// WORD = (?<![\w$])[A-Za-z_]\w{0,100}
+export const WORD_RX = new RegExp(`(?<![\\p{L}\\p{N}_$])[A-Za-z_]${W}{0,100}`, "gu");
+
+// PHP_INCLUDE = (?<![\w$])(?:require|include)(?:_once)?(?![\w])[ \t]*\(?[ \t]*((?:__DIR__|dirname[ \t]*\([ \t]*__FILE__[ \t]*\))[ \t]*\.[ \t]*)?(['"])([^'"\n]{0,500})\2
+export const PHP_INCLUDE = new RegExp(`(?<![\\p{L}\\p{N}_$])(?:require|include)(?:_once)?(?![\\p{L}\\p{N}_])[ \\t]*\\(?[ \\t]*((?:__DIR__|dirname[ \\t]*\\([ \\t]*__FILE__[ \\t]*\\))[ \\t]*\\.[ \\t]*)?(['"])([^'"\\n]{0,500})\\2`, "dgu");
+// PHP_INCLUDE_DYN = (?<![\w$])(?:require|include)(?:_once)?(?![\w])[ \t]*\(?[ \t]*\$
+export const PHP_INCLUDE_DYN = new RegExp(`(?<![\\p{L}\\p{N}_$])(?:require|include)(?:_once)?(?![\\p{L}\\p{N}_])[ \\t]*\\(?[ \\t]*\\$`, "dgu");
+// PHP_USE = ^[ \t]*use[ \t]+(?:function[ \t]+|const[ \t]+)?\\?([\w\\]{1,500}?)\\?(?:[ \t]*\{([^}]{0,2000})\})?(?:[ \t]+as[ \t]+\w{1,200})?[ \t]*;  re.M
+export const PHP_USE = new RegExp(`${M}[ \\t]*use[ \\t]+(?:function[ \\t]+|const[ \\t]+)?\\\\?([\\p{L}\\p{N}_\\\\]{1,500}?)\\\\?(?:[ \\t]*\\{([^}]{0,2000})\\})?(?:[ \\t]+as[ \\t]+${W}{1,200})?[ \\t]*;`, "dgu");
+// PHP_NAMESPACE = ^[ \t]*namespace[ \t]+([\w\\]{1,500})  re.M
+export const PHP_NAMESPACE = new RegExp(`${M}[ \\t]*namespace[ \\t]+([\\p{L}\\p{N}_\\\\]{1,500})`, "gu");
+
+// RUBY_REQUIRE = (?<![\w.])(require_relative|require|load)(?![\w])[ \t]*\(?[ \t]*(['"])([^'"\n]{0,500})\2
+export const RUBY_REQUIRE = new RegExp(`(?<![\\p{L}\\p{N}_.])(require_relative|require|load)(?![\\p{L}\\p{N}_])[ \\t]*\\(?[ \\t]*(['"])([^'"\\n]{0,500})\\2`, "dgu");
+
+// SH_SOURCE = (?:^|[;&|][ \t]*)[ \t]*(?:source|\.)[ \t]+("[^"\n]{0,500}"|'[^'\n]{0,500}'|[^\s;&|]{1,500})  re.M
+export const SH_SOURCE = new RegExp(`(?:${M}|[;&|][ \\t]*)[ \\t]*(?:source|\\.)[ \\t]+("[^"\\n]{0,500}"|'[^'\\n]{0,500}'|[^${S};&|]{1,500})`, "dgu");
+// SH_DIR_VAR = ^[ \t]*(?:export[ \t]+|local[ \t]+|readonly[ \t]+|declare[ \t]+(?:-\w{1,5}[ \t]+)?)?([A-Za-z_]\w{0,100})=([^\n]{0,400})$  re.M
+export const SH_DIR_VAR = new RegExp(`${M}[ \\t]*(?:export[ \\t]+|local[ \\t]+|readonly[ \\t]+|declare[ \\t]+(?:-${W}{1,5}[ \\t]+)?)?([A-Za-z_]${W}{0,100})=([^\\n]{0,400})(?=\\n|$)`, "dgu");
+
+// PS_DOT = ^[ \t]*\.[ \t]+(['"]?[^\s;'"]{1,500}['"]?)  re.M
+export const PS_DOT = new RegExp(`${M}[ \\t]*\\.[ \\t]+(['"]?[^${S};'"]{1,500}['"]?)`, "dgu");
+// PS_MODULE = \bImport-Module[ \t]+(['"]?[^\s;'"]{1,500}['"]?)  re.I
+export const PS_MODULE = new RegExp(`${NB}Import-Module[ \\t]+(['"]?[^${S};'"]{1,500}['"]?)`, "dgiu");
+
+// AGC_INCLUDE = ^\$([^\s#]{1,300})  re.M
+export const AGC_INCLUDE = new RegExp(`${M}\\$([^${S}#]{1,300})`, "dgu");
+// ASM_INCLUDE = ^[ \t]*(?:\.include|%include|#[ \t]*include|include)[ \t]+["<]?([^"'>\s;]{1,300})  re.M | re.I
+export const ASM_INCLUDE = new RegExp(`${M}[ \\t]*(?:\\.include|%include|#[ \\t]*include|include)[ \\t]+["<]?([^"'>${S};]{1,300})`, "dgiu");
+
+// DART_IMPORT = ^[ \t]*(import|export|part)[ \t]+(['"])([^'"\n]{0,500})\2  re.M
+export const DART_IMPORT = new RegExp(`${M}[ \\t]*(import|export|part)[ \\t]+(['"])([^'"\\n]{0,500})\\2`, "dgu");
+// LUA_REQUIRE = (?<![\w.])(require|dofile|loadfile)[ \t]*\(?[ \t]*(['"])([^'"\n]{0,300})\2
+export const LUA_REQUIRE = new RegExp(`(?<![\\p{L}\\p{N}_.])(require|dofile|loadfile)[ \\t]*\\(?[ \\t]*(['"])([^'"\\n]{0,300})\\2`, "dgu");
+// R_SOURCE = (?<![\w.])(?:sys\.)?source[ \t]*\([ \t]*(['"])([^'"\n]{0,500})\1
+export const R_SOURCE = new RegExp(`(?<![\\p{L}\\p{N}_.])(?:sys\\.)?source[ \\t]*\\([ \\t]*(['"])([^'"\\n]{0,500})\\1`, "dgu");
+// R_LIBRARY = (?<![\w.])(?:library|require|requireNamespace)[ \t]*\([ \t]*['"]?([\w.]{1,200})
+export const R_LIBRARY = new RegExp(`(?<![\\p{L}\\p{N}_.])(?:library|require|requireNamespace)[ \\t]*\\([ \\t]*['"]?(${DW}{1,200})`, "dgu");
+// JULIA_INCLUDE = (?<![\w.])include[ \t]*\([ \t]*"([^"\n]{0,500})"
+export const JULIA_INCLUDE = new RegExp(`(?<![\\p{L}\\p{N}_.])include[ \\t]*\\([ \\t]*"([^"\\n]{0,500})"`, "dgu");
+// JULIA_USING = ^[ \t]*(?:using|import)[ \t]+(\.{0,5}[\w.]{1,300})  re.M
+export const JULIA_USING = new RegExp(`${M}[ \\t]*(?:using|import)[ \\t]+(\\.{0,5}${DW}{1,300})`, "dgu");
+// ELIXIR_REF = ^[ \t]*(alias|import|use|require)[ \t]+([A-Z][\w.]{0,300})  re.M
+export const ELIXIR_REF = new RegExp(`${M}[ \\t]*(alias|import|use|require)[ \\t]+([A-Z]${DW}{0,300})`, "dgu");
+// ELIXIR_MODULE = ^[ \t]*defmodule[ \t]+([A-Z][\w.]{0,300})  re.M
+export const ELIXIR_MODULE = new RegExp(`${M}[ \\t]*defmodule[ \\t]+([A-Z]${DW}{0,300})`, "dgu");
+// HS_IMPORT = ^import[ \t]+(?:\{-#[^#\n]{0,100}#-\}[ \t]+)?(?:qualified[ \t]+)?(?:"[^"\n]{0,100}"[ \t]+)?([A-Z][\w.]{0,300})  re.M
+export const HS_IMPORT = new RegExp(`${M}import[ \\t]+(?:\\{-#[^#\\n]{0,100}#-\\}[ \\t]+)?(?:qualified[ \\t]+)?(?:"[^"\\n]{0,100}"[ \\t]+)?([A-Z]${DW}{0,300})`, "dgu");
+// HS_MODULE = ^module[ \t]+([A-Z][\w.]{0,300})  re.M
+export const HS_MODULE = new RegExp(`${M}module[ \\t]+([A-Z]${DW}{0,300})`, "dgu");
+// SWIFT_IMPORT = ^[ \t]*(?:@testable[ \t]+)?import[ \t]+(?:(?:class|struct|func|enum|protocol|typealias|var|let)[ \t]+)?([\w.]{1,300})  re.M
+export const SWIFT_IMPORT = new RegExp(`${M}[ \\t]*(?:@testable[ \\t]+)?import[ \\t]+(?:(?:class|struct|func|enum|protocol|typealias|var|let)[ \\t]+)?(${DW}{1,300})`, "dgu");
+// TF_SOURCE = ^[ \t]*source[ \t]*=[ \t]*"([^"\n]{0,500})"  re.M
+export const TF_SOURCE = new RegExp(`${M}[ \\t]*source[ \\t]*=[ \\t]*"([^"\\n]{0,500})"`, "dgu");
+// MAKE_INCLUDE = ^-?s?include[ \t]+([^\n#]{1,500})  re.M
+export const MAKE_INCLUDE = new RegExp(`${M}-?s?include[ \\t]+([^\\n#]{1,500})`, "dgu");
+
 /** Every new regex in this module for the crafted-input audit (test/regex-audit.test.js). */
 export const REGEXES = Object.freeze({
   JS_IMPORT, JS_EXPORT_FROM, JS_DYNAMIC, JS_TEMPLATE_ARG,
@@ -145,6 +239,13 @@ export const REGEXES = Object.freeze({
   GO_DECL, GO_GROUP, GO_GROUP_NAME,
   JAVA_IMPORT, JVM_PACKAGE,
   PY_FALLBACK_IMPORT, PY_FALLBACK_FROM, PY_CALL_IMPORT,
+  RUST_MOD, RUST_PATH_ATTR, RUST_USE, RUST_EXTERN, RUST_INLINE_MOD,
+  GROOVY_IMPORT, KOTLIN_IMPORT, SCALA_IMPORT,
+  C_INCLUDE, OBJC_AT_IMPORT, CS_USING, CS_NAMESPACE, WORD_RX,
+  PHP_INCLUDE, PHP_INCLUDE_DYN, PHP_USE, PHP_NAMESPACE, RUBY_REQUIRE,
+  SH_SOURCE, SH_DIR_VAR, PS_DOT, PS_MODULE, AGC_INCLUDE, ASM_INCLUDE,
+  DART_IMPORT, LUA_REQUIRE, R_SOURCE, R_LIBRARY, JULIA_INCLUDE, JULIA_USING,
+  ELIXIR_REF, ELIXIR_MODULE, HS_IMPORT, HS_MODULE, SWIFT_IMPORT, TF_SOURCE, MAKE_INCLUDE,
 });
 
 /** imports._rec */
@@ -280,26 +381,38 @@ export function goExtra(masked) {
   return { package: pkgM ? pkgM[1] : null, refs, go_declares: declares };
 }
 
-// ---- Java ----
+// ---- JVM: Java, Kotlin, Scala, Groovy ----
 
-/**
- * imports.jvm_imports — Java import statements only (we port only java for tier 3).
- * Python: jvm_imports(lang, text, masked, lines)
- */
+/** imports.jvm_imports — Java, Kotlin, Scala, Groovy import statements. */
 export function jvmImports(lang, text, masked, lines) {
   const out = [];
-  if (lang !== "java") return out; // only Java for tier 3
-  JAVA_IMPORT.lastIndex = 0;
   let m;
-  while ((m = JAVA_IMPORT.exec(masked)) !== null) {
-    // m[1] = "static " or null, m[2] = dotted name, m[3] = ".*" or null
-    // Find where m[2] appears in the original match
-    const matchStr = m[0];
-    const nameInMatch = matchStr.indexOf(m[2]);
-    if (nameInMatch < 0) continue;
-    const specStart = m.index + nameInMatch;
-    const spec = text.slice(specStart, specStart + m[2].length);
-    const wild = !!m[3];
+  if (lang === "scala") {
+    SCALA_IMPORT.lastIndex = 0;
+    while ((m = SCALA_IMPORT.exec(masked)) !== null) {
+      const base = m[1], sel = m[2];
+      const line = lines.lineOf(m.indices[1][0]);
+      if (sel === "_" || sel === "*" || sel === "given") {
+        out.push(_rec(base, line, "jvm", { wildcard: true }));
+      } else if (sel) {
+        for (const part of sel.replace(/^\{|\}$/g, "").split(",")) {
+          const name = part.split("=>")[0].trim();
+          if (name === "_" || name === "*") out.push(_rec(base, line, "jvm", { wildcard: true }));
+          else if (name) out.push(_rec(base + "." + name, line, "jvm"));
+        }
+      } else {
+        out.push(_rec(base, line, "jvm"));
+      }
+    }
+    return out;
+  }
+  const rx = { java: JAVA_IMPORT, kotlin: KOTLIN_IMPORT, groovy: GROOVY_IMPORT }[lang];
+  if (!rx) return out;
+  rx.lastIndex = 0;
+  while ((m = rx.exec(masked)) !== null) {
+    let spec, wild;
+    if (lang === "kotlin") { spec = m[1].replaceAll("`", ""); wild = !!m[2]; }
+    else { spec = m[2]; wild = !!m[3]; }
     out.push(_rec(spec, lines.lineOf(m.index), "jvm", { wildcard: wild }));
   }
   return out;
@@ -352,12 +465,14 @@ function parseImportStatement(ts, lines) {
     // `from x import y, z` or `from .x import y`
     let spec = "";
     let i = 1;
-    while (i < ts.length && ts[i].k === "OP" && ts[i].v === ".") { spec += "."; i++; }
+    // Leading dots form the relative level. Python's tokenizer emits `...` (ELLIPSIS) as one token
+    // (three dots) and `.` as another, so a `from ...x` or `from .....x` level is the sum of both.
+    while (i < ts.length && ts[i].k === "OP" && (ts[i].v === "." || ts[i].v === "...")) { spec += ts[i].v; i++; }
     while (i < ts.length) {
       const tk = ts[i];
       if (tk.k === "NAME" && tk.v === "import") break;
       if (tk.k === "NAME" && !IMPORT_KWS.has(tk.v)) { spec += tk.v; i++; }
-      else if (tk.k === "OP" && tk.v === ".") { spec += "."; i++; }
+      else if (tk.k === "OP" && (tk.v === "." || tk.v === "...")) { spec += tk.v; i++; }
       else { i++; break; }
     }
     if (i < ts.length && ts[i].k === "NAME" && ts[i].v === "import") {
@@ -391,24 +506,55 @@ function parseImportStatement(ts, lines) {
  * suites: the parsed suite structure from tokenize()+suites() in python.js
  * lines:  Lines instance
  */
+/**
+ * Group a flat suite body into ast.walk nodes. In the suite model `try`, `except`, `else` and
+ * `finally` are siblings; in Python's AST they are one `Try` node whose handlers/orelse/finalbody
+ * are children, so a handler's body sits one BFS level below the try body. We attach each trailing
+ * `except`/`else`/`finally` to its preceding `try` as a handler, so ast.walk order is reproduced.
+ * Returns a list of nodes: {st, handlers} where handlers is a list of the same node shape.
+ */
+function walkNodes(body) {
+  const out = [];
+  for (let i = 0; i < body.length; i++) {
+    const st = body[i];
+    const t0 = st.toks?.[0];
+    const node = { st, handlers: [] };
+    if (t0 && t0.k === "NAME" && t0.v === "try") {
+      // collect following except/else/finally siblings as this try's handlers
+      while (i + 1 < body.length) {
+        const nx = body[i + 1].toks?.[0];
+        if (nx && nx.k === "NAME" && (nx.v === "except" || nx.v === "else" || nx.v === "finally")) {
+          node.handlers.push({ st: body[i + 1], handlers: [] });
+          i++;
+        } else break;
+      }
+    }
+    out.push(node);
+  }
+  return out;
+}
+
+/** The ast.walk child nodes of one walk node, in ast.iter_child_nodes order. */
+function walkChildren(node) {
+  // Try: body statements first, then each handler (ExceptHandler/orelse/finalbody) as its own node.
+  // Other compound statements: just their body statements.
+  const kids = node.st.body ? walkNodes(node.st.body) : [];
+  return kids.concat(node.handlers);
+}
+
 export function pythonImportsFromSuites(suiteBody, lines) {
   const out = [];
-  // BFS: process each level of bodies in document order, matching ast.walk's traversal.
-  // ast.walk yields: module -> module's body statements -> each statement's children -> ...
-  // For imports: all top-level Import/ImportFrom first, then those inside functions/classes.
-  const queue = [suiteBody];
+  // BFS over ast.walk nodes: module -> its statements -> each statement's children -> ...
+  // Imports from try/except land in ast.walk order because except bodies are one level deeper.
+  const queue = walkNodes(suiteBody);
   while (queue.length) {
-    const body = queue.shift();
-    for (const st of body) {
-      const ts = st.toks;
-      if (!ts.length) continue;
+    const node = queue.shift();
+    const ts = node.st.toks;
+    if (ts && ts.length) {
       const t0 = ts[0];
-      if (t0.k === "NAME" && (t0.v === "import" || t0.v === "from")) {
-        out.push(...parseImportStatement(ts, lines));
-      }
-      // Queue nested bodies for the NEXT iteration (BFS)
-      if (st.body) queue.push(st.body);
+      if (t0.k === "NAME" && (t0.v === "import" || t0.v === "from")) out.push(...parseImportStatement(ts, lines));
     }
+    for (const kid of walkChildren(node)) queue.push(kid);
   }
   return out;
 }
@@ -433,4 +579,370 @@ export function pythonImportsFallback(text, lines) {
     out.push({ spec: m[1], line: lines.lineOf(m.index), type: "from", names });
   }
   return out;
+}
+
+// ================================================================================================
+// Tier 4 import extractors.
+
+// ---- Rust ----
+
+/** imports._expand_rust_use: `a::{b, c::{d, e as f}, self}` -> ["a::b", "a::c::d", ...]. */
+function expandRustUse(tree, limit = 200) {
+  tree = tree.replace(/\s+/gu, "");
+  const out = [];
+  function walk(prefix, s, depth) {
+    if (depth > 8 || out.length >= limit) return;
+    const parts = [];
+    let depthB = 0, cur = [];
+    for (const ch of s) {
+      if (ch === "{") depthB++;
+      else if (ch === "}") depthB--;
+      if (ch === "," && depthB === 0) { parts.push(cur.join("")); cur = []; }
+      else cur.push(ch);
+    }
+    parts.push(cur.join(""));
+    for (const p of parts) {
+      if (!p) continue;
+      const i = p.indexOf("{");
+      if (i >= 0 && p.endsWith("}")) {
+        const head = p.slice(0, i).replace(/:+$/, "");
+        walk([...prefix, ...(head ? [head] : [])], p.slice(i + 1, -1), depth + 1);
+      } else {
+        let segs = p.split("::").filter(Boolean);
+        if (segs.length && segs[segs.length - 1] === "self") segs = segs.slice(0, -1);
+        if (segs.length && segs[segs.length - 1] === "*") segs = segs.slice(0, -1);
+        const full = [...prefix, ...segs];
+        if (full.length) out.push(full.join("::"));
+      }
+    }
+  }
+  walk([], tree, 0);
+  return out;
+}
+
+/** imports._strip_rust_as: drop `as alias` segments. */
+const stripRustAs = (tree) => tree.replace(/(?<!\s)\s+as\s+[\p{L}\p{N}_]{1,200}/gu, "");
+
+/** imports._rust_inline_mods: [[open, close, name]] for inline `mod name { ... }` blocks. */
+function rustInlineMods(masked) {
+  const [blocks] = matchBraces(masked);
+  const out = [];
+  for (const [op, close, boundary] of blocks) {
+    const lo = Math.max(boundary + 1, op - 300);
+    RUST_INLINE_MOD.lastIndex = 0;
+    const m = RUST_INLINE_MOD.exec(masked.slice(lo, op));
+    if (m) out.push([op, close !== null ? close : masked.length, m[1]]);
+  }
+  return out;
+}
+
+/** imports.rust_imports. */
+export function rustImports(text, masked, lines) {
+  const inlineMods = masked.includes("mod") ? rustInlineMods(masked) : [];
+  const inlineAt = (pos) => inlineMods.filter(([op, close]) => op < pos && pos < close).map(x => x[2]);
+  const out = [];
+  RUST_MOD.lastIndex = 0;
+  let m;
+  while ((m = RUST_MOD.exec(masked)) !== null) {
+    const line = lines.lineOf(m.indices[1][0]);
+    const before = text.slice(Math.max(0, m.index - 400), m.index);
+    RUST_PATH_ATTR.lastIndex = 0;
+    const pa = RUST_PATH_ATTR.exec(before);
+    out.push(_rec("mod " + m[1], line, "mod", { name: m[1], path_attr: pa ? pa[1] : null, inline: inlineAt(m.index) }));
+  }
+  RUST_USE.lastIndex = 0;
+  while ((m = RUST_USE.exec(masked)) !== null) {
+    const line = lines.lineOf(m.indices[1][0]);
+    const inl = inlineAt(m.index);
+    for (const p of expandRustUse(stripRustAs(m[1]))) out.push(_rec(p, line, "use", { inline: inl }));
+  }
+  RUST_EXTERN.lastIndex = 0;
+  while ((m = RUST_EXTERN.exec(masked)) !== null) out.push(_rec(m[1], lines.lineOf(m.indices[1][0]), "use"));
+  return out;
+}
+
+/** imports.jvm_package — already defined above as jvmPackage. */
+
+// ---- C / C++ / Objective-C ----
+
+/** imports.c_imports. */
+export function cImports(text, masked, lines) {
+  const out = [];
+  C_INCLUDE.lastIndex = 0;
+  let m;
+  while ((m = C_INCLUDE.exec(masked)) !== null) {
+    const raw = text.slice(m.indices[1][0], m.indices[1][1]);
+    out.push(_rec(raw.slice(1, -1), lines.lineOf(m.indices[1][0]), "include", { quoted: raw.startsWith('"') }));
+  }
+  OBJC_AT_IMPORT.lastIndex = 0;
+  while ((m = OBJC_AT_IMPORT.exec(masked)) !== null) out.push(_rec(m[1], lines.lineOf(m.indices[1][0]), "module-name"));
+  return out;
+}
+
+// ---- C# ----
+
+/** imports.cs_imports. */
+export function csImports(text, masked, lines) {
+  const out = [];
+  CS_USING.lastIndex = 0;
+  let m;
+  while ((m = CS_USING.exec(masked)) !== null) {
+    out.push(_rec(m[3], lines.lineOf(m.indices[3][0]), "namespace", { static: !!m[1], alias: m[2] || null }));
+  }
+  return out;
+}
+
+/** imports.words. */
+export function words(masked) {
+  const out = new Set();
+  WORD_RX.lastIndex = 0;
+  for (const m of masked.matchAll(WORD_RX)) out.add(m[0]);
+  return out;
+}
+
+// ---- PHP ----
+
+/** imports.php_imports. */
+export function phpImports(text, masked, lines) {
+  const out = [];
+  let m;
+  PHP_INCLUDE.lastIndex = 0;
+  while ((m = PHP_INCLUDE.exec(masked)) !== null) {
+    const spec = text.slice(m.indices[3][0], m.indices[3][1]);
+    out.push(_rec(spec, lines.lineOf(m.index), "path", { dir_relative: !!m[1] }));
+  }
+  PHP_INCLUDE_DYN.lastIndex = 0;
+  while ((m = PHP_INCLUDE_DYN.exec(masked)) !== null)
+    out.push(_rec(text.slice(m.index, m.index + 80).split("\n")[0], lines.lineOf(m.index), "dynamic"));
+  PHP_USE.lastIndex = 0;
+  while ((m = PHP_USE.exec(masked)) !== null) {
+    const line = lines.lineOf(m.indices[1][0]);
+    const base = m[1].replace(/^\\+|\\+$/g, "");
+    if (m[2]) {
+      for (const part of m[2].split(",")) {
+        const t = part.trim();
+        const name = t ? t.split(/\s+/)[0] : "";
+        if (name) out.push(_rec(base + "\\" + name.replace(/^\\+|\\+$/g, ""), line, "php-class"));
+      }
+    } else {
+      out.push(_rec(base, line, "php-class"));
+    }
+  }
+  return out;
+}
+
+// ---- Ruby ----
+
+/** imports.ruby_imports. */
+export function rubyImports(text, masked, lines) {
+  const out = [];
+  RUBY_REQUIRE.lastIndex = 0;
+  let m;
+  while ((m = RUBY_REQUIRE.exec(masked)) !== null) {
+    const spec = text.slice(m.indices[3][0], m.indices[3][1]);
+    const after = masked.slice(m.index + m[0].length, m.index + m[0].length + 20).replace(/^[ \t]+/, "");
+    if (spec.includes("#{") || after.startsWith("+") || after.startsWith("<<")) {
+      out.push(_rec(text.slice(m.index, m.index + m[0].length + 40).split("\n")[0], lines.lineOf(m.index), "dynamic"));
+      continue;
+    }
+    out.push(_rec(spec, lines.lineOf(m.index), "ruby-" + m[1]));
+  }
+  return out;
+}
+
+// ---- Shell ----
+
+/** imports.shell_imports. */
+export function shellImports(text, masked, lines) {
+  const dirVars = {};
+  SH_DIR_VAR.lastIndex = 0;
+  let m;
+  while ((m = SH_DIR_VAR.exec(text)) !== null) {
+    const val = m[2];
+    if ((val.includes("dirname") || val.includes("%/*")) && (val.includes("$0") || val.includes("${0") || val.includes("BASH_SOURCE"))) {
+      dirVars[m[1]] = (val.match(/\/\.\./g) || []).length;
+      continue;
+    }
+    const ref = /\$\{?([A-Za-z_][\p{L}\p{N}_]{0,100})\}?/u.exec(val);
+    if (ref && Object.hasOwn(dirVars, ref[1])) {
+      dirVars[m[1]] = dirVars[ref[1]] + (val.match(/dirname/g) || []).length + (val.match(/\/\.\./g) || []).length;
+    }
+  }
+  const out = [];
+  SH_SOURCE.lastIndex = 0;
+  while ((m = SH_SOURCE.exec(masked)) !== null) {
+    const spec = text.slice(m.indices[1][0], m.indices[1][1]);
+    out.push(_rec(spec, lines.lineOf(m.indices[1][0]), "shell", { dir_vars: { ...dirVars } }));
+  }
+  return out;
+}
+
+// ---- PowerShell ----
+
+/** imports.powershell_imports. */
+export function powershellImports(text, masked, lines) {
+  const out = [];
+  for (const rx of [PS_DOT, PS_MODULE]) {
+    rx.lastIndex = 0;
+    let m;
+    while ((m = rx.exec(masked)) !== null) {
+      const spec = text.slice(m.indices[1][0], m.indices[1][1]).replace(/^['"]+|['"]+$/g, "");
+      out.push(_rec(spec, lines.lineOf(m.indices[1][0]), "powershell"));
+    }
+  }
+  return out;
+}
+
+// ---- AGC / ASM ----
+
+/** imports.agc_imports. */
+export function agcImports(text, lines) {
+  const out = [];
+  AGC_INCLUDE.lastIndex = 0;
+  for (const m of text.matchAll(AGC_INCLUDE)) out.push(_rec(m[1], lines.lineOf(m.index), "path"));
+  return out;
+}
+
+/** imports.asm_imports. */
+export function asmImports(text, lines) {
+  const out = [];
+  ASM_INCLUDE.lastIndex = 0;
+  for (const m of text.matchAll(ASM_INCLUDE)) out.push(_rec(m[1], lines.lineOf(m.index), "path"));
+  return out;
+}
+
+// ---- Dart ----
+
+/** imports.dart_imports. */
+export function dartImports(text, masked, lines) {
+  const out = [];
+  DART_IMPORT.lastIndex = 0;
+  let m;
+  while ((m = DART_IMPORT.exec(masked)) !== null) {
+    if (m[1] === "part" && masked.slice(m.indices[1][1], m.indices[1][1] + 4).trim().startsWith("of")) continue;
+    out.push(_rec(text.slice(m.indices[3][0], m.indices[3][1]), lines.lineOf(m.index), "dart"));
+  }
+  return out;
+}
+
+// ---- Lua ----
+
+/** imports.lua_imports. */
+export function luaImports(text, masked, lines) {
+  const out = [];
+  LUA_REQUIRE.lastIndex = 0;
+  for (const m of masked.matchAll(LUA_REQUIRE))
+    out.push(_rec(text.slice(m.indices[3][0], m.indices[3][1]), lines.lineOf(m.index), "lua-" + m[1]));
+  return out;
+}
+
+// ---- R ----
+
+/** imports.r_imports. */
+export function rImports(text, masked, lines) {
+  const out = [];
+  R_SOURCE.lastIndex = 0;
+  for (const m of masked.matchAll(R_SOURCE))
+    out.push(_rec(text.slice(m.indices[2][0], m.indices[2][1]), lines.lineOf(m.index), "r-source"));
+  R_LIBRARY.lastIndex = 0;
+  for (const m of masked.matchAll(R_LIBRARY)) out.push(_rec(m[1], lines.lineOf(m.index), "package-name"));
+  return out;
+}
+
+// ---- Julia ----
+
+/** imports.julia_imports. */
+export function juliaImports(text, masked, lines) {
+  const out = [];
+  JULIA_INCLUDE.lastIndex = 0;
+  for (const m of masked.matchAll(JULIA_INCLUDE))
+    out.push(_rec(text.slice(m.indices[1][0], m.indices[1][1]), lines.lineOf(m.index), "path"));
+  JULIA_USING.lastIndex = 0;
+  for (const m of masked.matchAll(JULIA_USING)) out.push(_rec(m[1], lines.lineOf(m.indices[1][0]), "module-name"));
+  return out;
+}
+
+// ---- Elixir ----
+
+/** imports.elixir_imports. */
+export function elixirImports(text, masked, lines) {
+  const out = [];
+  ELIXIR_REF.lastIndex = 0;
+  for (const m of masked.matchAll(ELIXIR_REF)) out.push(_rec(m[2], lines.lineOf(m.indices[2][0]), "declared-module"));
+  return out;
+}
+
+/** The modules an Elixir file declares (ELIXIR_MODULE.findall). */
+export function elixirDeclares(masked) {
+  const out = [];
+  ELIXIR_MODULE.lastIndex = 0;
+  for (const m of masked.matchAll(ELIXIR_MODULE)) out.push(m[1]);
+  return out;
+}
+
+// ---- Haskell ----
+
+/** imports.haskell_imports. */
+export function haskellImports(text, masked, lines) {
+  const out = [];
+  HS_IMPORT.lastIndex = 0;
+  for (const m of masked.matchAll(HS_IMPORT)) out.push(_rec(m[1], lines.lineOf(m.indices[1][0]), "declared-module"));
+  return out;
+}
+
+/** The module a Haskell file declares (HS_MODULE.findall[:1]). */
+export function haskellDeclares(masked) {
+  HS_MODULE.lastIndex = 0;
+  const m = HS_MODULE.exec(masked);
+  return m ? [m[1]] : [];
+}
+
+// ---- Swift ----
+
+/** imports.swift_imports. */
+export function swiftImports(text, masked, lines) {
+  const out = [];
+  SWIFT_IMPORT.lastIndex = 0;
+  for (const m of masked.matchAll(SWIFT_IMPORT)) out.push(_rec(m[1], lines.lineOf(m.indices[1][0]), "module-name"));
+  return out;
+}
+
+// ---- Terraform ----
+
+/** imports.terraform_imports. */
+export function terraformImports(text, masked, lines) {
+  const out = [];
+  TF_SOURCE.lastIndex = 0;
+  for (const m of text.matchAll(TF_SOURCE)) out.push(_rec(m[1], lines.lineOf(m.indices[1][0]), "tf-module"));
+  return out;
+}
+
+// ---- Make ----
+
+/** imports.make_imports. */
+export function makeImports(text, lines) {
+  const out = [];
+  MAKE_INCLUDE.lastIndex = 0;
+  for (const m of text.matchAll(MAKE_INCLUDE)) {
+    for (const tok of m[1].split(/\s+/).filter(Boolean)) {
+      const typ = tok.includes("$") ? "dynamic" : "path";
+      out.push(_rec(tok, lines.lineOf(m.index), typ));
+    }
+  }
+  return out;
+}
+
+/** The namespaces a C# file declares (sorted unique CS_NAMESPACE.findall). */
+export function csNamespaces(masked) {
+  const set = new Set();
+  CS_NAMESPACE.lastIndex = 0;
+  for (const m of masked.matchAll(CS_NAMESPACE)) set.add(m[1]);
+  return [...set].sort();
+}
+
+/** The PHP namespace declared (PHP_NAMESPACE.search). */
+export function phpNamespace(masked) {
+  PHP_NAMESPACE.lastIndex = 0;
+  const m = PHP_NAMESPACE.exec(masked);
+  return m ? m[1] : null;
 }

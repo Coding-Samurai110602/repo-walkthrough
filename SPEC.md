@@ -1244,8 +1244,11 @@ gives byte-identical files. 2.4 MB compressed in total.
 | Key order of `files`, `folders` and `modules`: JS objects list integer-like keys (`"1"`, `"2024"`) first, whatever order they were added in. | A JS object can't hold Python's order for such keys, and `JSON.parse` reorders them the same way. Consumers must not rely on key order. `moduleOrder(map)` in `web/src/scanner/scan.js` gives the modules in Python's order, and the test compares that. | crafted (`1/`, `2024/`) |
 | A symlink whose own name looks like a secret (`.envrc` → `README.md`): Python lists it in `skipped_secrets` when its target is inside the repo. JS lists it in `skipped_links` and never reads its target. | The secret guard comes before any inflate (AGENTS.md), so JS can't resolve the target. | none |
 | A symlink to a file *inside* the repo: Python follows it and lists the target's content under the link's path. JS lists it in `skipped_links`. | The contract says symlink entries are skipped, and a zip stores a link as its target path, not the file. Folder links are already in `skipped_links` in both scanners. | none (ripgrep's one link is a folder link and matches) |
-| Python `PathEval` imports (via `spec_from_file_location`, `run_path`, `SourceFileLoader` with path computed from `__file__` and `os.path.join`): JS does not port the static expression evaluator (`PathEval`). The Python scanner resolves `os.path.join(_REPO, "skills", "x.py")` to a repo path; the JS scanner does not. These are `type: "path"` imports. | Porting `PathEval` requires evaluating Python AST arithmetic on path expressions — it needs an AST, which the tokenizer cannot replace. Only a small number of files use this pattern. | Claude-BugHunter (4 files in `tests/` and `mcp/`; affects `imports`, `imports_internal`, `imported_by`, `import_audit`, `isolated`, `tour_order`) |
-| `resolvers`: for repos containing non-tier-3 languages (C, Dart, Kotlin, Ruby, etc.), the Python resolver adds resolver entries for those languages (e.g. "c include folders", "pubspec packages", "jvm packages for Kotlin"). The JS tier-3 resolver omits these. The test skips resolver comparison for such repos. | Tier 3 only ports JS/TS, Python, Go and Java resolvers. The other language resolvers are tier 4. | cJSON, FreeRTOS-Kernel, equatable, libuv, kotlinpoet (all have non-T3 code), and others with mixed repos |
+
+Tier 4 ports PathEval (`web/src/scanner/patheval.js`, from the token stream, no AST) and every
+remaining language's symbols, imports and resolvers (`web/src/scanner/symbols.js`,
+`imports.js`, `resolve.js`), so the former PathEval and resolvers rows are gone: Claude-BugHunter's
+`type: "path"` imports resolve, and the resolver comparison runs for every repo.
 
 ### Chrome extension (`extension/`)
 

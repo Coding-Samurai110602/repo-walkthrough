@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FIXTURE_NAMES, hasZip, jsMap, diffTier1, diffTier2, diffTier3, fixtureMap } from "./scanner-compare.js";
+import { FIXTURE_NAMES, hasZip, jsMap, diffTier1, diffTier2, diffTier3, diffTier4, fixtureMap } from "./scanner-compare.js";
 import { WEB } from "./helpers.js";
 import { repoFromZip } from "../src/acquire/zip.js";
 import { scan } from "../src/scanner/scan.js";
@@ -71,4 +71,22 @@ test("tier 3: crafted edge cases", async () => {
   const map = await scan(repo.files, { repoName: "crafted", source: "crafted/crafted", ref: "HEAD", commit: repo.commit, links: repo.links, dirs: repo.dirs });
   const diffs = diffTier3(map, fixtureMap("crafted"));
   assert.deepEqual(diffs, [], `crafted: ${diffs.length} import difference(s)\n  ` + diffs.join("\n  "));
+});
+
+// Tier 4: everything, for every language (SPEC.md "Scanner port" tiers table).
+for (const name of FIXTURE_NAMES) {
+  const skip = hasZip(name) || REQUIRE ? false : "zip not cached (npm run fixtures:zips)";
+  test(`tier 4: ${name}`, { skip, timeout: 120_000 }, async () => {
+    assert.ok(hasZip(name), `${name}: zip not cached; run npm run fixtures:zips`);
+    const { map } = await jsMap(name);
+    const diffs = diffTier4(map, fixtureMap(name));
+    assert.deepEqual(diffs, [], `${name}: ${diffs.length} difference(s)\n  ` + diffs.join("\n  "));
+  });
+}
+
+test("tier 4: crafted edge cases", async () => {
+  const repo = repoFromZip(new Uint8Array(readFileSync(join(WEB, "scanner-fixtures", "crafted.zip"))));
+  const map = await scan(repo.files, { repoName: "crafted", source: "crafted/crafted", ref: "HEAD", commit: repo.commit, links: repo.links, dirs: repo.dirs });
+  const diffs = diffTier4(map, fixtureMap("crafted"));
+  assert.deepEqual(diffs, [], `crafted: ${diffs.length} difference(s)\n  ` + diffs.join("\n  "));
 });
