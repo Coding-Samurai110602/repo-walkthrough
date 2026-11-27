@@ -68,6 +68,10 @@ describe("parseGithubLink (whole-string match)", () => {
     assert.deepEqual(parseGithubLink(`https://github.com/octo/hello/tree/${SHA}`), { owner: "octo", repo: "hello", treePath: SHA });
     assert.deepEqual(parseGithubLink("https://github.com/octo/hello/tree/main/my%20docs/~notes"),
       { owner: "octo", repo: "hello", treePath: "main/my docs/~notes" }, "a folder after the ref may hold a space or ~");
+    assert.deepEqual(parseGithubLink("https://github.com/octo/hello/tree/main/a:b/c^d"),
+      { owner: "octo", repo: "hello", treePath: "main/a:b/c^d" }, "a folder after the ref may hold : or ^ (Issue 27, item 2)");
+    assert.deepEqual(parseGithubLink("https://github.com/octo/hello/tree/main/a%3Ab"),
+      { owner: "octo", repo: "hello", treePath: "main/a:b" });
   });
   test("rejects look-alike hosts, other schemes, extra parts and dot segments", () => {
     for (const bad of [
@@ -88,6 +92,8 @@ describe("parseGithubLink (whole-string match)", () => {
       "https://github.com/octo/hello/tree/",
       "https://github.com/octo/hello/tree/a b",
       "https://github.com/octo/hello/tree/a~b/src",
+      "https://github.com/octo/hello/tree/a:b/src",
+      "https://github.com/octo/hello/tree/a^b",
       "https://github.com/octo/hello/tree/main/a%0Ab",
       "https://github.com/octo",
       "https://github.com/octo/hello\nx",

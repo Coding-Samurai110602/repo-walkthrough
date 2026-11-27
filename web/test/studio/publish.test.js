@@ -2,7 +2,7 @@
 // Uses an in-memory mock Firestore (no real Firebase) to test blob chunking and write ordering.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { publish, loadWalkthrough } from "../../src/studio/publish.js";
+import { publish, loadWalkthrough, newId } from "../../src/studio/publish.js";
 import { NOTES_VERSION, SCHEMA_VERSION } from "../../src/ai/prompts.js";
 
 // ---------------------------------------------------------------- in-memory Firestore mock
@@ -382,4 +382,16 @@ describe("blob size and batches", async () => {
     const data = await loadWalkthrough(id, { db });
     await assert.rejects(() => data.part("(root)"), /No blobs found for part-009/);
   });
+});
+
+test("ids are Firestore-style auto-IDs: 20 characters from [A-Za-z0-9], no repeats (Issue 25, item 2)", () => {
+  const ids = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const id = newId();
+    assert.match(id, /^[A-Za-z0-9]{20}$/);
+    ids.add(id);
+  }
+  assert.equal(ids.size, 2000);
+  const all = [...ids].join("");
+  assert.ok(/[A-Z]/.test(all) && /[a-z]/.test(all) && /[0-9]/.test(all), "uses the whole alphabet");
 });

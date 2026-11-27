@@ -19,11 +19,11 @@ export function linkIdFromPath(pathname) {
  * Whether to load the dev sample instead of Firestore. Only ever true in a dev build: in production
  * neither the id "sample" nor ?fake=data reaches the fakes (and the caller's import.meta.env.DEV
  * guard lets Vite drop the fake import from the bundle entirely).
+ * `requested` is the set from the one fakes switch, src/fakes/use.js fakesRequested() (Issue 24, item 1).
  */
-export function wantsFake({ dev, id, search }) {
+export function wantsFake({ dev, id, requested }) {
   if (dev !== true) return false;
-  const fakes = String(new URLSearchParams(search || "").get("fake") || "").split(",").map(x => x.trim());
-  return id === "sample" || fakes.includes("data");
+  return id === "sample" || !!requested?.has?.("data");
 }
 
 /**
