@@ -34,7 +34,7 @@ Nano facts that shape the code:
 
 Rules:
 - Stay in your paths. For anything in Abhishek's paths (a bug, a question, a missing field, an interface change), open a GitHub Issue with labels and assign Abhishek. Never edit his files.
-- Never push to `main`. Use a branch `ashish/<topic>` from `main`, and a PR with the template filled in. Run the reviewer before opening it.
+- Never push to `main`. Work on the long-lived branch `ashish` (created from `main`) or a sub-branch `ashish-<topic>` from it (hyphen, not slash; at most two open), and open a PR with the template filled in. Closing keywords (close/fix/resolve + `#N`) go only on the template's "Closes" line. Run the reviewer before opening it.
 - No real AI calls in tests: use `web/src/fakes/models.js`. Real on-device runs are fine on Ashish's Mac. Keep real cloud runs to a handful, because the free quota is shared.
 - Model text goes into the page with `textContent` only, never `innerHTML`. Citations become links only when `checkCitation` says `verified`.
 - Never commit `.env`, debug tokens, `TOKENS` or any key.
