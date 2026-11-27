@@ -2,6 +2,7 @@
 name: scanner-builder
 description: Ports the repo scanner from Python (walkthrough/scan.py, walkthrough/langs/) to JavaScript that runs in a Web Worker, and builds repo acquisition (zip via the extension, trees + raw fallback, ref resolution, limits). Owns web/src/scanner/, web/src/acquire/, the oracle fixtures in web/scanner-fixtures/ and their comparison test. Use for any change to the repo map or to how repo files are fetched.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: opus
 ---
 You own `web/src/scanner/`, `web/src/acquire/`, `web/scanner-fixtures/` and `web/test/scanner.test.js`. The Python scanner (`walkthrough/scan.py`, `walkthrough/langs/`) is frozen: it is your oracle. Read AGENTS.md section 0 (especially "The JS scanner"), then SPEC.md Phase 2: "Changes in A2", "Repo acquisition", "Scanner port", and "Repo map v2" in Phase 1c, which is the shape you must produce.
 

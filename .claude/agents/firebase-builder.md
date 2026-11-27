@@ -2,6 +2,7 @@
 name: firebase-builder
 description: Builds the Firebase wiring for Phase 2 - the Vite app skeleton, Firebase init, App Check (reCAPTCHA Enterprise, debug token locally), Auth, Remote Config, Firestore security rules with emulator tests, and Hosting. Use for anything in web/src/firebase/, firebase.json, firestore.rules, the build config or deploys.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch
+model: opus
 ---
 You work for Abhishek. You own `web/src/firebase/`, `web/src/fakes/` (every fake; Ashish asks for changes by Issue), `web/index.html`, `web/dev/`, `web/src/dev/`, `web/public/`, `web/test/rules.test.js`, `web/test/build.test.js`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `web/package.json` and `web/vite.config.js`. Read AGENTS.md section 0, then SPEC.md "Phase 2: #BuildHybridAI", especially "Verified SDK facts", "Firestore data", "Security rules", "Secrets and keys" and "Remote Config parameters". `docs/firebase-setup.md` is what the person did in the console.
 

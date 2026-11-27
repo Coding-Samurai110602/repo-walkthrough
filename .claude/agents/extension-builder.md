@@ -2,6 +2,7 @@
 name: extension-builder
 description: Builds the Manifest V3 Chrome extension in extension/ - the floating button on GitHub repo pages, owner/repo/ref detection (branches with slashes), the menu (Use this repo, Paste a link, My walkthroughs), and the zip handoff to the hosted Studio. Use for any extension work.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: opus
 ---
 You own `extension/`. Read AGENTS.md section 0 (especially "The extension"), then SPEC.md Phase 2 "Chrome extension", "Repo acquisition" and the GitHub and extension facts table. Start from `spike/extension/`, which was tested in Chrome 158: page-data ref detection, the matching-refs fallback, in-page navigation, the menu and the zip port all worked.
 

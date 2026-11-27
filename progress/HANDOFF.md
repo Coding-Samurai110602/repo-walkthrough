@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 7:45 PM EST.
+**Last checkpoint:** Fri Nov 27 (resumed after the 12:43 AM usage limit; see progress/REPORT.md).
 
 ## Machine state (local, not in git)
 
@@ -73,21 +73,35 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Studio generation pipeline** (branch `abhishek-studio-gen`, in-progress): `web/src/ai/limiter.js`, `web/src/ai/prompts.js`, `web/src/ai/schemas.js`, `web/src/studio/generate.js`, `web/src/studio/publish.js`. Studio-builder agent running.
+**Viewer + data loading** (worktree `../rw-viewer`, branch `abhishek-viewer`): viewer-builder (Opus) finishing the port of viewer/index.html, dev-only fakes, `#chat-slot`, sw.js.
 
-## Work list (plan.md section 7, item 4)
+**Studio UI** (worktree `../rw-studio-ui`, branch `abhishek-studio-ui`): studio-builder (Opus) fixing scanner inputs (source owner/repo, real ref, commit, links, dirs). `web/library/index.html` stays uncommitted there for the library PR.
 
-1. CI workflow
-2. Scanner tiers 2–3
-3. Acquisition
-4. Studio generation pipeline against fakes
+Builder agents now pin `model: opus` in `.claude/agents/*.md` (Abhishek's five).
+
+## Work list (plan.md section 7)
+
+1. CI workflow ✓
+2. Scanner tiers 2–3 ✓
+3. Acquisition ✓
+4. Studio generation pipeline against fakes ✓ (PR #18)
+5. Scanner tier 4 (Issue #16) ✓ (PR #20)
+6. Layer 3 answerer ← TODO
+7. Data loading + viewer port with ReaderLocation ← IN PROGRESS (abhishek-viewer)
+8. Studio UI ← IN PROGRESS (abhishek-studio-ui)
+9. Publish + rules (rules already match; need end-to-end test)
+10. Library page
+11. Hosting
+12. Demo walkthroughs
 
 ## Open PRs
 
-none
+- #23 Viewer: all checks pass; **merge refused by the permission system; waiting for Abhishek to merge** (merge-log row drafted in progress/REPORT.md checkpoint 7).
 
 ## Merged in this run
 
+- #20 Scanner tier 4 (Nov 27, AM). All remaining languages + PathEval; 84 tests pass; CI green. Closes #16.
+- #18 Studio generation pipeline (Nov 27, AM). limiter, prompts, schemas, generate, publish; 61 tests pass; CI green.
 - #17 Acquisition (pr-steward, 7:42 PM). ref.js, trees.js, index.js; 131 tests pass.
 - #14 Scanner tier 3 (pr-steward, 7:21 PM). imports.js, resolve.js; 63/63 tests pass.
 - #13 Scanner tier 2 (pr-steward, 6:23 PM). masking.js, python.js, symbols.js; 42/42 tests pass.
