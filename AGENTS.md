@@ -127,8 +127,8 @@ the full rules):
   `ashish`, `abhishek`) and assign the person who must act.
 - Never push to `main`. Work on your long-lived branch (`abhishek` or
   `ashish`, created from `main`) or a sub-branch of it named `abhishek-<topic>`
-  or `ashish-<topic>` (hyphen, not slash: see "Branches" below). Open a PR with the template filled in (what changed,
-  how it was tested, `Closes #N`). Run the reviewer before opening it. The
+  or `ashish-<topic>` (hyphen, not slash: see "Branches" below). Open a PR
+  with the template filled in (what changed, how it was tested, `Closes #N`). Run the reviewer before opening it. The
   other person reviews and merges.
 - An interface in SPEC.md "Interfaces (A3)" changes only through an Issue
   labelled `interface`, then one PR that updates SPEC.md and both sides' code.
