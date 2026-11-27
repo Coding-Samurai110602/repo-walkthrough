@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 30).
+**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 31).
 
 ## Machine state (local, not in git)
 
@@ -77,7 +77,8 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. Work items 1–10 merged. Next: item 11 (Hosting config), item 12 (Demo walkthroughs).
+- **PR #38** (`abhishek-readme`): README Phase 2 + LICENSE. CI running (extension pass,
+  web pending). Steward re-review pending CI green. No SPEC.md interface change.
 
 ## Work list (plan.md section 7)
 
@@ -89,15 +90,18 @@ Nothing is being built. Work items 1–10 merged. Next: item 11 (Hosting config)
 6. Layer 3 answerer ✓ (PR #28)
 7. Data loading + viewer port with ReaderLocation ✓ (PR #23)
 8. Studio UI ✓ (PR #26)
-9. Publish + rules ✓ (PR #35, e2e tests done; pending merge) ← IN REVIEW
-10. Library page ✓ (PR #30 merged by Abhishek, aab05a8)
-11. Hosting
-12. Demo walkthroughs
+9. Publish + rules ✓ (PR #35, 4c2ffac)
+10. Library page ✓ (PR #30, aab05a8)
+11. Hosting (config ✓; Abhishek runs `firebase deploy`)
+12. Demo walkthroughs (Abhishek: generate + publish 2–3 real walkthroughs after deploy)
+
+**Plus:** README Phase 2 + LICENSE ← PR #38 (in review)
 
 ## Open PRs
 
+- #38 README Phase 2 + LICENSE (`abhishek-readme`): CI running; steward review pending.
 - #32 Docs + bookkeeping (from `abhishek`): waits for Ashish's approval (SPEC.md),
-  then steward re-check. Needs a main merge (now behind aab05a8+4c2ffac).
+  then steward re-check. Needs a main merge (now behind aab05a8+4c2ffac+a38527e).
   Closes #12, #15, #27.
 
 ## Merged in this run

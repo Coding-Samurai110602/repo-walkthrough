@@ -3,6 +3,21 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 31: PR #38 open (README Phase 2 + LICENSE); hosting config verified (Nov 27, evening)
+
+- **Work item 11 (Hosting)**: `firebase.json` already has correct rewrites (`/w/**`→viewer,
+  `sw.js` cache-control). Build verified: all 4 pages (index, studio, library, w) in dist.
+  `npm test`: pass 341 / fail 0 / skipped 24. Loop cannot `firebase deploy`; Abhishek deploys.
+- **Work item 12 (Demo walkthroughs)**: requires real AI calls + deployed app; Abhishek does
+  this manually after deploy.
+- **PR #38** (`abhishek-readme` → `main`): Phase 2 README rewrite + Apache-2.0 LICENSE.
+  Reviewer: no HIGH/MEDIUM. CI running (`extension` pass, `web` pending).
+  Needs steward review; SPEC.md "Interfaces" unchanged so Ashish review not required.
+- **Issue #37** (steward from #35): SPEC.md storm rule and extension placement need Ashish review.
+
+**Next:** wait for PR #38 CI, then steward. After merge: work items 11-12 waiting for Abhishek
+(deploy + demo walkthroughs). PR #32 (docs) still waiting for Ashish.
+
 ## Checkpoint 30: PR #35 merged; main merged into abhishek; work items 9+10 done (Nov 27, evening)
 
 - **PR #35 merged** (pr-steward, 4c2ffac, Nov 27 5:02 PM). Post-merge main:
