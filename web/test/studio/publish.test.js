@@ -184,7 +184,7 @@ describe("publish()", () => {
 
     // The index blob should exist
     const blobPrefix = `walkthroughs/${id}/blobs/`;
-    const indexBlobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix + "walkthrough.index.json~"));
+    const indexBlobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix + "index~"));
     assert.ok(indexBlobKeys.length >= 1, "index should be stored as a blob");
   });
 
@@ -208,6 +208,53 @@ describe("publish()", () => {
     const db = makeFakeDb();
     await publish(minimalIndex(), minimalParts(), { db });
     assert.ok(db.batchCount() >= 1, "should have used at least one writeBatch");
+  });
+});
+
+describe("blob names (SPEC.md \"Firestore data\")", () => {
+  const part = (module) => ({ schema_version: 2, module, folders: [], files: [{ path: `${module}/a.js` }], tour: null, file_edges: [] });
+  const twoModules = () => minimalIndex({
+    modules: [{ module: "src/api", part: "walkthrough.part-001.json" }, { module: "web/ui/x", part: "walkthrough.part-002.json" }],
+    parts: [{ module: "src/api", file: "walkthrough.part-001.json" }, { module: "web/ui/x", file: "walkthrough.part-002.json" }],
+  });
+
+  for (const [label, parts] of [
+    ["keyed by file name (what generate() returns)", () => new Map([["walkthrough.part-001.json", part("src/api")], ["walkthrough.part-002.json", part("web/ui/x")]])],
+    ["keyed by module id containing \"/\"", () => new Map([["web/ui/x", part("web/ui/x")], ["src/api", part("src/api")]])],
+  ]) {
+    test(`index and part-NNN in index.parts order, ${label}`, async () => {
+      const db = makeFakeDb();
+      const id = await publish(twoModules(), parts(), { db });
+      const prefix = `walkthroughs/${id}/blobs/`;
+      const ids = [...db.store.keys()].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length)).sort();
+      assert.deepEqual(ids, ["index~0", "part-001~0", "part-002~0"]);
+      for (const i of ids) assert.ok(!i.includes("/"), `no "/" in a blob id: ${i}`);
+      const parent = db.store.get(`walkthroughs/${id}`);
+      assert.deepEqual(parent.blobs.map(b => [b.name, b.chunks]), [["index", 1], ["part-001", 1], ["part-002", 1]]);
+      assert.ok(parent.blobs.every(b => b.bytes > 0));
+      const index = JSON.parse(db.store.get(`${prefix}index~0`).data);
+      assert.deepEqual(index.parts, [
+        { module: "src/api", file: "walkthrough.part-001.json", blob: "part-001" },
+        { module: "web/ui/x", file: "walkthrough.part-002.json", blob: "part-002" },
+      ]);
+      assert.equal(JSON.parse(db.store.get(`${prefix}part-002~0`).data).module, "web/ui/x");
+      const data = await loadWalkthrough(id, { db });
+      assert.equal((await data.part("web/ui/x")).module, "web/ui/x");
+      assert.equal((await data.part("src/api")).module, "src/api");
+    });
+  }
+
+  test("refuses a part that index.parts doesn't list", async () => {
+    const parts = new Map([["walkthrough.part-001.json", minimalParts().get("walkthrough.part-001.json")], ["extra", part("extra")]]);
+    await assert.rejects(() => publish(minimalIndex(), parts, { db: makeFakeDb() }), /not listed/);
+  });
+
+  test("loadWalkthrough reads chunks by id, never the whole collection", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    db.getDocs = async () => { throw new Error("getDocs must not be used"); };
+    const data = await loadWalkthrough(id, { db });
+    assert.equal((await data.allParts()).length, 1);
   });
 });
 

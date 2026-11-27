@@ -4,7 +4,11 @@
 //                        model, notes_version, schema_version, stats, blobs,
 //                        created_at, updated_at
 //   walkthroughs/{id}/blobs/{name}~{k}  — data: string, name: string, k: number
-//     Blob names: "walkthrough.index.json" (the index), "walkthrough.part-NNN.json" (each part)
+//     Blob names (SPEC.md "Firestore data"): "index" for the index, and "part-001", "part-002", …
+//     for the parts, numbered 1-based in index.parts order. A blob name never comes from a module
+//     id, which may hold "/" and would change the document path. Each index.parts entry keeps
+//     its Phase 1c `file` and gains `blob: "part-NNN"`, so a reader maps part-NNN -> module.
+//     The parent's `blobs` lists [{name, chunks, bytes}], so a reader gets each chunk by id.
 //
 // Firestore limits (SPEC.md "Verified SDK facts"):
 //   1 MiB per document, 1 MiB − 89 bytes per field.
@@ -94,30 +98,35 @@ export async function publish(index, parts, opts = {}) {
   const owner = ownerId || auth?.currentUser?.uid || "anonymous";
   const ownerName = auth?.currentUser?.displayName || "";
 
-  // Build the blobs list: index JSON + all part JSONs.
-  // Blob doc id: "{name}~{k}" where k is 0-indexed chunk number.
-  const blobDocs = [];   // { docId: string, data: string, name: string, k: number }
-  const allBlobsMap = new Map();  // name -> total chunks
-
-  // Index blob
-  const indexJson = JSON.stringify(index);
-  const indexChunks = splitBlob(indexJson);
-  for (let k = 0; k < indexChunks.length; k++) {
-    blobDocs.push({ docId: `walkthrough.index.json~${k}`, data: indexChunks[k], name: "walkthrough.index.json", k });
+  // Parts in index.parts order, named part-NNN. Accept a parts Map keyed by the part's file
+  // name (what generate() returns) or by module id; never use the key as a blob name.
+  const partList = Array.isArray(index.parts) ? index.parts : [];
+  const byModule = new Map([...parts.values()].map(p => [p?.module, p]));
+  const used = new Set();
+  const named = partList.map((ref, i) => {
+    const part = parts.get(ref.file) ?? parts.get(ref.module) ?? byModule.get(ref.module);
+    if (!part) throw new Error(`publish(): no part for module ${ref.module}`);
+    used.add(part);
+    return { ref: { ...ref, blob: `part-${String(i + 1).padStart(3, "0")}` }, part };
+  });
+  for (const p of parts.values()) {
+    if (!used.has(p)) throw new Error(`publish(): part for module ${p?.module} is not listed in index.parts`);
   }
-  allBlobsMap.set("walkthrough.index.json", indexChunks.length);
+  if (named.length > 999) throw new Error("publish(): more than 999 parts");
+  const indexOut = { ...index, parts: named.map(n => n.ref) };
 
-  // Part blobs
-  for (const [partName, partObj] of parts) {
-    const json = JSON.stringify(partObj);
+  const blobDocs = [];   // { docId, data, name, k }
+  const summary = [];    // { name, chunks, bytes }
+  const addBlob = (name, obj) => {
+    const json = JSON.stringify(obj);
     const chunks = splitBlob(json);
-    for (let k = 0; k < chunks.length; k++) {
-      blobDocs.push({ docId: `${partName}~${k}`, data: chunks[k], name: partName, k });
-    }
-    allBlobsMap.set(partName, chunks.length);
-  }
+    chunks.forEach((data, k) => blobDocs.push({ docId: `${name}~${k}`, data, name, k }));
+    summary.push({ name, chunks: chunks.length, bytes: new TextEncoder().encode(json).length });
+  };
+  addBlob("index", indexOut);
+  for (const { ref, part } of named) addBlob(ref.blob, part);
 
-  const blobSummary = [...allBlobsMap.entries()].map(([name, chunks]) => ({ name, chunks }));
+  const blobSummary = summary;
 
   // 1. Write the parent document as "draft" (validShape requires status ∈ ['draft','published']).
   const wtCollRef = db.collection("walkthroughs");
@@ -172,27 +181,26 @@ export async function loadWalkthrough(id, { db } = {}) {
   if (!snap.exists()) throw new Error(`Walkthrough ${id} not found`);
 
   const blobsRef = db.collection(walkthroughRef, "blobs");
+  const chunksOf = new Map((snap.data().blobs || []).map(b => [b.name, b.chunks]));
 
+  // One getDoc per chunk id "{name}~{k}", k = 0..chunks-1, joined in order.
   async function loadBlob(blobName) {
-    const allBlobs = await db.getDocs(blobsRef);
-    const chunks = [];
-    for (const blobSnap of allBlobs.docs) {
-      const blobId = blobSnap.id;
-      if (!blobId.startsWith(blobName + "~")) continue;
-      const k = parseInt(blobId.slice(blobName.length + 1), 10);
-      if (!Number.isInteger(k)) continue;
-      chunks[k] = blobSnap.data().data;
-    }
-    if (!chunks.length) throw new Error(`No blobs found for ${blobName}`);
-    return JSON.parse(chunks.join(""));
+    const n = chunksOf.get(blobName);
+    if (!Number.isInteger(n) || n < 1) throw new Error(`No blobs found for ${blobName}`);
+    const snaps = await Promise.all(Array.from({ length: n }, (_, k) => db.getDoc(db.doc(blobsRef, `${blobName}~${k}`))));
+    const texts = snaps.map((d, k) => {
+      if (!d.exists()) throw new Error(`Missing chunk ${blobName}~${k}`);
+      return d.data().data;
+    });
+    return JSON.parse(texts.join(""));
   }
 
   // Load the index from its blob.
-  const index = await loadBlob("walkthrough.index.json");
+  const index = await loadBlob("index");
 
   // Build the WalkthroughData interface.
   const partCache = new Map();
-  const byModule = new Map((index.parts || []).map(p => [p.module, p.file]));
+  const byModule = new Map((index.parts || []).map(p => [p.module, p.blob]));
 
   const part = (module) => {
     const file = byModule.get(module);
