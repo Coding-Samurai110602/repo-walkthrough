@@ -11,7 +11,7 @@ SPEC.md ever disagree, SPEC.md wins, and whoever notices opens an Issue.
 
 *Updated at each sync, in a small PR.*
 
-**Last update:** Thu Nov 26, evening, by Abhishek's Claude Code.
+**Last update:** Fri Nov 27, morning, by Abhishek's Claude Code.
 
 | Area | State | Who |
 |---|---|---|
@@ -21,10 +21,15 @@ SPEC.md ever disagree, SPEC.md wins, and whoever notices opens an Issue.
 | Hybrid spike: on-device, offline and no-Nano runs | **next** (plan section 6, step 1) | Ashish |
 | Foundation: Vite app, `web/src/firebase/`, AI helpers, all fakes, rules draft + emulator tests | **merged** (PR #3) | Abhishek |
 | Scanner tier 1 + fixture comparison test | **merged** (PR #5; 20/20 fixtures + a crafted edge-case fixture match) | Abhishek |
-| CI workflow, then scanner tiers 2–3, acquisition, Studio pipeline | in progress, autonomous loop (see `progress/HANDOFF.md`) | Abhishek |
+| CI workflow | **merged** (PR #9; runs on every PR to `main` and every push to `main`) | Abhishek |
+| Scanner tiers 2–4 | **merged** (PRs #13, #14, #20) | Abhishek |
+| Acquisition: trees + raw route, ref resolution, extension zip handoff | **merged** (PR #17) | Abhishek |
+| Studio generation pipeline against fakes (limiter, prompts, schemas, generate, publish) | **merged** (PR #18); follow-ups in Issue #19 | Abhishek |
+| Data loading + viewer port with `ReaderLocation`; Studio UI | in progress, autonomous loop (branches `abhishek-viewer`, `abhishek-studio-ui`; see `progress/HANDOFF.md`) | Abhishek |
+| Layer 3 answerer, publish + rules, library, Hosting, demo walkthroughs | not started | Abhishek |
 | Extension fixes (fix-list items 1–3) | **merged** (PR #6, after it was reopened); signed-in check is manual (Issue #11) | Abhishek |
 | Phase 1 workflow made manual-only | done (Issue #2, by Abhishek) | Abhishek |
-| On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | not started; unblocked by PR #3 (pull `main`, then step 1b) | Ashish |
+| On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | not started; unblocked (foundation merged as PR #3; start with section 6, steps 1 and 1b) | Ashish |
 
 **Blockers:** none. Open decisions: #1 (fixture licenses), #4 (`checkCitation` returning the normalised path).
 
@@ -151,8 +156,10 @@ approves. SPEC.md "Ownership (A3)" has the full table.
 
 **The exact signatures are in SPEC.md "Interfaces (A3)".** That is the
 contract. This is the summary. Each side builds against the fakes in
-`web/src/fakes/` until the real code lands. Fakes are switched on in dev with
-`?fake=data,location,answerer`, and tests import them directly.
+`web/src/fakes/` until the real code lands. In dev, `?fake=data,location,answerer`
+marks fakes as requested: `useFake(name)` in `web/src/fakes/use.js` reports it,
+and each module that picks real or fake checks it (guarded by
+`import.meta.env.DEV`). Tests import fakes directly.
 
 | # | Interface | Implements | Calls it | Fake until real |
 |---|---|---|---|---|
@@ -251,7 +258,9 @@ Nothing else. Read AGENTS.md section 0, then SPEC.md Phase 2: "Interfaces
    comes first, right after setup items 1–7 in section 8.
    1. Register your own App Check debug token (section 8).
    2. Run `python3 -m http.server 8080 --bind 127.0.0.1` in the repo root,
-      and open `http://localhost:8080/spike/` in Chrome.
+      and open `http://localhost:8080/spike/` in Chrome. Browse `localhost`,
+      not `127.0.0.1`: the App Check debug provider switches on only when the
+      hostname is `localhost`, so on `127.0.0.1` no debug token is made.
    3. Click **Prepare on-device model**, then **Load sample file**.
    4. Make these runs:
       - **Run on-device** with structured output on, then off;
@@ -269,8 +278,8 @@ Nothing else. Read AGENTS.md section 0, then SPEC.md Phase 2: "Interfaces
 
    *Done:* the Issue exists, with timings, sources, errors and the budget
    where Nano failed.
-1b. **Web setup check**, once the foundation PR is merged (Status says
-   when): pull `main`, then `cd web && npm ci && npm test`, and `npm run dev`
+1b. **Web setup check** (the foundation merged as PR #3, so this can run
+   now): pull `main`, then `cd web && npm ci && npm test`, and `npm run dev`
    opens `http://localhost:5173/dev/`. *Done:* both work on your machine.
    Problems go in an Issue labelled `abhishek`.
 2. **On-device wrapper** `web/src/ondevice/index.js`. Your own API, used by
@@ -308,8 +317,11 @@ Nothing else. Read AGENTS.md section 0, then SPEC.md Phase 2: "Interfaces
    *Done:* tests with `fakes/models.js` and `fakes/answerer.js` cover every
    row of the routing table and every error kind.
 7. **Chat panel**, `web/src/chat/panel.js`:
-   - mounts into the viewer's chat slot (until the viewer port lands, use the
-     dev page with `?fake=data,location`);
+   - mounts into the viewer's chat slot, `#chat-slot` (until the viewer port
+     lands, use the dev page at `http://localhost:5173/dev/`, which has the same
+     `#chat-slot` and always uses the data and location fakes; `?fake=` there
+     only matters to code that calls `useFake()`, such as your router choosing
+     the fake answerer);
    - streaming answers;
    - badges with the reason on hover and keyboard focus;
    - verified citations as links, unverified ones as plain text with an amber
@@ -333,8 +345,9 @@ Nothing else. Read AGENTS.md section 0, then SPEC.md Phase 2: "Interfaces
 - Stay in your paths.
 - For anything in Abhishek's code, open an Issue (label `abhishek`), never an
   edit.
-- Branch `ashish/<topic>` from `main`, small PRs, the template filled in, and
-  the reviewer run first. Abhishek approves.
+- Work on your long-lived branch `ashish` (created from `main`), or on a
+  sub-branch `ashish-<topic>` from it (with a hyphen; at most two open). Small
+  PRs, the template filled in, and the reviewer run first. Abhishek approves.
 - No real AI calls in tests. Real on-device runs on your Mac are fine. Keep
   real cloud calls to a handful, because the free quota is shared.
 - Never commit `.env`, `TOKENS`, debug tokens or keys.
@@ -383,14 +396,18 @@ In order:
    packages declare Node ≥ 24.12. Vite 8 needs 20.19+, so 24.12 covers both.
 4. **VS Code with Claude Code**, opened **on the `repo-walkthrough` folder
    itself**, so `.claude/agents/` and AGENTS.md load.
-5. **Firebase CLI:** `npm install -g firebase-tools`, then `firebase login`
+5. **Firebase CLI (optional for Ashish):** not needed for your part.
+   `firebase-tools` is pinned in `web/package.json` (devDependencies), so
+   `npm ci` installs it, and only the Firestore rules tests use it (Abhishek's,
+   with a JDK 21). If you want it anyway, use `npx firebase login` from `web/`
    with the Google account Abhishek gives access to.
 6. **Firebase access:** Abhishek adds you as **Editor** on project
    `repo-walkthrough` (Firebase console → Project settings → Users and
    permissions).
 7. **Your own App Check debug token:**
    1. Open the spike on `http://localhost:8080/spike/` (it sets the debug flag
-      on localhost only).
+      on `localhost` only, so browse `localhost`, not `127.0.0.1`, even though
+      the server binds `127.0.0.1`).
    2. In DevTools Console, copy `AppCheck debug token: "…"`.
    3. Firebase console → **Security → App Check → Apps** → the web app →
       **⋮ → Manage debug tokens → Add**, and name it "Ashish Mac".
@@ -408,10 +425,11 @@ In order:
    > "Collaboration"), then AGENTS.md section 0 and SPEC.md "Interfaces
    > (A3)". Use the chat-builder agent and stay in Ashish's paths only. Start
    > by guiding me through step 1, the on-device spike runs, and draft the
-   > report Issue for me to review before posting. Then check Status: once the
-   > foundation PR is merged, do step 1b (`cd web && npm ci && npm test`). Don't push to main; open PRs from
-   > `ashish/<topic>` branches. For anything in Abhishek's code, draft an
-   > Issue instead of editing.
+   > report Issue for me to review before posting. Then do step 1b
+   > (`cd web && npm ci && npm test`; the foundation is merged). Don't push to
+   > main; work on the `ashish` branch or an `ashish-<topic>` sub-branch, and
+   > open PRs from there. For anything in Abhishek's code, draft an Issue
+   > instead of editing.
 
 ---
 
@@ -557,5 +575,5 @@ title, checks run, results, time.*
 | #13 | Scanner tier 2: symbols for JS, TS, Python, Go and Java | CI (`gh pr checks`): web+extension; local `SCANNER_REQUIRE_ZIPS=1 npm test`; `node --check` on new scanner files; secrets grep; full reviewer checklist | CI green; 72 pass / 0 fail / 11 skipped; 42 scanner tests (21 tier-1 + 21 tier-2) all pass; 4 regex-audit tests pass; `node --check` clean; no secrets; no interface/ownership violations | Nov 26, 6:23 PM (pr-steward) |
 | #14 | Scanner tier 3: import extraction and resolution for JS/TS, Python, Go, Java | CI (`gh pr checks`): web+extension; local `SCANNER_REQUIRE_ZIPS=1 npm test`; regex-audit `node --test`; `node --check` on all new/modified scanner files; secrets grep; full reviewer checklist | CI green; 93 pass / 0 fail / 11 skipped; 63 scanner tests (21 tier-1 + 21 tier-2 + 21 tier-3) all pass; 4 regex-audit tests pass; `node --check` clean; no secrets; no interface/ownership violations; SPEC.md allowed-differences table extended (scanner-builder scope only); new main re-tested: 93 pass / 0 fail | Nov 26, 7:21 PM (pr-steward, 91f57b3) |
 | #17 | Acquisition: trees+raw route, ref resolution, extension zip handoff | CI (`gh pr checks`): web+extension pass; `node --check` on 3 new acquire src files; secrets grep; full reviewer checklist (ownership, credentials omit, pathPolicy before fetch, truncation/limit guards, RateLimitError, no eval/innerHTML, no AI calls) | CI green (93 scanner+38 acquire=131 total pass; rules pass; extension: clean); `node --check` clean; no secrets; no interface/ownership violations; 1 low (raw paths not percent-encoded, non-blocking); new main CI: web+extension pass | Nov 26, 7:42 PM (pr-steward, 1a39913) |
-| #18 | Studio generation pipeline against fakes (limiter, prompts, schemas, generate, publish) | CI (`gh pr checks`): web+extension pass; secrets grep (no innerHTML/API keys/eval); reviewer (H1/H2/M1 fixed in second commit; M2/M3 tracked in Issue #19); `node --check` on 5 new src files | CI green (61 studio+AI tests pass, 3 pre-existing infra failures); `node --check` clean; no secrets; Firestore validShape fields match rules; splitBlob cuts at code-point boundaries | Nov 27, AM (573123e) |
-| #20 | Scanner tier 4: all remaining languages, resolvers, PathEval | CI (`gh pr checks`): web+extension pass; secrets grep; reviewer (no HIGH/MEDIUM); `node --check` on 2 new files; `SCANNER_REQUIRE_ZIPS=1 npm test` 84 pass | CI green; 84 scanner tests pass; `node --check` clean; no secrets; Kotlin/SQL/Ruby/Django/PathEval bugs fixed; PathEval and resolvers allowed-differences removed from SPEC.md | Nov 27, AM (446b07b); Closes #16 |
+| #18 | Studio generation pipeline against fakes (limiter, prompts, schemas, generate, publish) | CI (`gh pr checks`): web+extension pass; secrets grep (no innerHTML/API keys/eval); reviewer (H1/H2/M1 fixed in second commit; M2/M3 tracked in Issue #19); `node --check` on 5 new src files | CI green (61 studio+AI tests pass, 3 pre-existing infra failures); `node --check` clean; no secrets; Firestore validShape fields match rules; splitBlob cuts at code-point boundaries | Nov 27, 12:14 AM (pr-steward, 573123e) |
+| #20 | Scanner tier 4: all remaining languages, resolvers, PathEval | CI (`gh pr checks`): web+extension pass; secrets grep; reviewer (no HIGH/MEDIUM); `node --check` on 2 new files; `SCANNER_REQUIRE_ZIPS=1 npm test` 84 pass | CI green; 84 scanner tests pass; `node --check` clean; no secrets; Kotlin/SQL/Ruby/Django/PathEval bugs fixed; PathEval and resolvers allowed-differences removed from SPEC.md; Issue #16 done | Nov 27, 12:36 AM (pr-steward, 446b07b) |
