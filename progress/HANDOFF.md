@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 7:45 PM EST.
+**Last checkpoint:** Thu Nov 26, ~8:00 PM EST (resumed from Issue #16).
 
 ## Machine state (local, not in git)
 
@@ -73,18 +73,24 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Studio generation pipeline** (branch `abhishek-studio-gen`, in-progress): `web/src/ai/limiter.js`, `web/src/ai/prompts.js`, `web/src/ai/schemas.js`, `web/src/studio/generate.js`, `web/src/studio/publish.js`. Studio-builder agent running.
+**Studio generation pipeline** (branch `abhishek-studio-gen`): `web/src/ai/limiter.js`, `web/src/ai/prompts.js`, `web/src/ai/schemas.js`, `web/src/studio/generate.js`, `web/src/studio/publish.js`. Studio-builder agent running in background.
 
-## Work list (plan.md section 7, item 4)
+**Scanner tier 4** (branch `abhishek-scanner-t4`, worktree `../rw-scanner-t4`): all remaining languages (C, Ruby, Elixir, Kotlin, Swift, Dart, Scala, Rust, PHP, ...) for symbols/imports/resolvers, plus PathEval port. Scanner-builder on Opus running in background. Removes two allowed-difference rows from SPEC.md (PathEval + resolvers).
 
-1. CI workflow
-2. Scanner tiers 2–3
-3. Acquisition
-4. Studio generation pipeline against fakes
+## Work list (plan.md section 7, item 4 + Issue #16)
+
+1. CI workflow ✓
+2. Scanner tiers 2–3 ✓
+3. Acquisition ✓
+4. Studio generation pipeline against fakes ← IN PROGRESS
+5. Scanner tier 4 (Issue #16, parallel) ← IN PROGRESS
+   - After both land: Layer 3 answerer, data loading + viewer port, publish + rules, library, Hosting, demo walkthroughs
 
 ## Open PRs
 
-none
+- #18 Studio generation pipeline against fakes (abhishek-studio-gen → main)
+  - Reviewer findings: H1/H2/M1 fixed; M2/M3 tracked in Issue #19; L2 harmless
+  - 61/61 new tests pass; 3 pre-existing infra failures
 
 ## Merged in this run
 
