@@ -1,128 +1,139 @@
-// Rate limiter + retry for Studio model calls (SPEC.md "Phase 1c", "Quota-aware stopping").
-// Every Studio call goes through Limiter.run(), which respects concurrency and RPM limits from
-// Remote Config, retries 429s and 5xx errors, and pauses the whole run on daily_quota.
+// Rate limiter + retry for Studio model calls (SPEC.md "Rate limiting", "Retries",
+// "Quota-aware stopping"). Every Studio call that reaches the model goes through Limiter.run().
 //
-// Settings keys: studio_concurrency (default 2), studio_rpm (default 10).
-// On rate_limit 429: waits retryAfterS from classifyError, max 3 retries.
-// On network/server 5xx: exponential back-off (15s, 30s, 60s), max 3 retries.
-// On daily_quota: pauses the whole run, calls onQuotaPause(err). No items are marked failed.
-// Never retries app_check or aborted.
+// Settings keys: studio_concurrency (default 2), studio_rpm (default 10), both clamped to >= 1.
+// Retries: 3 attempts in all for network errors, 5xx and per-minute 429s. The wait is the error's
+//   RetryInfo.retryDelay when it has one, otherwise 15 s, then 30 s. No retry on other 4xx.
+// Storm rule: three 429s in a row (all 3 attempts of one call) count as daily_quota.
+// On daily_quota: pauses the whole run and calls onQuotaPause(err). No items are marked failed,
+//   no new call starts, and no retry is sent while paused.
+// Timing (Phase 1b "Timing"): run(fn, timing) fills timing.gate_wait_s (waiting for a slot, an
+//   RPM token or a pause) apart from timing.duration_s (in flight, retries included) and
+//   timing.attempts.
 //
 // In production, pass setting() from web/src/firebase/index.js as opts.setting.
-// In tests, pass a stub that returns the defaults directly (avoids Firebase import in Node tests).
+// In tests, pass a stub that returns the values directly (avoids Firebase import in Node tests).
 
 import { classifyError } from "./quota.js";
 
-const BACKOFF_MS = [15_000, 30_000, 60_000];
+const BACKOFF_MS = [15_000, 30_000];
+const MAX_ATTEMPTS = 3;
 
 // Defaults matching web/src/firebase/settings.js DEFAULTS
 const SETTING_DEFAULTS = { studio_concurrency: 2, studio_rpm: 10 };
 
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
+const realSleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+/** The error a 429 storm becomes: classifyError() reads quotaStorm as daily_quota. */
+export function stormError(last) {
+  return Object.assign(new Error(`Three 429s in a row: treated as the daily quota. Last: ${last?.message || last}`),
+    { name: "QuotaStormError", quotaStorm: true, cause: last });
 }
 
 export class Limiter {
   /**
    * @param {object} _cloudModel  unused, present for symmetry; callers pass the model themselves via fn
-   * @param {{onQuotaPause?: (err: Error) => void, signal?: AbortSignal, setting?: (key: string) => any}} [opts]
-   *
-   * opts.setting: a function that returns a Remote Config value by key. In production, pass
-   *   setting() from web/src/firebase/index.js. In tests, pass a stub returning defaults.
-   *   If omitted, falls back to built-in defaults (studio_concurrency: 2, studio_rpm: 10).
+   * @param {{onQuotaPause?: (err: Error) => void, onEvent?: (e: object) => void, signal?: AbortSignal,
+   *          setting?: (key: string) => any, sleep?: (ms: number) => Promise<void>}} [opts]
    */
-  constructor(_cloudModel, { onQuotaPause, signal, setting } = {}) {
+  constructor(_cloudModel, { onQuotaPause, onEvent, signal, setting, sleep } = {}) {
     this._onQuotaPause = onQuotaPause || (() => {});
+    this.onEvent = onEvent || (() => {});
     this._signal = signal || null;
     this._setting = setting || ((key) => SETTING_DEFAULTS[key]);
+    this._sleep = sleep || realSleep;
     this._active = 0;
-    this._queue = [];              // {resolve, reject} waiters for concurrency slot
+    this._queue = [];              // {resolve, reject} waiters for a concurrency slot
     this._rpmTokens = [];          // timestamps of calls in the current minute
     this._paused = false;
     this._pausePromise = null;
     this._pauseResolve = null;
+    this.callCount = 0;            // call ids for model_call events
+    this.acquisitions = 0;         // slots taken (tests: replayed calls take none)
   }
 
   /** Current in-flight count. */
   get active() { return this._active; }
 
+  _num(key) {
+    const n = Math.floor(Number(this._setting(key)));
+    return Number.isFinite(n) && n >= 1 ? n : 1;
+  }
+
+  async _waitWhilePaused() {
+    while (this._paused && this._pausePromise) await this._pausePromise;
+  }
+
   /**
    * Run one model call with retries. fn is called with no arguments; it should return a Promise.
    * @param {() => Promise<any>} fn
+   * @param {{gate_wait_s?: number, duration_s?: number, attempts?: number}} [timing]  filled in
    * @returns {Promise<any>}
    */
-  async run(fn) {
+  async run(fn, timing = {}) {
     if (this._signal?.aborted) throw this._signal.reason ?? new Error("aborted");
+    const t0 = Date.now();
 
-    // Wait for quota pause to lift.
-    if (this._paused && this._pausePromise) await this._pausePromise;
+    await this._waitWhilePaused();
 
-    // Wait for concurrency slot.
-    const concurrency = this._setting("studio_concurrency");
-    if (this._active >= concurrency) {
-      await new Promise((resolve, reject) => { this._queue.push({ resolve, reject }); });
-    }
+    // Take a concurrency slot. The check and the count happen in the same tick, and a finishing
+    // call hands its slot straight to the next waiter, so no burst can pass the gate together.
+    if (this._active < this._num("studio_concurrency")) this._active++;
+    else await new Promise((resolve, reject) => { this._queue.push({ resolve, reject }); });
+    this.acquisitions++;
 
-    // Wait for RPM slot (token-bucket style: prune tokens older than 1 minute).
-    await this._waitForRpm();
-
-    this._active++;
     try {
-      return await this._callWithRetry(fn);
+      await this._waitForRpm();
+      // A pause that began while this call waited: no new call starts.
+      await this._waitWhilePaused();
+      if (this._signal?.aborted) throw this._signal.reason ?? new Error("aborted");
+      const t1 = Date.now();
+      timing.gate_wait_s = (t1 - t0) / 1000;
+      try {
+        return await this._callWithRetry(fn, timing);
+      } finally {
+        timing.duration_s = (Date.now() - t1) / 1000;
+      }
     } finally {
-      this._active--;
       this._releaseOne();
     }
   }
 
   async _waitForRpm() {
-    const rpm = this._setting("studio_rpm");
-    if (!rpm || rpm <= 0) return;
-    const now = Date.now();
-    const cutoff = now - 60_000;
-    this._rpmTokens = this._rpmTokens.filter(t => t > cutoff);
-    if (this._rpmTokens.length >= rpm) {
-      // Wait until the oldest token falls off the 60-second window.
-      const wait = this._rpmTokens[0] + 60_000 - now + 50;
-      await sleep(Math.max(0, wait));
-      const now2 = Date.now();
-      this._rpmTokens = this._rpmTokens.filter(t => t > now2 - 60_000);
+    const rpm = this._num("studio_rpm");
+    // Token bucket over a sliding minute; re-checked after every wait.
+    for (;;) {
+      const now = Date.now();
+      this._rpmTokens = this._rpmTokens.filter(t => t > now - 60_000);
+      if (this._rpmTokens.length < rpm) { this._rpmTokens.push(now); return; }
+      await this._sleep(Math.max(0, this._rpmTokens[0] + 60_000 - now + 50));
     }
-    this._rpmTokens.push(Date.now());
   }
 
-  async _callWithRetry(fn) {
-    let attempt = 0;
-    while (true) {
+  async _callWithRetry(fn, timing) {
+    let rateLimited = 0;
+    for (let attempt = 1; ; attempt++) {
+      timing.attempts = attempt;
       try {
         return await fn();
       } catch (e) {
         const { kind, retryAfterS } = classifyError(e);
-
-        // These are never retried.
-        if (kind === "app_check" || kind === "aborted" || kind === "not_enabled" ||
-            kind === "device_unavailable" || kind === "device_context_too_long") {
+        if (kind === "daily_quota") { this._pauseRun(e); throw e; }
+        if (kind === "rate_limit") rateLimited++;
+        else if (kind !== "server" && kind !== "network") throw e;   // other 4xx, app_check, aborted, …
+        if (attempt >= MAX_ATTEMPTS) {
+          if (rateLimited === MAX_ATTEMPTS) {   // storm rule
+            const storm = stormError(e);
+            this._pauseRun(storm);
+            throw storm;
+          }
           throw e;
         }
-
-        // Daily quota: pause the whole run. The error propagates to the caller so the run can stop.
-        if (kind === "daily_quota") {
-          this._pauseRun(e);
-          throw e;
-        }
-
-        if (attempt >= 3) throw e;
-        attempt++;
-
-        if (kind === "rate_limit") {
-          const ms = (retryAfterS != null ? retryAfterS : 60) * 1_000;
-          await sleep(ms);
-        } else if (kind === "server" || kind === "network") {
-          await sleep(BACKOFF_MS[attempt - 1] ?? 60_000);
-        } else {
-          // "other" — do not retry
-          throw e;
-        }
+        const ms = retryAfterS != null ? retryAfterS * 1000 : BACKOFF_MS[attempt - 1];
+        await this._sleep(ms);
+        // A run paused meanwhile (by another call) sends nothing new, retries included.
+        await this._waitWhilePaused();
+        if (this._signal?.aborted) throw this._signal.reason ?? new Error("aborted");
       }
     }
   }
@@ -142,10 +153,10 @@ export class Limiter {
     this._pausePromise = null;
   }
 
+  /** Hand the slot to the next waiter, or free it. */
   _releaseOne() {
-    if (this._queue.length > 0) {
-      const { resolve } = this._queue.shift();
-      resolve();
-    }
+    const next = this._queue.shift();
+    if (next) next.resolve();
+    else this._active--;
   }
 }
