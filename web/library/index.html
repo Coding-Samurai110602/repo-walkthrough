@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My walkthroughs · Repo Walkthrough</title>
+<meta name="description" content="Your Repo Walkthrough library: open, share, edit and delete the walkthroughs you made.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/library/library.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="/">Repo Walkthrough</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/studio/">Studio</a></li>
+        <li><a href="/library/" aria-current="page">Library</a></li>
+      </ul>
+    </nav>
+    <div class="who-box">
+      <span id="who" class="who"></span>
+      <button id="sign-out" type="button" class="quiet" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <div class="page-head">
+    <h1>My walkthroughs</h1>
+    <a class="button primary" href="/studio/">New walkthrough</a>
+  </div>
+  <p id="config-notice" class="alert" role="alert" hidden></p>
+
+  <section id="signed-out" class="card intro" aria-labelledby="so-h">
+    <h2 id="so-h">Sign in to see your library</h2>
+    <p>Every walkthrough you publish from the Studio is kept here, with its link, whether it is public or private, and the commit it explains. Sign in with the Google account you used in the Studio.</p>
+    <div class="row-flex">
+      <button id="sign-in" class="primary" type="button">Sign in with Google</button>
+    </div>
+    <p id="auth-error" class="err" role="alert"></p>
+  </section>
+
+  <section id="signed-in" aria-labelledby="list-h" hidden>
+    <div class="list-head">
+      <h2 id="list-h" tabindex="-1">Published and in progress</h2>
+      <span id="count" class="count"></span>
+    </div>
+    <p id="list-status" class="status" role="status" aria-live="polite"></p>
+    <p id="list-error" class="alert" role="alert" hidden></p>
+    <div id="empty"></div>
+    <ul id="list" class="cards"></ul>
+  </section>
+
+  <section id="drafts-card" class="card drafts" aria-labelledby="drafts-h" hidden>
+    <h2 id="drafts-h">Drafts on this device</h2>
+    <p class="hint">Saved by the Studio in this browser and not published yet. Only you can see them, and only here.</p>
+    <ul id="drafts" class="draft-list"></ul>
+  </section>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+  <form id="confirm-form" method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body"></p>
+    <p id="confirm-error" class="err" role="status" aria-live="polite"></p>
+    <div class="row-flex end">
+      <button id="confirm-cancel" type="button">Cancel</button>
+      <button id="confirm-delete" type="submit" class="danger-fill">Delete</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="/src/library/page.js"></script>
+</body>
+</html>
