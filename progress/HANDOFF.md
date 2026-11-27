@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 28).
+**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 30).
 
 ## Machine state (local, not in git)
 
@@ -77,10 +77,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-- **PR #35** (`abhishek-publish-e2e` → `main`): work item 9 (5 e2e tests in `rules.test.js`).
-  Merge conflict with main (PR #30 modified the same file) resolved; pushed 31713eb. CI
-  running. Steward must re-review once CI is green; then it can merge (all checks pass locally).
-  `npm run test:rules` → 24/24. `npm test` → pass 342 / fail 0 / skipped 24.
+Nothing is being built. Work items 1–10 merged. Next: item 11 (Hosting config), item 12 (Demo walkthroughs).
 
 ## Work list (plan.md section 7)
 
@@ -99,10 +96,9 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## Open PRs
 
-- #35 Publish e2e tests (`abhishek-publish-e2e`): CI running (31713eb); steward
-  re-review pending CI green.
 - #32 Docs + bookkeeping (from `abhishek`): waits for Ashish's approval (SPEC.md),
-  then steward re-check. (After #30 merged, also needs a main merge.)
+  then steward re-check. Needs a main merge (now behind aab05a8+4c2ffac).
+  Closes #12, #15, #27.
 
 ## Merged in this run
 
