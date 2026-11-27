@@ -15,7 +15,7 @@
   const OWNER_RE = /^[A-Za-z0-9-]{1,39}$/;
   const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
   const SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-  const LINK_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:\/tree\/([^?#\s]{1,1024}?))?\/?$/;
+  const LINK_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:\/(?:tree|blob)\/([^?#\s]{1,1024}?))?\/?$/;   // /blob/ too (Issue 12, item 3)
   // First path segments that are GitHub's own pages, never a user or organisation.
   const RESERVED = new Set(["about", "account", "apps", "blog", "codespaces", "collections", "contact", "copilot",
     "customer-stories", "dashboard", "discussions", "enterprise", "enterprises", "events", "explore", "features",
@@ -245,13 +245,16 @@
   async function openPasted() {
     err.textContent = "";
     const m = LINK_RE.exec(input.value.trim());   // whole string, as the old app's URL check
-    if (!m) { err.textContent = "Use a link like https://github.com/owner/repo or …/tree/branch"; return; }
+    if (!m) { err.textContent = "Use a link like https://github.com/owner/repo, …/tree/branch or …/blob/branch/file"; return; }
     const [, owner, repo, rest] = m;
     if (repo === "." || repo === ".." || RESERVED.has(owner.toLowerCase())) { err.textContent = "That isn't a repository link."; return; }
     if (!rest) { openStudio(owner, repo, "HEAD", "default"); setOpen(false); return; }
     let decoded;
     try { decoded = decodeURIComponent(rest); } catch { err.textContent = "That link has a broken escape."; return; }
-    const r = await chrome.runtime.sendMessage({ type: "resolveRef", owner, repo, rest: decoded });
+    let r;
+    // Rejects when the extension was reloaded or updated and this page's context is gone (Issue 12, item 2).
+    try { r = await chrome.runtime.sendMessage({ type: "resolveRef", owner, repo, rest: decoded }); }
+    catch { err.textContent = "The extension was updated. Reload this page and try again."; return; }
     if (!r?.ok || !validRef(r.ref)) { err.textContent = r?.error || "Couldn't find that branch."; return; }
     openStudio(owner, repo, r.ref, r.kind);
     setOpen(false);

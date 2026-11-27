@@ -57,15 +57,12 @@ const MESSAGES = {
   server: "The cloud model is busy or failed. Try again in a moment.",
 };
 
-const TIMEOUT_RE = /Timeout has expired/i;
-
 function toAnswerError(e) {
   if (e instanceof AnswerError) return e;
   const c = classifyError(e);
-  // The SDK's own 180 s request timeout (an AbortError "Timeout has expired.") is a slow server, not
-  // being offline. classifyError() currently says "network" for it; map it here so the reader isn't
+  // classifyError() reports the SDK's own 180 s request timeout as "server", so the reader isn't
   // told to reconnect.
-  const kind = c.kind === "network" && e?.name === "AbortError" && TIMEOUT_RE.test(String(e?.message || "")) ? "server" : c.kind;
+  const kind = c.kind;
   let msg = MESSAGES[kind];
   if (kind === "rate_limit") msg = `Too many questions in a short time. Try again in ${Math.ceil(c.retryAfterS ?? 60)} seconds.`;
   // Never pass raw SDK text through (it can hold URLs, the project id and error details).

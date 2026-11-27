@@ -23,9 +23,10 @@ test("a 429 without a PerDay quota id is a rate limit, whatever the message says
   assert.equal(classifyError(e).kind, "rate_limit");
 });
 
-test("the SDK's request timeout is a network failure, not a cancel", () => {
+test("the SDK's request timeout is a slow server, not a cancel or being offline", () => {
   const e = Object.assign(new Error("Timeout has expired."), { name: "AbortError" });
-  assert.equal(classifyError(e).kind, "network");
+  assert.equal(classifyError(e).kind, "server");
+  assert.equal(classifyError(Object.assign(new Error("The user aborted a request."), { name: "AbortError" })).kind, "aborted");
 });
 
 test("a mid-stream failure rejects response even if nobody reads the stream", async () => {
