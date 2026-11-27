@@ -13,7 +13,7 @@ import { auth, db } from "../firebase/index.js";
 import { firebaseConfig, isPlaceholderConfig } from "../firebase/config.js";
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { collection, query, where, getDocs, doc, writeBatch, deleteDoc } from "firebase/firestore";
-import { ownerQuery, sortByUpdated, cardModel, planDelete, chunked, emptyState, countLabel, draftModel } from "./list.js";
+import { ownerQuery, sortByUpdated, cardModel, runDelete, createDeleteGuard, emptyState, countLabel, draftModel } from "./list.js";
 import { renderCard, renderEmpty, renderDraft } from "./render.js";
 import { readStudioDrafts } from "./drafts.js";
 
@@ -112,64 +112,84 @@ async function copyLink(m, button) {
 }
 
 // ---------------------------------------------------------------- delete
-let pending = null;   // {m, button}
+// One job per dialog opening (list.js createDeleteGuard): while a delete runs, Cancel is disabled
+// and Escape is ignored, and a delete that ends never closes a dialog opened for another card.
+const guard = createDeleteGuard();
+let returnFocus = null;
+
+function setBusyDialog(on) {
+  $("confirm-delete").disabled = on;
+  $("confirm-cancel").disabled = on;
+}
 
 function askDelete(m, button) {
-  pending = { m, button };
+  const job = guard.open(m);
+  if (!job) { say("list-status", "Another delete is still running. Wait for it to finish."); return; }
+  returnFocus = button;
   say("confirm-title", `Delete "${m.title}"?`);
   say("confirm-body", m.status === "published"
     ? "The link stops working for everyone, and this cannot be undone. Drafts on this device are kept."
     : "This removes it from your library. It cannot be undone. Drafts on this device are kept.");
   say("confirm-error", "");
-  $("confirm-delete").disabled = false;
+  setBusyDialog(false);
   $("confirm").showModal();
   $("confirm-cancel").focus();
 }
 
-$("confirm-cancel").addEventListener("click", () => $("confirm").close());
+$("confirm-cancel").addEventListener("click", () => { if (guard.close()) $("confirm").close(); });
+// Escape fires `cancel`; refuse it while a delete is running.
+$("confirm").addEventListener("cancel", (ev) => { if (guard.busy) ev.preventDefault(); else guard.close(); });
 $("confirm").addEventListener("close", () => {
-  const p = pending; pending = null;
-  if (p?.button?.isConnected) p.button.focus();
+  const b = returnFocus; returnFocus = null;
+  if (b?.isConnected) b.focus();
 });
 $("confirm-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  if (!pending || !user) return;
-  const { m } = pending;
-  $("confirm-delete").disabled = true;
+  const job = guard.current;
+  if (!job || !user || !guard.start(job)) return;
+  const { m } = job;
+  setBusyDialog(true);
   say("confirm-error", "Deleting…");
+  say("list-status", `Deleting "${m.title}"…`);
   try {
     await deleteWalkthrough(m.id, docs.get(m.id));
   } catch (e) {
-    $("confirm-delete").disabled = false;
-    say("confirm-error", `Delete did not finish: ${e?.message || e}. Try again; anything already removed stays removed.`);
+    guard.fail(job);
+    const msg = `Delete of "${m.title}" did not finish: ${e?.message || e}`;
+    say("list-status", msg);
+    if (guard.current === job) { setBusyDialog(false); say("confirm-error", msg); }
     return;
   }
-  pending = null;
-  $("confirm").close();
   docs.delete(m.id);
   const items = sortByUpdated([...docs].map(([id, data]) => ({ id, data })));
   drawList(items);
   say("list-status", `Deleted "${m.title}". ${items.length ? `${countLabel(items.length)} left.` : ""}`);
-  $("list-h").focus();
+  if (guard.finish(job)) {
+    say("confirm-error", "Deleted.");
+    returnFocus = null;
+    $("confirm").close();
+    $("list-h").focus();
+  }
 });
 
-/** Blobs, then acl/readers, then the parent (list.js planDelete; firestore.rules allow each as owner). */
-async function deleteWalkthrough(id, data) {
-  // Also list the blobs subcollection (owner may read it), to catch chunks a stale `blobs` list misses.
-  let extra = [];
-  try {
-    const s = await getDocs(collection(db, "walkthroughs", id, "blobs"));
-    s.forEach(d => extra.push(d.id));
-  } catch { extra = []; }
-  const plan = planDelete(id, data || {}, extra);
-  const blobPaths = plan.steps.slice(0, plan.blobs.length);
-  for (const group of chunked(blobPaths)) {
-    const batch = writeBatch(db);
-    for (const path of group) batch.delete(doc(db, ...path));
-    await batch.commit();
-  }
-  await deleteDoc(doc(db, "walkthroughs", id, "acl", plan.acl));
-  await deleteDoc(doc(db, "walkthroughs", id));
+/** Blobs, then acl/readers, then the parent (list.js runDelete; firestore.rules allow each as owner). */
+function deleteWalkthrough(id, data) {
+  return runDelete({
+    // Listing the subcollection (owner may read it) catches chunks a stale `blobs` list misses.
+    // If it fails, runDelete stops before deleting anything.
+    listBlobIds: async (wid) => {
+      const s = await getDocs(collection(db, "walkthroughs", wid, "blobs"));
+      const ids = [];
+      s.forEach(d => ids.push(d.id));
+      return ids;
+    },
+    deleteBatch: async (paths) => {
+      const batch = writeBatch(db);
+      for (const path of paths) batch.delete(doc(db, ...path));
+      await batch.commit();
+    },
+    deleteOne: (path) => deleteDoc(doc(db, ...path)),
+  }, id, data);
 }
 
 // ---------------------------------------------------------------- local drafts (read-only)

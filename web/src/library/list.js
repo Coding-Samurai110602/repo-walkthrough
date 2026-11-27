@@ -184,6 +184,8 @@ export function cardModel(id, data, opts = {}) {
 
 const BLOB_NAME_RE = /^(?:index|part-\d{3})$/;
 const MAX_CHUNKS = 1000;
+/** Most delete ids one plan may hold (blob chunks + acl + parent); above this, planDelete refuses. */
+export const MAX_DELETE_IDS = 5000;
 
 /**
  * The deletes, in order, for one walkthrough: every blob chunk `{name}~{k}` from the parent's
@@ -197,6 +199,7 @@ const MAX_CHUNKS = 1000;
  * @param {string} id
  * @param {object} data  the parent document
  * @param {string[]} [extraBlobIds]  ids from listing walkthroughs/{id}/blobs (optional)
+ * Throws (before anything is deleted) when the plan would hold more than MAX_DELETE_IDS ids.
  * @returns {{blobs: string[], acl: string, parent: string, skipped: string[], steps: string[][]}}
  *   paths are segment arrays relative to the database root
  */
@@ -224,6 +227,9 @@ export function planDelete(id, data, extraBlobIds = []) {
     const [na, ka] = order(a), [nb, kb] = order(b);
     return na < nb ? -1 : na > nb ? 1 : ka - kb;
   });
+  if (blobs.length + 2 > MAX_DELETE_IDS) {
+    throw new Error(`This walkthrough has ${blobs.length} stored pieces, more than the library will delete at once (${MAX_DELETE_IDS - 2}). Nothing was deleted.`);
+  }
   const blobPaths = blobs.map(b => [COLLECTION, id, "blobs", b]);
   const aclPath = [COLLECTION, id, "acl", "readers"];
   const parentPath = [COLLECTION, id];
@@ -238,6 +244,48 @@ export function chunked(list, max = 450) {
   const out = [];
   for (let i = 0; i < list.length; i += max) out.push(list.slice(i, i + max));
   return out;
+}
+
+/**
+ * Run a delete in planDelete order. `ops` are injected so this is testable without Firebase:
+ *   listBlobIds(id) -> Promise<string[]>   ids in walkthroughs/{id}/blobs
+ *   deleteBatch(paths) -> Promise<void>    one batched write of deletes
+ *   deleteOne(path) -> Promise<void>
+ * If listing the blobs fails, nothing is touched: deleting the parent while chunks we could not
+ * see remain would leave orphans that the rules no longer let anyone delete (they look the parent up).
+ * @returns {Promise<{plan: ReturnType<typeof planDelete>}>}
+ */
+export async function runDelete(ops, id, data) {
+  let listed;
+  try {
+    listed = await ops.listBlobIds(id);
+  } catch (e) {
+    throw new Error(`Could not check its stored pieces (${e?.message || e}), so nothing was deleted. Try again.`);
+  }
+  const plan = planDelete(id, data || {}, Array.isArray(listed) ? listed : []);
+  const blobPaths = plan.steps.slice(0, plan.blobs.length);
+  for (const group of chunked(blobPaths)) await ops.deleteBatch(group);
+  await ops.deleteOne(plan.steps[plan.steps.length - 2]);   // acl/readers
+  await ops.deleteOne(plan.steps[plan.steps.length - 1]);   // parent, last
+  return { plan };
+}
+
+/**
+ * One delete at a time, tied to the dialog that started it. begin() returns a job; while it is
+ * busy the dialog must not be cancelled; finish(job) is true only if that job is still the open
+ * one, so a delete that ends late never closes a dialog opened for a different walkthrough.
+ */
+export function createDeleteGuard() {
+  let current = null;
+  return {
+    open(m) { if (current?.busy) return null; current = { m, busy: false }; return current; },
+    start(job) { if (job !== current || job.busy) return false; job.busy = true; return true; },
+    fail(job) { if (job === current) job.busy = false; },
+    finish(job) { const mine = job === current; if (mine) current = null; job.busy = false; return mine; },
+    close() { if (current?.busy) return false; current = null; return true; },
+    get current() { return current; },
+    get busy() { return !!current?.busy; },
+  };
 }
 
 /** The empty state text: what the page shows when the signed-in user has no walkthroughs. */
@@ -257,19 +305,19 @@ export function countLabel(n) {
 
 /**
  * A local Studio draft (IndexedDB "rw-studio" / "drafts", web/src/studio/store.js + edits.js
- * toDraft on the studio branch: {key, meta: {source, ref, commit}, index, parts, edits, saved_at})
- * as plain strings. Null for anything that does not look like a draft.
+ * toDraft on the studio branch: {key, meta: {source, ref, commit}, index, parts, edits, saved_at}, or
+ * the slim {key, meta, saved_at, repo, source, commit} that drafts.js reads) as plain strings. Null for anything that does not look like a draft.
  */
 export function draftModel(d, opts = {}) {
   if (!d || typeof d !== "object" || typeof d.key !== "string") return null;
   const meta = d.meta && typeof d.meta === "object" ? d.meta : {};
-  const source = meta.source || d.index?.source || "";
-  const commit = meta.commit || d.index?.commit || "";
+  const source = meta.source || d.source || d.index?.source || "";
+  const commit = meta.commit || d.commit || d.index?.commit || "";
   const src = parseSource(source);
   const saved = toMillis(d.saved_at);
   return {
     key: d.key,
-    title: clip(d.index?.repo, 200) || (src ? src.repo : "") || clip(d.key, 120),
+    title: clip(d.repo ?? d.index?.repo, 200) || (src ? src.repo : "") || clip(d.key, 120),
     source: src ? `${src.owner}/${src.repo}` : clip(source, 120),
     ref: clip(meta.ref, 80),
     commit: shortCommit(commit),

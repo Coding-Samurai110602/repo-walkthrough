@@ -95,7 +95,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 /* confirm dialog */
 dialog { background: var(--surface); color: var(--body); border: 1px solid var(--muted); border-radius: 16px;
   padding: 20px; width: min(460px, calc(100vw - 32px)); }
-dialog::backdrop { background: rgba(10, 14, 16, .72); }
+/* --code-bg (#0A0E10) at 72%: ::backdrop inherits custom properties from the root since 2023 browsers;
+   the rgba fallback is the same colour for older ones. */
+dialog::backdrop { background: rgba(10, 14, 16, .72); background: color-mix(in srgb, var(--code-bg) 72%, transparent); }
 dialog h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--text); overflow-wrap: anywhere; }
 dialog p { margin: 0 0 12px; }
 
