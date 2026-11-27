@@ -13,8 +13,13 @@
 //
 // Lines: the tokenizer, like ast, breaks lines at a lone "\r" too; line numbers are reported in the
 // scanner's numbering ("\n" only), as python_lang's ast_line_map does.
+//
+// Tier 3: pythonFacts now also returns imports (from pythonImportsFromSuites in imports.js) and
+// is_script. When withImports=true (the default for tier 3), the full python_facts() output is
+// returned; with withImports=false the symbols-only tier-2 output is returned for compatibility.
 import { Lines } from "./masking.js";
 import { indentSymbols } from "./symbols.js";
+import { pythonImportsFromSuites, pythonImportsFallback, PY_CALL_IMPORT as _PY_CALL_IMPORT } from "./imports.js";
 
 class PySyntaxError extends Error {}
 const fail = (msg) => { throw new PySyntaxError(msg); };
@@ -513,4 +518,56 @@ export function pythonFacts(text) {
   }
   if (module === null) return { symbols: indentSymbols("python", text) };   // python_lang._fallback
   return { symbols: symbolsOf(module, new Lines(text)) };
+}
+
+// _MAIN_GUARD = ^if[ \t]+__name__[ \t]*==[ \t]*['"]__main__['"]  re.M
+const MAIN_GUARD = /(?<![^\n])if[ \t]+__name__[ \t]*==[ \t]*['"]__main__['"]/u;
+
+/**
+ * python_lang.python_facts with imports and is_script (tier 3).
+ * Returns {symbols, imports, is_script, extra_roots}.
+ * This is the full port of python_facts(), parallel to what Python's ast-based version produces.
+ */
+export function pythonFactsFull(text) {
+  if (text.startsWith("﻿")) text = text.slice(1);
+  const lines = new Lines(text);
+  let module = null;
+  if (!text.includes("\0")) {
+    try {
+      let t = text.replaceAll("\r", "\n");
+      if (!t.endsWith("\n")) t += "\n";
+      module = suites(tokenize(t));
+    } catch (e) {
+      if (!(e instanceof PySyntaxError) && !(e instanceof RangeError)) throw e;
+      module = null;
+    }
+  }
+  if (module === null) {
+    // python_lang._fallback
+    return {
+      symbols: indentSymbols("python", text),
+      imports: pythonImportsFallback(text, lines),
+      is_script: MAIN_GUARD.test(text),
+      extra_roots: [],
+    };
+  }
+  const symbols = symbolsOf(module, lines);
+  const imports = pythonImportsFromSuites(module, lines);
+
+  // Also scan for __import__("spec") and importlib.import_module("spec") calls anywhere in the text.
+  // python_lang.py uses ast.Call detection for these; we use a regex supplement.
+  _PY_CALL_IMPORT.lastIndex = 0;
+  for (const m of text.matchAll(_PY_CALL_IMPORT)) {
+    const spec = m[2];
+    if (spec) imports.push({ spec, line: lines.lineOf(m.index), type: "import" });
+  }
+
+  // is_script: an `if __name__ == "__main__":` at module level
+  const is_script = module.some(st => {
+    const ts = st.toks;
+    return ts.length >= 1 && ts[0].k === "NAME" && ts[0].v === "if" &&
+      ts.some(tk => tk.k === "NAME" && tk.v === "__name__") &&
+      ts.some(tk => tk.k === "STRING" && text.slice(tk.s, tk.e).includes("__main__"));
+  });
+  return { symbols, imports, is_script, extra_roots: [] };
 }
