@@ -3,6 +3,20 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 21: library PR #30 open (Nov 27, evening)
+
+- pr-liaison opened #30 (https://github.com/Coding-Samurai110602/repo-walkthrough/pull/30)
+  from `abhishek-library` (52b3d2b), "Closes: none", label `abhishek`, no
+  reviewers (no Ashish paths). Two sub-branch PRs are open (#26, #30), which is the limit.
+- Clean-up prep (read only, no edits until #26 merges):
+  - #27 item 2 (tree-link folder check) is already fixed on #26: only the first
+    segment gets `checkRef`. Item 4 (vite conflict) was resolved in checkpoint 19.
+  - #15 was resolved by #20 (SPEC's PathEval row is gone). The remaining part
+    is the steward quoting the runner's summary lines.
+  - #29 L1: the limiter retries both `server` and `network`, so the Studio's
+    retry behaviour doesn't change.
+- pr-steward is still on #26; #30 goes to it next.
+
 ## Checkpoint 20: library synced with main and pushed (Nov 27, evening)
 
 - Merged main (dc81d1f) into `abhishek-library`: `52b3d2b`. vite.config.js
