@@ -3,6 +3,28 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 25: #30 passed every check, merge refused (Nov 27, evening)
+
+- pr-steward on e2a8038: CI green (run 46043250667), CLEAN, rules 19/19,
+  firestore.rules unchanged, no HIGH/MEDIUM. Its one `gh pr merge 30` was
+  refused by the permission system. **#30 waits for Abhishek:**
+  `gh pr merge 30 --merge --delete-branch`.
+  Comment: https://github.com/Coding-Samurai110602/repo-walkthrough/pull/30#issuecomment-7224664324
+- Post-merge check of main 1db2ab3 (#26): `ℹ pass 304 / ℹ fail 1` (regex-audit
+  flake), rules 11/11, build OK. Main is healthy.
+- Merge-log rows for #23, #28 and #26 are added to plan.md section 12 on `abhishek`.
+- LOWs (no Issues: the steward's `gh issue create` is refused):
+  - #30 L1: whether the 450-delete batch passes the rules is only shown on
+    the emulator (it fails safe).
+  - #30 L2: comments in library/list.js and drafts.js still say "on the
+    studio branch".
+  - #30 L3: the "fnmatch is linear" timing test now flakes too, alongside
+    regex-audit.
+  - #26 LOW-1: the resume-test flake (checkpoint 22).
+- Draft merge-log row for #30: `| #30 | Library page … | CI green on e2a8038;
+  CLEAN; 339/1 and 338/2 (timing flakes, 4/4 alone), 19 skipped; rules 19/19;
+  firestore.rules unchanged; build OK | Nov 27, <time> (<sha>) |`.
+
 ## Checkpoint 24: clean-up committed, in review (Nov 27, evening)
 
 - **PR A (code)**, `abhishek-cleanup` in `../rw-cleanup`, 4d859a7 (not pushed):
