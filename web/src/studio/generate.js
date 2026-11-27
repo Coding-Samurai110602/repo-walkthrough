@@ -373,6 +373,7 @@ async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
     const reason = String(data.reasoning || "").replace(/\s+/g, " ").slice(0, 300);
     return { check: "failed", check_reason: reason || "the checker found the code does not show this" };
   } catch (e) {
+    if (classifyError(e).kind === "daily_quota") throw e;   // pauses the run; not a verdict
     // W07b rule: a checker that fails to return structure is a failed checker, not a failed claim
     return { check: "unchecked", check_reason: "the checker gave no verdict" };
   }
@@ -414,6 +415,7 @@ async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, m
     const { data } = await callStructured(limiter, model, prompt, TourSchema);
     tourData = data;
   } catch (e) {
+    if (classifyError(e).kind === "daily_quota") throw e;   // pauses the run
     return [];  // tour write failed; it will be absent from the part
   }
 
@@ -471,6 +473,7 @@ async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, m
     const { data } = await callStructured(limiter, model, tourFixPrompt(moduleId, failures), TourFixSchema);
     fixData = data;
   } catch (e) {
+    if (classifyError(e).kind === "daily_quota") throw e;   // pauses the run
     fixData = null;
   }
 
@@ -779,6 +782,7 @@ export async function generate(map, opts = {}) {
     schema_version: SCHEMA_VERSION,
     repo: map.root_name || "(repo)",
     source: map.source || "",
+    ref: map.ref || "",
     visibility: "public",
     commit: map.commit || "",
     generated_at: new Date().toISOString(),

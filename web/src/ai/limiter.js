@@ -54,23 +54,22 @@ export class Limiter {
   async run(fn) {
     if (this._signal?.aborted) throw this._signal.reason ?? new Error("aborted");
 
-    // Wait for quota pause to lift.
-    if (this._paused && this._pausePromise) await this._pausePromise;
+    // Wait for a quota pause to lift.
+    while (this._paused && this._pausePromise) await this._pausePromise;
 
-    // Wait for concurrency slot.
+    // Take a concurrency slot. The check and the count happen in the same tick, and a finishing
+    // call hands its slot straight to the next waiter, so no burst can pass the gate together.
     const concurrency = this._setting("studio_concurrency");
-    if (this._active >= concurrency) {
-      await new Promise((resolve, reject) => { this._queue.push({ resolve, reject }); });
-    }
+    if (this._active < concurrency) this._active++;
+    else await new Promise((resolve, reject) => { this._queue.push({ resolve, reject }); });
 
-    // Wait for RPM slot (token-bucket style: prune tokens older than 1 minute).
-    await this._waitForRpm();
-
-    this._active++;
     try {
+      await this._waitForRpm();
+      // A pause that began while this call waited: no new call starts (SPEC "Quota-aware stopping").
+      while (this._paused && this._pausePromise) await this._pausePromise;
+      if (this._signal?.aborted) throw this._signal.reason ?? new Error("aborted");
       return await this._callWithRetry(fn);
     } finally {
-      this._active--;
       this._releaseOne();
     }
   }
@@ -78,17 +77,13 @@ export class Limiter {
   async _waitForRpm() {
     const rpm = this._setting("studio_rpm");
     if (!rpm || rpm <= 0) return;
-    const now = Date.now();
-    const cutoff = now - 60_000;
-    this._rpmTokens = this._rpmTokens.filter(t => t > cutoff);
-    if (this._rpmTokens.length >= rpm) {
-      // Wait until the oldest token falls off the 60-second window.
-      const wait = this._rpmTokens[0] + 60_000 - now + 50;
-      await sleep(Math.max(0, wait));
-      const now2 = Date.now();
-      this._rpmTokens = this._rpmTokens.filter(t => t > now2 - 60_000);
+    // Token bucket over a sliding minute; re-checked after every wait.
+    for (;;) {
+      const now = Date.now();
+      this._rpmTokens = this._rpmTokens.filter(t => t > now - 60_000);
+      if (this._rpmTokens.length < rpm) { this._rpmTokens.push(now); return; }
+      await sleep(Math.max(0, this._rpmTokens[0] + 60_000 - now + 50));
     }
-    this._rpmTokens.push(Date.now());
   }
 
   async _callWithRetry(fn) {
@@ -142,10 +137,10 @@ export class Limiter {
     this._pausePromise = null;
   }
 
+  /** Hand the slot to the next waiter, or free it. */
   _releaseOne() {
-    if (this._queue.length > 0) {
-      const { resolve } = this._queue.shift();
-      resolve();
-    }
+    const next = this._queue.shift();
+    if (next) next.resolve();
+    else this._active--;
   }
 }
