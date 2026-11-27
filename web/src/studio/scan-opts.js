@@ -14,7 +14,7 @@ const REPO = "[A-Za-z0-9._-]{1,100}?";
 // Whole-string match, like app/github.py's GITHUB_URL with re.fullmatch: no prefix or substring
 // tests, so "https://github.com.evil.example/..." and "https://evil.example/https://github.com/..."
 // never match. The /tree/ rest is checked segment by segment below.
-const LINK_RE = new RegExp(`^https://github\\.com/(${OWNER})/(${REPO})(?:(?:\\.git)?/?|/tree/([A-Za-z0-9._~%@+/-]{1,400}?)/?)$`);
+const LINK_RE = new RegExp(`^https://github\\.com/(${OWNER})/(${REPO})(?:(?:\\.git)?/?|/tree/([A-Za-z0-9._~%@+:^/-]{1,400}?)/?)$`);
 const OWNER_RE = new RegExp(`^${OWNER}$`);
 const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 const SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;

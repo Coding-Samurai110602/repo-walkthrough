@@ -16,6 +16,14 @@ import { devFakeModel } from "../../src/studio/dev-fake.js";
 import { classifyError } from "../../src/ai/quota.js";
 
 const setting = (k) => ({ studio_concurrency: 2, studio_rpm: 100000 })[k];
+// generate() rejects on the first daily-quota error while the other in-flight call (concurrency 2)
+// still finishes and writes to the cache. Wait until the cache stops growing before counting it.
+async function settled(m) {
+  for (let last = -1, still = 0; still < 5;) {
+    await new Promise(r => setTimeout(r, 10));
+    if (m.size === last) still++; else { last = m.size; still = 0; }
+  }
+}
 const memCache = () => { const m = new Map(); return { m, get: async k => m.get(k), set: async (k, v) => { m.set(k, v); } }; };
 
 async function scanned() {
@@ -57,6 +65,7 @@ test("daily quota pauses; Resume finishes from the cache; nothing is marked fail
   assert.equal(pauseEvt.reason, "daily_quota");
   assert.ok(pauseEvt.done >= 0 && pauseEvt.remaining > 0, "run_paused {done, remaining}");
   assert.ok(pauseEvt.resets_at * 1000 > Date.now(), "resets_at is in the future");
+  await settled(cache.m);
   const saved = cache.m.size;
   assert.ok(saved >= 1 && saved <= 6, `finished calls are cached (${saved})`);
 
