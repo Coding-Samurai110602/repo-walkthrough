@@ -47,6 +47,10 @@ log line in plan.md, and that goes through the merge itself: see "After merging"
 8. The PR description has no closing keyword (close/closes/closed,
    fix/fixes/fixed, resolve/resolves/resolved + `#N`) except on the "Closes" line.
 
+When you report test results (in PR comments and back to the builder), quote
+the test runner's own summary lines (`ℹ tests`, `ℹ pass`, `ℹ fail`,
+`ℹ skipped`), not counts you added up yourself.
+
 If any check fails: comment with the failing checks and required changes
 (`gh pr review N --request-changes` is not possible on your own PRs, so use a
 comment starting "Steward: changes required"), and stop. Do not merge.

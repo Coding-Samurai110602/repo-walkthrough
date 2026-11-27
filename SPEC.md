@@ -1070,7 +1070,10 @@ otherwise 15 s, then 30 s. No retry on other 4xx.
   quota") is not enough, because Gemini sends it for per-minute limits too. This
   is a heuristic, because the docs do not document per-day identifiers. The
   spike logs real `errorDetails` so we can confirm it.
-- A storm counts as daily too: three 429s in a row after their retry waits.
+- A storm counts as daily too: three 429s in a row for the same call, that is
+  every one of its 3 attempts, with the retry waits between them. 429s from
+  different calls aren't added together: with several calls in flight, one
+  per-minute burst can 429 them all at once without the day's quota being gone.
 
 On `daily_quota` the scheduler **pauses**. No new calls start. Calls in flight
 finish or return their items to the queue, not to `failed`. Every finished
@@ -1277,8 +1280,7 @@ A thin front door. The hosted Studio and Viewer work without it.
 
   Otherwise it asks the background worker, which uses `git/matching-refs`.
   Nothing else on the page is read, stored or sent.
-- **Button:** a 28×40 tab on the right edge, `top: 112px`, in a closed shadow
-  root.
+- **Button:** a 28×40 tab on the right edge, in a closed shadow root.
   - It is a real `<button>` with `aria-controls` and `aria-expanded`, opening
     a disclosure panel (not an ARIA menu, since it holds a text field).
     Escape closes it, focus moves into it, leaving it with Tab closes it, and
@@ -1294,15 +1296,15 @@ A thin front door. The hosted Studio and Viewer work without it.
     navigation (`turbo:load`, `popstate`, and an 800 ms URL check).
   - Dismissible: "Hide this button" for the tab, and "Always hide", which
     the toolbar icon undoes.
-  - At 1280 and 1024 px it sits in the empty right end of the repo tab row.
-    At 800 px it touches GitHub's "More" tab menu, so below 1012 px it moves
-    down to sit beside the page heading. The extension-builder confirms this
-    with screenshots at 1280, 1024, 800 and 400 px, signed in and signed out.
+  - Because placement is measured, there is no fixed `top` and no width
+    breakpoint: the rule above applies at every width. The extension-builder
+    confirms this with screenshots at 1280, 1024, 800 and 400 px, signed in
+    and signed out.
 - **Menu:**
   - **Use this repo** (repo pages only) opens
     `<hosted>/studio/?owner=&repo=&ref=&refkind=`.
   - **Paste a link** is checked with the whole-string pattern and resolved by
-    the worker.
+    the worker. It takes repo links and `/tree/` and `/blob/` links.
   - **My walkthroughs** opens `<hosted>/library/`.
 - **Zip handoff:** see "Repo acquisition". The worker accepts ports only from
   the hosted origins, re-validates owner, repo and ref, and never parses the

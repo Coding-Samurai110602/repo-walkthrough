@@ -4,14 +4,16 @@
 // API: @firebase/rules-unit-testing 6.0.0 (initializeTestEnvironment, authenticatedContext,
 // unauthenticatedContext, withSecurityRulesDisabled, assertSucceeds, assertFails).
 // firebase/firestore 13.4.0 (node_modules/@firebase/firestore/dist/index.d.ts): collection, query, where,
-// getDocs, writeBatch, used the way web/src/library/list.js does (ownerQuery, runDelete).
+// getDocs, writeBatch, serverTimestamp: library tests (ownerQuery, runDelete) and e2e publish tests.
 import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, writeBatch } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, writeBatch, serverTimestamp } from "firebase/firestore";
 import { WEB } from "./helpers.js";
-import assert from "node:assert/strict";
+import { publish, makeFirestoreDb } from "../src/studio/publish.js";
+import { loadWalkthroughWith, memoryStore, NOT_AVAILABLE } from "../src/data/load.js";
 
 const ON = !!process.env.FIRESTORE_EMULATOR_HOST;
 const OWNER = "owner-uid", STRANGER = "stranger-uid", READER = "reader-uid";
@@ -104,6 +106,104 @@ t("a missing document is refused, not crashed on", async () => {
 });
 t("blobs can't be written before their parent exists", async () => {
   await assertFails(setDoc(doc(as(OWNER), "walkthroughs/notyet/blobs/index~0"), { name: "index", k: 0, data: "{}" }));
+});
+
+// ---- end-to-end: publish() through the emulator rules ----
+// These tests run publish() with a real emulator-backed Firestore db (via makeFirestoreDb) and verify
+// that the write sequence (parent doc first, then blobs via writeBatch) is accepted by the actual rules,
+// and that loadWalkthroughWith() can read the result. No model calls; no network; emulator only.
+
+function e2eIndex(overrides = {}) {
+  return {
+    schema_version: 2, repo: "e2e-test", source: "fixture/e2e", commit: "0".repeat(40),
+    generated_at: "2026-11-27T00:00:00.000Z", model: "fake",
+    stats: { files_explained: 1, tokens: 100, seconds: 1 },
+    tree: "main.js", graph: { nodes: [], edges: [] },
+    overview: { summary: "A test.", stack: [], how_to_run: [] },
+    directories: [], glossary: [], first_steps: [],
+    modules: [{ module: "(root)", plain: "Root.", part: "walkthrough.part-001.json" }],
+    flows: [], unsupported: [],
+    parts: [{ module: "(root)", file: "walkthrough.part-001.json" }],
+    ...overrides,
+  };
+}
+function e2eParts() {
+  return new Map([["walkthrough.part-001.json", {
+    schema_version: 2, module: "(root)", folders: [], files: [{ path: "main.js", plain: "Entry." }],
+    tour: null, file_edges: [],
+  }]]);
+}
+function ownerFirestoreDb() {
+  const fs = env.authenticatedContext(OWNER).firestore();
+  return makeFirestoreDb(fs, {
+    doc, collection,
+    setDoc: (ref, data, opts) => setDoc(ref, data, opts),
+    getDoc,
+    getDocs: async () => ({ docs: [] }),
+    writeBatch,
+    serverTimestamp,
+  });
+}
+function readDocAs(uid, token) {
+  return async (segments) => {
+    const ref = doc(as(uid, token), segments.join("/"));
+    const snap = await getDoc(ref);
+    return snap.exists() ? snap.data() : null;
+  };
+}
+
+t("publish() with the owner's context is accepted by the rules", async () => {
+  const db = ownerFirestoreDb();
+  const id = await publish(e2eIndex(), e2eParts(), { db, ownerId: OWNER });
+  assert.match(id, /^[A-Za-z0-9]{20}$/);
+  await assertSucceeds(getDoc(doc(as(null), `walkthroughs/${id}`)));
+  const snap = await getDoc(doc(as(OWNER), `walkthroughs/${id}`));
+  assert.equal(snap.data().status, "published");
+  assert.equal(snap.data().visibility, "public");
+  assert.equal(snap.data().owner, OWNER);
+});
+
+t("blobs written by publish() are readable by a stranger (write-order invariant: parent exists first)", async () => {
+  const db = ownerFirestoreDb();
+  const id = await publish(e2eIndex(), e2eParts(), { db, ownerId: OWNER });
+  await assertSucceeds(getDoc(doc(as(null), `walkthroughs/${id}/blobs/index~0`)));
+});
+
+t("a non-owner cannot write blobs to an existing walkthrough", async () => {
+  const db = ownerFirestoreDb();
+  const id = await publish(e2eIndex(), e2eParts(), { db, ownerId: OWNER });
+  await assertFails(setDoc(doc(as(STRANGER), `walkthroughs/${id}/blobs/evil~0`), { data: "x", name: "evil", k: 0 }));
+});
+
+t("loadWalkthroughWith reads back a published walkthrough through the emulator rules", async () => {
+  const db = ownerFirestoreDb();
+  const index = e2eIndex({ repo: "read-back-test" });
+  const id = await publish(index, e2eParts(), { db, ownerId: OWNER });
+  const data = await loadWalkthroughWith(id, {
+    readDoc: readDocAs(null),
+    store: memoryStore(),
+    fetchText: async () => null,
+  });
+  assert.equal(data.id, id);
+  assert.equal(data.index.repo, "read-back-test");
+  const part = await data.part("(root)");
+  assert.equal(part.module, "(root)");
+  assert.ok(Array.isArray(part.files));
+});
+
+t("loadWalkthroughWith returns NOT_AVAILABLE for a private walkthrough seen as a stranger", async () => {
+  const db = ownerFirestoreDb();
+  const id = await publish(e2eIndex(), e2eParts(), { db, ownerId: OWNER, visibility: "private" });
+  await assert.rejects(
+    () => loadWalkthroughWith(id, { readDoc: readDocAs(STRANGER), store: memoryStore(), fetchText: async () => null }),
+    (e) => e.message === NOT_AVAILABLE,
+  );
+  const data = await loadWalkthroughWith(id, {
+    readDoc: readDocAs(OWNER),
+    store: memoryStore(),
+    fetchText: async () => null,
+  });
+  assert.equal(data.index.repo, "e2e-test");
 });
 
 // Library page (web/src/library/list.js): ownerQuery, planDelete, runDelete. AGENTS.md section 0, "Rules before data".
