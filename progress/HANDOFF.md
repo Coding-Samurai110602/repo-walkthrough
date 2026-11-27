@@ -96,7 +96,7 @@ Builder agents now pin `model: opus` in `.claude/agents/*.md` (Abhishek's five).
 
 ## Open PRs
 
-none
+- #23 Viewer: all checks pass; **merge refused by the permission system; waiting for Abhishek to merge** (merge-log row drafted in progress/REPORT.md checkpoint 7).
 
 ## Merged in this run
 
