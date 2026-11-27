@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, ~8:00 PM EST (resumed from Issue #16).
+**Last checkpoint:** Fri Nov 27, early AM EST (studio-gen PR #18 open, scanner-t4 bug-fix running).
 
 ## Machine state (local, not in git)
 
@@ -73,9 +73,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Studio generation pipeline** (branch `abhishek-studio-gen`): `web/src/ai/limiter.js`, `web/src/ai/prompts.js`, `web/src/ai/schemas.js`, `web/src/studio/generate.js`, `web/src/studio/publish.js`. Studio-builder agent running in background.
-
-**Scanner tier 4** (branch `abhishek-scanner-t4`, worktree `../rw-scanner-t4`): all remaining languages (C, Ruby, Elixir, Kotlin, Swift, Dart, Scala, Rust, PHP, ...) for symbols/imports/resolvers, plus PathEval port. Scanner-builder on Opus running in background. Removes two allowed-difference rows from SPEC.md (PathEval + resolvers).
+**Scanner tier 4** (branch `abhishek-scanner-t4`, worktree `../rw-scanner-t4`): scanner-builder on Opus fixing 6 fixture failures: Ruby interp truncation (cJSON), Kotlin imports empty (kotlinpoet), SQL symbols missing (research-assistant-rag, taxonomy), Django dynamic imports (20 diffs), Claude-BugHunter PathEval (3 diffs).
 
 ## Work list (plan.md section 7, item 4 + Issue #16)
 
@@ -88,12 +86,11 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## Open PRs
 
-- #18 Studio generation pipeline against fakes (abhishek-studio-gen → main)
-  - Reviewer findings: H1/H2/M1 fixed; M2/M3 tracked in Issue #19; L2 harmless
-  - 61/61 new tests pass; 3 pre-existing infra failures
+none
 
 ## Merged in this run
 
+- #18 Studio generation pipeline (Nov 27, AM). limiter, prompts, schemas, generate, publish; 61 tests pass; CI green.
 - #17 Acquisition (pr-steward, 7:42 PM). ref.js, trees.js, index.js; 131 tests pass.
 - #14 Scanner tier 3 (pr-steward, 7:21 PM). imports.js, resolve.js; 63/63 tests pass.
 - #13 Scanner tier 2 (pr-steward, 6:23 PM). masking.js, python.js, symbols.js; 42/42 tests pass.
