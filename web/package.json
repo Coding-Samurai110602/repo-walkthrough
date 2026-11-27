@@ -17,6 +17,7 @@
     "fixtures:zips": "node test/fetch-fixture-zips.js"
   },
   "dependencies": {
+    "3d-force-graph": "1.80.2",
     "fflate": "0.8.3",
     "firebase": "13.4.0"
   },

@@ -6,6 +6,7 @@
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
 import { rmSync } from "node:fs";
+import { viewerPages } from "./src/viewer/vite-plugin.js";
 
 function dropDevData() {
   let outDir;
@@ -21,10 +22,11 @@ export default defineConfig(({ command }) => {
   const input = {
     main: resolve(import.meta.dirname, "index.html"),
     studio: resolve(import.meta.dirname, "studio/index.html"),
+    w: resolve(import.meta.dirname, "w/index.html"),
   };
   if (command === "serve") input.dev = resolve(import.meta.dirname, "dev/index.html");
   return {
-    plugins: [dropDevData()],
+    plugins: [dropDevData(), viewerPages()],
     build: {
       outDir: "dist",
       emptyOutDir: true,
