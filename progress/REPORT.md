@@ -3,6 +3,16 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 19: #26 merged with main, pushed (Nov 27, evening)
+
+- Merged main (dc81d1f) into `abhishek-studio-ui`: `285539b`. Resolved the
+  one `web/vite.config.js` hunk with `input = { main, studio, w }`, plus
+  `dev` under serve and `viewerPages()` in plugins (as main).
+- Local: 304 pass / 1 fail / 11 skipped (rules need the emulator). The one
+  failure is the known regex-audit timing flake (COLONS 68 ms under full-suite
+  load); 4/4 alone, three runs. Build passes; dist has index, studio/, w/, sw.js.
+- Pushed; CI running. pr-steward re-checking #26.
+
 ## Checkpoint 18: abhishek pushed and synced with main (Nov 27, evening)
 
 - Abhishek merged #23 (viewer, 1873551) and #28 (answerer, dc81d1f) by hand.
