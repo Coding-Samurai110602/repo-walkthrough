@@ -3,6 +3,22 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 29: work item 9 done; PR #35 open; merge conflict resolved (Nov 27, evening)
+
+- **Work item 9** (publish + rules end-to-end test): 5 e2e tests added to `rules.test.js`
+  — run `publish()` with `makeFirestoreDb` backed by the Firestore emulator, verify
+  write-order invariant (parent before blobs), `loadWalkthroughWith()` round-trip through
+  real rules, private walkthrough refusal. Local: rules 24/24 (19 original + 5 new).
+- **PR #35** (`abhishek-publish-e2e` → `main`): open, reviewer found no HIGH/MEDIUM.
+- **Merge conflict** with main (PR #30 also modified `rules.test.js`): resolved — all
+  library tests (8) and e2e tests (5) kept, `firebase/firestore` import merged
+  (`serverTimestamp` added). `npm test`: pass 342 / fail 0 / skipped 24. Rules emulator:
+  24/24. Conflict-resolution commit pushed (31713eb). CI running on the new head.
+- **Waiting:** CI result for PR #35 (web check in progress), then steward re-review.
+
+**Next in the loop:** wait for CI on PR #35, then re-run pr-steward.
+After PR #35 merges: work item 11 (Hosting config), then 12 (Demo walkthroughs).
+
 ## Checkpoint 28: #31 merged; #30 and #32 synced; session summary (Nov 27, evening)
 
 - **#31 merged** by pr-steward (a459ae9, 1:00 PM EST; the merge was allowed this

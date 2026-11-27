@@ -77,7 +77,10 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. The clean-up merged as #31; its SPEC half is #32.
+- **PR #35** (`abhishek-publish-e2e` → `main`): work item 9 (5 e2e tests in `rules.test.js`).
+  Merge conflict with main (PR #30 modified the same file) resolved; pushed 31713eb. CI
+  running. Steward must re-review once CI is green; then it can merge (all checks pass locally).
+  `npm run test:rules` → 24/24. `npm test` → pass 342 / fail 0 / skipped 24.
 
 ## Work list (plan.md section 7)
 
@@ -89,17 +92,17 @@ Nothing is being built. The clean-up merged as #31; its SPEC half is #32.
 6. Layer 3 answerer ✓ (PR #28)
 7. Data loading + viewer port with ReaderLocation ✓ (PR #23)
 8. Studio UI ✓ (PR #26)
-9. Publish + rules (rules already match; need end-to-end test) ← NEXT
-10. Library page ← PR #30 (waiting for a manual merge)
+9. Publish + rules ✓ (PR #35, e2e tests done; pending merge) ← IN REVIEW
+10. Library page ✓ (PR #30 merged by Abhishek, aab05a8)
 11. Hosting
 12. Demo walkthroughs
 
 ## Open PRs
 
-- #30 Library (`abhishek-library`, ../rw-library): every check passed; the
-  merge was refused by the permission system. Waiting for Abhishek.
-- #32 Docs + bookkeeping (from `abhishek`): main merged in after #31; waits
-  for Ashish's approval (SPEC.md), then a steward re-check.
+- #35 Publish e2e tests (`abhishek-publish-e2e`): CI running (31713eb); steward
+  re-review pending CI green.
+- #32 Docs + bookkeeping (from `abhishek`): waits for Ashish's approval (SPEC.md),
+  then steward re-check. (After #30 merged, also needs a main merge.)
 
 ## Merged in this run
 
