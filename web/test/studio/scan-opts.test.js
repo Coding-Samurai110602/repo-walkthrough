@@ -99,12 +99,15 @@ describe("parseExtensionParams", () => {
     assert.deepEqual(parseExtensionParams("?owner=octo&repo=hello"), { owner: "octo", repo: "hello", ref: "HEAD", kind: "unknown" });
     assert.equal(parseExtensionParams(`?owner=o&repo=r&ref=${SHA}&refkind=branch`).kind, "commit");
     assert.equal(parseExtensionParams("?owner=o&repo=r&ref=v1&refkind=weird").kind, "unknown");
+    assert.equal(parseExtensionParams("?owner=o&repo=r&ref=HEAD&refkind=branch").kind, "unknown", "HEAD drops refkind");
   });
   test("rejects bad values", () => {
     assert.equal(parseExtensionParams("?owner=o&repo=.."), null);
     assert.equal(parseExtensionParams("?owner=o/x&repo=r"), null);
     assert.equal(parseExtensionParams("?owner=o&repo=r&ref=a..b"), null);
     assert.equal(parseExtensionParams("?repo=r"), null);
+    assert.equal(parseExtensionParams(`?owner=o&repo=r&ref=${"a".repeat(256)}`), null, "ref over 255 chars");
+    assert.ok(parseExtensionParams(`?owner=o&repo=r&ref=${"a".repeat(255)}`));
   });
   test("linkFor round-trips through parseGithubLink", () => {
     assert.deepEqual(parseGithubLink(linkFor("octo", "hello", "feature/x")), { owner: "octo", repo: "hello", treePath: "feature/x" });

@@ -72,7 +72,7 @@ export function applyEdits(result, edits, { author = "", at = new Date().toISOSt
   const index = structuredClone(result.index);
   const parts = new Map();
   const stopsByModule = new Map();
-  const removedTitles = new Map();   // module -> Set of titles of removed stops
+  const removedFailed = [];          // exact unsupported entries of removed failed stops
   for (const [name, part0] of result.parts) {
     const part = structuredClone(part0);
     const mod = part.module;
@@ -80,7 +80,10 @@ export function applyEdits(result, edits, { author = "", at = new Date().toISOSt
       const stops = part.tour.stops;
       const order = currentOrder(edits, mod, stops.length);
       const kept = new Set(order);
-      removedTitles.set(mod, new Set(stops.filter((_, i) => !kept.has(i)).map(s => s.title)));
+      stops.forEach((s, i) => {
+        // generate() writes one unsupported entry per failed stop in this exact form.
+        if (!kept.has(i) && s.check === "failed") removedFailed.push(`${mod}: ${s.title} — ${s.check_reason || "failed check"}`);
+      });
       part.tour.stops = order.map(i => {
         const s = { ...stops[i] };
         const n = noteOf(edits, stopKey(mod, i), author, at);
@@ -100,15 +103,15 @@ export function applyEdits(result, edits, { author = "", at = new Date().toISOSt
     if (n) m.note = n; else delete m.note;
     if (stopsByModule.has(m.module)) m.tour_stops = stopsByModule.get(m.module);
   }
-  // A removed stop is no longer an unsupported claim of this walkthrough.
+  // A removed stop's claim is no longer in the walkthrough: drop exactly one matching entry each.
   if (Array.isArray(index.unsupported)) {
-    index.unsupported = index.unsupported.filter(u => {
-      for (const [mod, titles] of removedTitles) {
-        for (const t of titles) if (u.startsWith(`${mod}: ${t} — `)) return false;
-      }
-      return true;
-    });
+    for (const entry of removedFailed) {
+      const i = index.unsupported.indexOf(entry);
+      if (i >= 0) index.unsupported.splice(i, 1);
+    }
   }
+  if (index.stats && Number.isFinite(index.stats.unsupported_stops))
+    index.stats.unsupported_stops = Math.max(0, index.stats.unsupported_stops - removedFailed.length);
   return { index, parts };
 }
 

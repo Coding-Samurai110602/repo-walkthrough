@@ -34,7 +34,11 @@
 
 import { NOTES_VERSION, SCHEMA_VERSION } from "../ai/prompts.js";
 
-const BLOB_MAX_BYTES = 900 * 1024;   // 900 KB per blob chunk (safe below 1 MiB limit)
+export const BLOB_MAX_BYTES = 900_000;   // SPEC.md "Firestore data": cut at <= 900,000 bytes
+// One writeBatch stays under 500 ops and well under Firestore's 10 MiB request limit.
+const BATCH_MAX_OPS = 499;
+const BATCH_MAX_BYTES = 8_000_000;
+const BLOB_NAME_RE = /^(?:index|part-\d{3})$/;
 
 /**
  * Split a JSON string into chunks of at most BLOB_MAX_BYTES bytes, cutting at character
@@ -42,7 +46,7 @@ const BLOB_MAX_BYTES = 900 * 1024;   // 900 KB per blob chunk (safe below 1 MiB 
  * JSON.stringify output is all ASCII (non-ASCII is escaped as \uXXXX), but we keep this
  * correct for any future callers.
  */
-function splitBlob(jsonText) {
+export function splitBlob(jsonText) {
   if (!jsonText) return [""];
   const bytes = new TextEncoder().encode(jsonText);
   if (bytes.length <= BLOB_MAX_BYTES) return [jsonText];
@@ -150,12 +154,9 @@ export async function publish(index, parts, opts = {}) {
 
   // 2. Write all blob sub-documents in batches (Firestore: 500 ops/batch max).
   const blobsRef = db.collection(walkthroughRef, "blobs");
-  const BATCH_SIZE = 499;
-  for (let i = 0; i < blobDocs.length; i += BATCH_SIZE) {
+  for (const group of batchGroups(blobDocs)) {
     const batch = db.writeBatch();
-    for (const { docId, data, name, k } of blobDocs.slice(i, i + BATCH_SIZE)) {
-      batch.set(db.doc(blobsRef, docId), { data, name, k });
-    }
+    for (const { docId, data, name, k } of group) batch.set(db.doc(blobsRef, docId), { data, name, k });
     await batch.commit();
   }
 
@@ -163,6 +164,19 @@ export async function publish(index, parts, opts = {}) {
   await db.setDoc(walkthroughRef, { status: "published", updated_at: db.serverTimestamp() }, { merge: true });
 
   return id;
+}
+
+/** Split blob docs into batches of at most BATCH_MAX_OPS docs and BATCH_MAX_BYTES of data. */
+export function batchGroups(blobDocs, maxOps = BATCH_MAX_OPS, maxBytes = BATCH_MAX_BYTES) {
+  const groups = [];
+  let cur = [], bytes = 0;
+  for (const d of blobDocs) {
+    const b = new TextEncoder().encode(d.data).length + 200;   // + doc id and field overhead
+    if (cur.length && (cur.length >= maxOps || bytes + b > maxBytes)) { groups.push(cur); cur = []; bytes = 0; }
+    cur.push(d); bytes += b;
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
 }
 
 /**
@@ -185,6 +199,7 @@ export async function loadWalkthrough(id, { db } = {}) {
 
   // One getDoc per chunk id "{name}~{k}", k = 0..chunks-1, joined in order.
   async function loadBlob(blobName) {
+    if (!BLOB_NAME_RE.test(String(blobName))) throw new Error(`Bad blob name: ${blobName}`);
     const n = chunksOf.get(blobName);
     if (!Number.isInteger(n) || n < 1) throw new Error(`No blobs found for ${blobName}`);
     const snaps = await Promise.all(Array.from({ length: n }, (_, k) => db.getDoc(db.doc(blobsRef, `${blobName}~${k}`))));

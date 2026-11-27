@@ -15,7 +15,7 @@ import { publish, makeFirestoreDb } from "./publish.js";
 import { parseGithubLink, parseExtensionParams, linkFor, zipKind, scanOptions } from "./scan-opts.js";
 import { applyEdits, emptyEdits, toDraft, fromDraft, draftKey } from "./edits.js";
 import { saveDraft, loadDraft, listDrafts, deleteDraft, generationCache } from "./store.js";
-import { instrumentModel } from "./call-cache.js";
+import { instrumentModel, missingItems } from "./call-cache.js";
 import { createProgress } from "./progress.js";
 import { renderEditor } from "./editor.js";
 import { pauseMessage } from "./pause.js";
@@ -43,7 +43,13 @@ if (import.meta.env.DEV) {
 }
 
 // Remote Config (studio_model, studio_rpm, studio_concurrency); generation waits for it.
-const settingsReady = ready().catch(() => {});
+const settingsReady = ready().catch(() => ({ ok: false, reason: "" }));
+settingsReady.then((r) => {
+  if (r && !r.ok && /placeholder/i.test(String(r.reason))) {
+    say("config-notice", "This build has no real Firebase project configured (web/src/firebase/config.js is a placeholder). Sign-in, generation and publishing will not work.");
+    show("config-notice");
+  }
+});
 
 // ---------------------------------------------------------------- state
 let user = null;
@@ -54,6 +60,7 @@ let run = null;      // {owner, repo, resolved, route, map, codeFiles, opts}
 let result = null;   // {index, parts} as generated
 let edits = emptyEdits();
 let draftId = null;
+let lastPause = null;  // the last run_paused event
 let runToken = 0;    // a stale generate() (left hanging by a quota pause) must not touch the UI
 
 const progress = createProgress({ rings: $("rings"), groups: $("groups"), log: $("log"), stats: $("stats"), count: $("log-count") });
@@ -232,16 +239,9 @@ async function generateRun({ offline }) {
   await settingsReady;
   const token = ++runToken;
   const live = () => token === runToken;
-  let currentPhase = "files";
+  lastPause = null;
   const base = devModel || cloudModel("studio");
-  const model = instrumentModel(base, {
-    cache: generationCache, offline,
-    onCall: ({ source, tokens, cached }) => {
-      if (!live()) return;
-      progress.call({ source: cached ? "cache" : source, tokens });
-      if (!cached) progress.log("model_call", `${currentPhase} · ${tokens || "—"} tokens`, { source });
-    },
-  });
+  const model = instrumentModel(base, { cache: generationCache, offline });
   const seen = {};
   // The Limiter pauses on a daily-quota 429 and holds every later call; a stage that swallows
   // the error would then wait forever. So the pause itself ends this run: generate() is
@@ -255,15 +255,27 @@ async function generateRun({ offline }) {
     model, codeFiles, setting, signal: abort?.signal,
     // file notes also go to generate()'s own file cache (keys carry NOTES_VERSION and the model)
     cache: generationCache,
-    onQuotaPause: (e) => {
+    onQuotaPause: (e, evt) => {
       if (!live()) return;
-      progress.log("warn", `daily quota: ${classifyError(e).quotaIds.join(", ") || "429"}; pausing`);
+      lastPause = evt || null;
+      progress.log("warn", `daily quota: ${classifyError(e).quotaIds.join(", ") || e?.message || "429"}; pausing`);
       quotaHit(e);
+    },
+    // Phase 1c event contract: model_call carries source, gate wait apart from time in flight.
+    onEvent: (evt) => {
+      if (!live()) return;
+      if (evt.type === "model_call") {
+        progress.call({ source: evt.cached ? "cache" : evt.source, tokens: evt.tokens });
+        if (!evt.cached) progress.log("model_call",
+          `#${evt.call_id} ${evt.stage} · ${evt.tokens || "—"} tokens · wait ${evt.gate_wait_s.toFixed(1)} s · ` +
+          `${evt.duration_s.toFixed(1)} s${evt.attempts > 1 ? ` · ${evt.attempts} attempts` : ""}`, { source: evt.source });
+      } else if (evt.type === "run_paused") {
+        progress.log("warn", `run_paused: ${evt.reason}, ${evt.done} done, ${evt.remaining} remaining`);
+      }
     },
     onProgress: ({ phase, done, total, item }) => {
       if (!live()) return;
       if (!(phase in PHASE_ITEMS) && phase !== "assemble") return;
-      currentPhase = phase;
       // module_tours also reports per-stop progress from inside a tour; count only whole modules.
       if (phase === "module_tours" && item != null && !Object.hasOwn(map.modules, item)) return;
       const key = `${phase}:${item}`;
@@ -280,9 +292,9 @@ async function generateRun({ offline }) {
     runToken++;   // this run is over; anything it still reports is stale
   }
   if (offline) {
-    const missing = model.misses;
-    if (missing) generated.index.unsupported = [...(generated.index.unsupported || []),
-      `${missing} model call${missing === 1 ? " was" : "s were"} not made before the daily quota ran out; those notes and tours are missing.`];
+    // One unsupported entry per missing item (SPEC "Publish what's done").
+    const missing = missingItems(generated);
+    if (missing.length) generated.index.unsupported = [...(generated.index.unsupported || []), ...missing];
   }
   progress.phase("assemble", "done");
   say("run-status", offline ? "Built from what was done. Review, then publish." : "Done. Review and edit, then publish.");
@@ -300,7 +312,7 @@ function failRun(e, message) {
     return;
   }
   if (c.kind === "daily_quota" && run) {
-    const { done, total } = progress.counts();
+    const { done, total } = lastPause ? { done: lastPause.done, total: lastPause.done + lastPause.remaining } : progress.counts();
     for (const p of ["files", "folders", "modules", "module_tours", "assemble"])
       if (progress.phaseState(p) === "started" || progress.phaseState(p) === "waiting") progress.phase(p, "paused");
     say("pause-text", pauseMessage(done, total));
@@ -322,6 +334,7 @@ function failRun(e, message) {
 
 async function regenerate(offline) {
   if (busy || !run) return;
+  if (!user && !devNoAuth) { say("run-status", "Sign in again to continue."); $("sign-in").focus(); return; }
   setBusy(true);
   abort = new AbortController();
   try { await generateRun({ offline }); }

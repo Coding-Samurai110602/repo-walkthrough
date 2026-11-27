@@ -337,3 +337,36 @@ describe("splitBlob — UTF-8 character boundary safety", () => {
     assert.equal(data.index.repo, "Unicode test: café ☕ 日本語 🎉", "multi-byte chars should round-trip correctly");
   });
 });
+
+describe("blob size and batches", async () => {
+  const { splitBlob, batchGroups, BLOB_MAX_BYTES } = await import("../../src/studio/publish.js");
+  test("chunks are at most 900,000 bytes and never split a character", () => {
+    assert.equal(BLOB_MAX_BYTES, 900_000);
+    // 899,999 ASCII bytes then a 3-byte character: it can't fit, so it starts the next chunk.
+    const text = "a".repeat(899_999) + "日" + "é".repeat(10) + "🎉";
+    const chunks = splitBlob(text);
+    const enc = new TextEncoder();
+    assert.equal(chunks.join(""), text);
+    for (const c of chunks) assert.ok(enc.encode(c).length <= 900_000);
+    assert.equal(enc.encode(chunks[0]).length, 899_999);
+    assert.ok(chunks[1].startsWith("日"));
+    assert.equal(splitBlob("a".repeat(900_000)).length, 1, "exactly 900,000 bytes is one chunk");
+  });
+  test("batches stay under 499 ops and 8 MB", () => {
+    const docs = Array.from({ length: 30 }, (_, i) => ({ docId: `part-${i}~0`, data: "x".repeat(899_000), name: "p", k: 0 }));
+    const groups = batchGroups(docs);
+    assert.ok(groups.length >= 4);
+    for (const g of groups) assert.ok(g.reduce((n, d) => n + d.data.length, 0) <= 8_000_000);
+    assert.equal(groups.flat().length, 30);
+    assert.ok(batchGroups(Array.from({ length: 1000 }, () => ({ data: "x" }))).every(g => g.length <= 499));
+  });
+  test("loadWalkthrough refuses blob names other than index / part-NNN", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const idx = JSON.parse(db.store.get(`walkthroughs/${id}/blobs/index~0`).data);
+    idx.parts[0].blob = "../evil";
+    db.store.set(`walkthroughs/${id}/blobs/index~0`, { name: "index", k: 0, data: JSON.stringify(idx) });
+    const data = await loadWalkthrough(id, { db });
+    await assert.rejects(() => data.part("(root)"), /Bad blob name/);
+  });
+});

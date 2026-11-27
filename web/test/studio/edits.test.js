@@ -5,7 +5,7 @@ import {
   emptyEdits, moveStop, removeStop, resetStops, setNote, applyEdits, currentOrder,
   stopKey, fileKey, moduleKey, toDraft, fromDraft,
 } from "../../src/studio/edits.js";
-import { instrumentModel, NotGeneratedError } from "../../src/studio/call-cache.js";
+import { instrumentModel, NotGeneratedError, missingItems } from "../../src/studio/call-cache.js";
 import { pauseMessage, msToPacificMidnight, formatWait } from "../../src/studio/pause.js";
 import { classifyError } from "../../src/ai/quota.js";
 import { makeFakeError } from "../../src/fakes/models.js";
@@ -48,12 +48,24 @@ describe("edits", () => {
     assert.deepEqual(out.index.unsupported, ["m: C — not found"], "C is kept, so its claim stays listed");
     assert.equal(r.parts.get("walkthrough.part-001.json").tour.stops.length, 3, "input unchanged");
   });
-  test("a removed failed stop leaves unsupported; an empty note clears", () => {
+  test("removing a failed stop drops only its own unsupported entry and updates the stat", () => {
+    const r = result();
+    const st = r.parts.get("walkthrough.part-001.json").tour.stops;
+    // B and C both failed with the same title text; only C is removed.
+    st[1] = { ...stop("C"), check: "failed", check_reason: "not found" };
+    st[2] = { ...stop("C"), check: "failed", check_reason: "not found" };
+    r.index.unsupported = ["m: C — not found", "m: C — not found", "other: X — y"];
+    r.index.stats = { unsupported_stops: 2 };
     let e = removeStop(emptyEdits(), "m", 3, 2);
     e = setNote(setNote(e, fileKey("a.js"), "x"), fileKey("a.js"), "   ");
-    const out = applyEdits(result(), e, { author: "A", at: "t" });
-    assert.deepEqual(out.index.unsupported, []);
+    const out = applyEdits(r, e, { author: "A", at: "t" });
+    assert.deepEqual(out.index.unsupported, ["m: C — not found", "other: X — y"]);
+    assert.equal(out.index.stats.unsupported_stops, 1);
     assert.equal(out.parts.get("walkthrough.part-001.json").files[0].note, undefined);
+  });
+  test("removing a supported stop leaves unsupported alone", () => {
+    const out = applyEdits(result(), removeStop(emptyEdits(), "m", 3, 2), { author: "A", at: "t" });
+    assert.deepEqual(out.index.unsupported, ["m: C — not found"]);
   });
   test("drafts round-trip through structuredClone (as IndexedDB stores them)", () => {
     const r = result();
@@ -69,36 +81,37 @@ describe("edits", () => {
 describe("call cache", () => {
   const mapCache = () => { const m = new Map(); return { m, get: async k => m.get(k), set: async (k, v) => { m.set(k, v); } }; };
   const req = (t) => ({ contents: [{ role: "user", parts: [{ text: t }] }], generationConfig: { responseMimeType: "application/json" } });
-  test("logs the source, caches JSON replies, answers a repeat from the cache", async () => {
-    let n = 0;
-    const base = { model: "m1", async generateContent() { n++; return { response: { text: () => '{"a":1}', inferenceSource: "in_cloud", usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 2 } } }; } };
-    const cache = mapCache(), calls = [];
-    const w = instrumentModel(base, { cache, onCall: c => calls.push(c) });
-    assert.equal(w.model, "m1", "the model name stays visible for generate()'s cache keys");
-    await w.generateContent(req("x"));
-    const again = await w.generateContent(req("x"));
-    assert.equal(n, 1);
-    assert.equal(again.response.text(), '{"a":1}');
-    assert.deepEqual(calls, [{ source: "in_cloud", tokens: 7, cached: false }, { source: "in_cloud", tokens: 0, cached: true }]);
-    assert.ok([...cache.m.keys()][0].startsWith("call:v"), "key carries NOTES_VERSION");
-  });
-  test("a reply that is not JSON is not cached (a failed call stays retryable)", async () => {
-    const base = { model: "m1", async generateContent() { return { response: { text: () => "not json" } }; } };
+  test("stores and replays a reply by request; the model name stays visible", async () => {
+    const base = { model: "m1", async generateContent() { throw new Error("not called"); } };
     const cache = mapCache();
-    await instrumentModel(base, { cache }).generateContent(req("x"));
-    assert.equal(cache.m.size, 0);
+    const w = instrumentModel(base, { cache });
+    assert.equal(w.model, "m1", "the model name stays visible for generate()'s cache keys");
+    assert.equal(await w.cachedReply(req("x")), null);
+    await w.storeReply(req("x"), '{"a":1}', "in_cloud");
+    assert.deepEqual(await w.cachedReply(req("x")), { text: '{"a":1}', source: "in_cloud" });
+    assert.equal(await w.cachedReply(req("y")), null);
+    assert.ok([...cache.m.keys()][0].startsWith("call:v"), "key carries NOTES_VERSION");
   });
   test("offline: a miss throws a non-quota error and is counted", async () => {
     const base = { model: "m1", async generateContent() { throw new Error("must not be called"); } };
     const w = instrumentModel(base, { cache: mapCache(), offline: true });
+    await assert.rejects(() => w.cachedReply(req("y")), NotGeneratedError);
     await assert.rejects(() => w.generateContent(req("y")), NotGeneratedError);
-    assert.equal(w.misses, 1);
+    assert.equal(w.misses, 2);
     assert.notEqual(classifyError(new NotGeneratedError()).kind, "daily_quota");
   });
   test("a daily-quota 429 passes through unchanged so the Limiter pauses", async () => {
     const base = { model: "m1", async generateContent() { throw makeFakeError("daily_quota"); } };
     const w = instrumentModel(base, { cache: mapCache() });
     await assert.rejects(() => w.generateContent(req("z")), e => classifyError(e).kind === "daily_quota");
+  });
+  test("missingItems lists one entry per missing item", () => {
+    const parts = new Map([["p1", { module: "m", folders: [{ path: "", plain: "" }, { path: "a", plain: "ok" }],
+      files: [{ path: "a/x.js", explained: "full", plain: "" }, { path: "a/y.js", explained: "full", plain: "ok" }, { path: "z.lock", explained: "skipped", plain: "" }],
+      tour: null }]]);
+    const index = { modules: [{ module: "m", plain: "" }], overview: { summary: "" } };
+    const out = missingItems({ index, parts });
+    assert.deepEqual(out.map(s => s.split(":")[0]), ["file a/x.js", "folder (root)", "module m", "tour of m", "overview"]);
   });
 });
 

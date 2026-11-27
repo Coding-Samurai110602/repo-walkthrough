@@ -19,6 +19,7 @@ const OWNER_RE = new RegExp(`^${OWNER}$`);
 const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 const SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const MAX_LINK_CHARS = 600;
+const MAX_REF_CHARS = 255;
 /** The kinds the extension sends as ?refkind= (extension/background.js accepts these). */
 export const REF_KINDS = ["branch", "tag", "commit", "unknown"];
 
@@ -67,10 +68,12 @@ export function parseExtensionParams(search) {
   if (owner == null || repo == null) return null;
   if (!OWNER_RE.test(owner) || !validRepoName(repo)) return null;
   const ref = p.get("ref") || "HEAD";
+  if (ref.length > MAX_REF_CHARS) return null;
   if (ref !== "HEAD" && !checkRef(ref)) return null;
   let kind = p.get("refkind") || "unknown";
   if (!REF_KINDS.includes(kind)) kind = "unknown";
   if (SHA_RE.test(ref)) kind = "commit";
+  if (ref === "HEAD") kind = "unknown";   // HEAD has no kind; the zip route sends it as given
   return { owner, repo, ref, kind };
 }
 

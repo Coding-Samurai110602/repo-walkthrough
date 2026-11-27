@@ -14,6 +14,7 @@ import { Limiter } from "../ai/limiter.js";
 import { classifyError } from "../ai/quota.js";
 import { usageOf } from "../ai/usage.js";
 import { refProblem } from "../ai/grounding.js";
+import { msToPacificMidnight } from "./pause.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -98,28 +99,66 @@ function symbolRef(mapFiles, filePath, symbolName, startLine, endLine) {
   return { ref: { file: p, start_line: 1, end_line: e }, sym: null, problem: null };
 }
 
-/** Call the model with structured output. Returns parsed JSON or throws. */
+// The stage a schema belongs to, for model_call events (Phase 1c event contract).
+const STAGE_OF = new Map([
+  [FileExplanationSchema, "files"], [ChunkExplanationSchema, "files"], [SummarySchema, "files"],
+  [FolderSchema, "folders"], [ModuleSchema, "modules"],
+  [TourSchema, "module_tours"], [TourFixSchema, "module_tours"], [StopCheckSchema, "module_tours"],
+  [AssembleSchema, "assemble"],
+]);
+
+/** Parse and check a structured reply. A reply that fails is a failed call (W07b rule). */
+function parseReply(text, schema) {
+  if (!text) throw new Error("Empty response from model");
+  const parsed = JSON.parse(text);
+  for (const req of (schema.required || [])) {
+    if (!(req in parsed)) throw new Error(`Missing required field: ${req}`);
+  }
+  return parsed;
+}
+
+/**
+ * Call the model with structured output. Returns parsed JSON or throws.
+ * A model that offers a reply cache (`cachedReply` / `storeReply`, see call-cache.js) is asked
+ * BEFORE the limiter, so a replayed call takes no concurrency slot and no RPM token; only replies
+ * that parse and validate are stored. Emits a model_call event per call through
+ * limiter.onEvent: {type, call_id, stage, source, tokens, cached, gate_wait_s, duration_s, attempts}.
+ */
 async function callStructured(limiter, model, prompt, schema, inferenceSource) {
+  const request = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: "application/json", responseSchema: schema },
+  };
+  const stage = STAGE_OF.get(schema) || "other";
+  const call_id = ++limiter.callCount;
+  if (typeof model.cachedReply === "function") {
+    const hit = await model.cachedReply(request);   // offline mode throws on a miss
+    if (hit) {
+      try {
+        const data = parseReply(hit.text, schema);
+        limiter.onEvent({ type: "model_call", call_id, stage, source: hit.source || "in_cloud", tokens: 0,
+                          cached: true, gate_wait_s: 0, duration_s: 0, attempts: 0 });
+        return { data, usage: null, source: hit.source || "in_cloud" };
+      } catch { /* a bad cache entry is a miss */ }
+    }
+  }
+  const timing = {};
   return limiter.run(async () => {
     // Use generateContent (non-streaming) for Studio generation (SPEC fix-list item 6).
-    const result = await model.generateContent({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: schema,
-      },
-    });
+    const result = await model.generateContent(request);
     const resp = result.response;
     const src = resp.inferenceSource || "in_cloud";
     if (inferenceSource) inferenceSource.value = src;
     const text = resp.text();
-    if (!text) throw new Error("Empty response from model");
-    const parsed = JSON.parse(text);
-    // Validate required top-level fields
-    for (const req of (schema.required || [])) {
-      if (!(req in parsed)) throw new Error(`Missing required field: ${req}`);
-    }
-    return { data: parsed, usage: usageOf(result), source: src };
+    const parsed = parseReply(text, schema);
+    const usage = usageOf(result);
+    if (typeof model.storeReply === "function") await model.storeReply(request, text, src);
+    return { data: parsed, usage, source: src };
+  }, timing).then((r) => {
+    limiter.onEvent({ type: "model_call", call_id, stage, source: r.source, cached: false,
+                      tokens: (r.usage?.input || 0) + (r.usage?.output || 0),
+                      gate_wait_s: timing.gate_wait_s, duration_s: timing.duration_s, attempts: timing.attempts });
+    return r;
   });
 }
 
@@ -534,13 +573,25 @@ async function assembleWalkthrough(map, filledNotes, limiter, model) {
  * No network calls during generation (AGENTS.md "Code for prompts comes from in-memory files").
  */
 export async function generate(map, opts = {}) {
-  const { model, onProgress, onQuotaPause, signal, cache, codeFiles = new Map(), setting } = opts;
+  const { model, onProgress, onQuotaPause, onEvent = () => {}, signal, cache, codeFiles = new Map(), setting, sleep } = opts;
   if (!model) throw new Error("generate(): model is required");
+
+  // Items for run_paused {done, remaining}: every file, folder, module and module tour, plus assemble.
+  const planned = Object.values(map.files).filter(f => f.explain !== "skip").length
+    + Object.keys(map.folders).length + 2 * Object.keys(map.modules).length + 1;
+  const finished = new Set();
+  const pausedWith = (err) => {
+    const done = finished.size;
+    const evt = { type: "run_paused", reason: "daily_quota", done, remaining: Math.max(0, planned - done),
+                  resets_at: Math.round((Date.now() + msToPacificMidnight()) / 1000) };
+    onEvent(evt);
+    if (onQuotaPause) onQuotaPause(err, evt);
+  };
 
   // Pass setting() from web/src/firebase/index.js so the Limiter reads studio_rpm and
   // studio_concurrency from Remote Config (SPEC.md "Rate limiting"). In tests, omit it
   // and the Limiter uses built-in defaults (studio_concurrency: 2, studio_rpm: 10).
-  const limiter = new Limiter(null, { onQuotaPause, signal, setting });
+  const limiter = new Limiter(null, { onQuotaPause: pausedWith, signal, setting, onEvent, sleep });
   const startTime = Date.now();
 
   const filledNotes = {
@@ -557,6 +608,7 @@ export async function generate(map, opts = {}) {
   };
 
   const emit = (phase, done, total, item) => {
+    if (item != null && (phase !== "module_tours" || Object.hasOwn(map.modules, item))) finished.add(`${phase}\0${item}`);
     if (onProgress) onProgress({ phase, done, total, item });
   };
 
