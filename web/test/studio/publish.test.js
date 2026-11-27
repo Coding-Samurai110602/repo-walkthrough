@@ -82,7 +82,7 @@ function minimalIndex(overrides = {}) {
     repo: "test-repo",
     source: "fixture/test",
     commit: "0".repeat(40),
-    generated_at: new Date().toISOString(),
+    generated_at: "2026-11-27T00:00:00.000Z",   // fixed, so two calls compare equal
     model: "fake",
     stats: { files_explained: 1, tokens: 100, seconds: 1 },
     tree: "main.js",
