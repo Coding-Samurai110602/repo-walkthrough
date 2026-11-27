@@ -3,6 +3,36 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 30: PR #35 merged; main merged into abhishek; work items 9+10 done (Nov 27, evening)
+
+- **PR #35 merged** (pr-steward, 4c2ffac, Nov 27 5:02 PM). Post-merge main:
+  `ℹ tests 366 / ℹ pass 342 / ℹ fail 0 / ℹ skipped 24`. LOW: Issue #37 opened by
+  steward for SPEC.md storm+placement corrections needing Ashish's review.
+- **Merge log** updated: rows for #30 and #35 added to plan.md section 12.
+- **Main merged** into `abhishek` (now has library page + e2e rules tests).
+- `abhishek-publish-e2e` deleted by the steward's merge.
+
+**Next in the loop:** work item 11 (Hosting config), then 12 (Demo walkthroughs).
+- Hosting: `firebase.json` already has the correct rewrites (`/w/**` → w/index.html).
+  Need to verify the build test passes (library page added). Abhishek runs `firebase deploy`.
+- Also open: PR #32 (docs) waiting for Ashish's approval on SPEC.md.
+
+## Checkpoint 29: work item 9 done; PR #35 open; merge conflict resolved (Nov 27, evening)
+
+- **Work item 9** (publish + rules end-to-end test): 5 e2e tests added to `rules.test.js`
+  — run `publish()` with `makeFirestoreDb` backed by the Firestore emulator, verify
+  write-order invariant (parent before blobs), `loadWalkthroughWith()` round-trip through
+  real rules, private walkthrough refusal. Local: rules 24/24 (19 original + 5 new).
+- **PR #35** (`abhishek-publish-e2e` → `main`): open, reviewer found no HIGH/MEDIUM.
+- **Merge conflict** with main (PR #30 also modified `rules.test.js`): resolved — all
+  library tests (8) and e2e tests (5) kept, `firebase/firestore` import merged
+  (`serverTimestamp` added). `npm test`: pass 342 / fail 0 / skipped 24. Rules emulator:
+  24/24. Conflict-resolution commit pushed (31713eb). CI running on the new head.
+- **Waiting:** CI result for PR #35 (web check in progress), then steward re-review.
+
+**Next in the loop:** wait for CI on PR #35, then re-run pr-steward.
+After PR #35 merges: work item 11 (Hosting config), then 12 (Demo walkthroughs).
+
 ## Checkpoint 28: #31 merged; #30 and #32 synced; session summary (Nov 27, evening)
 
 - **#31 merged** by pr-steward (a459ae9, 1:00 PM EST; the merge was allowed this

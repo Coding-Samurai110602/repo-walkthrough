@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 28).
+**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 30).
 
 ## Machine state (local, not in git)
 
@@ -77,7 +77,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. The clean-up merged as #31; its SPEC half is #32.
+Nothing is being built. Work items 1–10 merged. Next: item 11 (Hosting config), item 12 (Demo walkthroughs).
 
 ## Work list (plan.md section 7)
 
@@ -89,17 +89,16 @@ Nothing is being built. The clean-up merged as #31; its SPEC half is #32.
 6. Layer 3 answerer ✓ (PR #28)
 7. Data loading + viewer port with ReaderLocation ✓ (PR #23)
 8. Studio UI ✓ (PR #26)
-9. Publish + rules (rules already match; need end-to-end test) ← NEXT
-10. Library page ← PR #30 (waiting for a manual merge)
+9. Publish + rules ✓ (PR #35, e2e tests done; pending merge) ← IN REVIEW
+10. Library page ✓ (PR #30 merged by Abhishek, aab05a8)
 11. Hosting
 12. Demo walkthroughs
 
 ## Open PRs
 
-- #30 Library (`abhishek-library`, ../rw-library): every check passed; the
-  merge was refused by the permission system. Waiting for Abhishek.
-- #32 Docs + bookkeeping (from `abhishek`): main merged in after #31; waits
-  for Ashish's approval (SPEC.md), then a steward re-check.
+- #32 Docs + bookkeeping (from `abhishek`): waits for Ashish's approval (SPEC.md),
+  then steward re-check. Needs a main merge (now behind aab05a8+4c2ffac).
+  Closes #12, #15, #27.
 
 ## Merged in this run
 
