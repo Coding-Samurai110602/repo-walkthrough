@@ -73,16 +73,26 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Scanner tier 4** (branch `abhishek-scanner-t4`, worktree `../rw-scanner-t4`): scanner-builder on Opus fixing 6 fixture failures: Ruby interp truncation (cJSON), Kotlin imports empty (kotlinpoet), SQL symbols missing (research-assistant-rag, taxonomy), Django dynamic imports (20 diffs), Claude-BugHunter PathEval (3 diffs).
+**Viewer + data loading** (branch `abhishek-viewer`): `web/src/data/` (loadWalkthrough, ReaderLocation), `web/src/viewer/`, `web/w/index.html`. Viewer-builder running.
 
-## Work list (plan.md section 7, item 4 + Issue #16)
+**Studio UI** (branch `abhishek-studio-ui`): `web/src/studio/page.js`, `web/studio/index.html`. Studio-builder running.
+
+`web/vite.config.js` updated on `abhishek` to add studio, library, and w pages (not committed yet — will commit with the next real PR from `abhishek`).
+
+## Work list (plan.md section 7)
 
 1. CI workflow ✓
 2. Scanner tiers 2–3 ✓
 3. Acquisition ✓
-4. Studio generation pipeline against fakes ← IN PROGRESS
-5. Scanner tier 4 (Issue #16, parallel) ← IN PROGRESS
-   - After both land: Layer 3 answerer, data loading + viewer port, publish + rules, library, Hosting, demo walkthroughs
+4. Studio generation pipeline against fakes ✓ (PR #18)
+5. Scanner tier 4 (Issue #16) ✓ (PR #20)
+6. Layer 3 answerer ← TODO
+7. Data loading + viewer port with ReaderLocation ← IN PROGRESS (abhishek-viewer)
+8. Studio UI ← IN PROGRESS (abhishek-studio-ui)
+9. Publish + rules (rules already match; need end-to-end test)
+10. Library page
+11. Hosting
+12. Demo walkthroughs
 
 ## Open PRs
 
@@ -90,6 +100,7 @@ none
 
 ## Merged in this run
 
+- #20 Scanner tier 4 (Nov 27, AM). All remaining languages + PathEval; 84 tests pass; CI green. Closes #16.
 - #18 Studio generation pipeline (Nov 27, AM). limiter, prompts, schemas, generate, publish; 61 tests pass; CI green.
 - #17 Acquisition (pr-steward, 7:42 PM). ref.js, trees.js, index.js; 131 tests pass.
 - #14 Scanner tier 3 (pr-steward, 7:21 PM). imports.js, resolve.js; 63/63 tests pass.
