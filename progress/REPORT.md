@@ -3,6 +3,32 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 24: clean-up committed, in review (Nov 27, evening)
+
+- **PR A (code)**, `abhishek-cleanup` in `../rw-cleanup`, 4d859a7 (not pushed):
+  - #29 L1: `quota.js` timeout → `server`, with its test; the answerer's
+    workaround is removed.
+  - #27: item 2 lets `:`/`^` into folder names (the ref still gets `checkRef`)
+    and adds tests. Item 3 turns source maps off in the deployed build; the
+    build test turns them on for its own leak check.
+  - #12: items 2 (try/catch on sendMessage) and 3 (`/blob/` links).
+  - #24 item 1: the viewer's dev sample goes through `src/fakes/use.js`.
+  - #25 item 2: `newId()` makes 20 chars of [A-Za-z0-9] with rejection
+    sampling and no Math.random fallback.
+  - Results: 305 pass / 1 regex-audit flake (4/4 alone) / 11 skipped; build
+    passes with no .map files in dist; extension `node --check` and manifest OK.
+- **PR B (docs)** on `abhishek`, 9a29f70: SPEC extension placement and paste
+  links (#12 items 1, 3), the storm rule written as per call, matching the code
+  (#27 item 1), and the steward quoting the runner's summary lines (#15).
+- Decisions:
+  - #27 item 1: kept the per-call rule. A cross-call count would let one
+    concurrent RPM burst pause the run as daily quota.
+  - #24: item 2 is already handled (2D on narrow screens, with reduced motion
+    and while the 3D chunk loads). Item 3 needs a real published walkthrough
+    and Ashish's chat, so #24 stays open with item 3 only.
+  - #25: only item 2 is done; the rest stays for Abhishek.
+- Reviewer running on both.
+
 ## Checkpoint 23: #26 merged; tidy-up done; #30 synced (Nov 27, evening)
 
 - Abhishek merged #26 by hand: 1db2ab3, 12:34 PM EST. Main merged into
