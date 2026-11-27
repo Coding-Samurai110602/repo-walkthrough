@@ -3,6 +3,22 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 20: library synced with main and pushed (Nov 27, evening)
+
+- Merged main (dc81d1f) into `abhishek-library`: `52b3d2b`. vite.config.js
+  conflict resolved by keeping both `input.w` and `input.library`. It will
+  conflict once more with #26's `studio` line; whichever lands second merges main.
+- "Edit in Studio" check against #26's Studio (285539b): `studioUrl(source,
+  commit)` gives `/studio/?owner=&repo=&ref=<sha>&refkind=commit`; fed through
+  the Studio's own `parseExtensionParams` and `linkFor`, it pre-fills
+  `https://github.com/<o>/<r>/tree/<sha>` with kind `commit`. Non-sha commits
+  fall back to HEAD, a bad source to plain `/studio/`. The drafts reader's
+  schema (`rw-studio`/`drafts`, keyPath `key`, `meta.{source,ref,commit}`)
+  matches the Studio's store.js and `toDraft`.
+- Local: 293 pass / 0 fail / 19 skipped; rules under the emulator (JDK 21)
+  19/19; build passes (dist has library/, w/).
+- Pushed `abhishek-library`. pr-liaison opening its PR next.
+
 ## Checkpoint 19: #26 merged with main, pushed (Nov 27, evening)
 
 - Merged main (dc81d1f) into `abhishek-studio-ui`: `285539b`. Resolved the
