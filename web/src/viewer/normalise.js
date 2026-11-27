@@ -75,7 +75,9 @@ export function normaliseIndex(d, owner = "") {
       module: str(m.module), plain: str(m.plain), how_it_fits: str(m.how_it_fits), technical: str(m.technical),
       entry_files: arr(m.entry_files).map(str).filter(Boolean), file_count: int(m.file_count), code_lines: Number(m.code_lines) || 0,
       isolated: m.isolated === true, part: str(m.part), tour_stops: int(m.tour_stops), note: normNote(m.note, owner) })),
-    flows: arr(d.flows).map(f => normTour(f, "flow", owner)).filter(f => f.stops.length),
+    // `index` is the flow's position in index.flows (routes and ReaderLocation.tour.flow use it), kept
+    // even though flows with no stops are dropped from this list
+    flows: arr(d.flows).map((f, i) => Object.assign(normTour(f, "flow", owner), { index: i })).filter(f => f.stops.length),
     parts: arr(d.parts).map(p => ({ module: str(p && p.module), file: str(p && p.file) })),
   };
 }

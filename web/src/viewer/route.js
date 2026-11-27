@@ -35,10 +35,12 @@ export function parseRoute(hash, c) {
   if (sg.some(x => x == null)) return { sec: "overview", nav: "overview" };
   const head = sg[0], rest = sg.slice(1);
   const flows = c.flows;
+  // i is the flow's index in index.flows (flow.index), not its position in the filtered list
   const flowRoute = (i, k) => {
     if (!flows.length) return { sec: "tours", nav: "tours" };
-    const t = Math.min(i, flows.length - 1);
-    return { sec: "tour", nav: "tours", kind: "flow", tour: t, stop: Math.max(0, Math.min(k, flows[t].stops.length - 1)) };
+    const f = flows.find((x, pos) => (x.index ?? pos) === i);
+    if (!f) return { sec: "missing", nav: "tours", what: "tour" };
+    return { sec: "tour", nav: "tours", kind: "flow", tour: i, stop: Math.max(0, Math.min(k, f.stops.length - 1)) };
   };
   if (head === "tour") {
     if (rest[0] === "flow" && /^\d+$/.test(rest[1] || "")) return flowRoute(+rest[1], /^\d+$/.test(rest[2] || "") ? +rest[2] : 0);

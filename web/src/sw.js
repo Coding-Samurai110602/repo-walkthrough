@@ -8,7 +8,9 @@
 // GETs and the two Google Fonts hosts are handled; every other request goes straight to the network.
 // API: https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers
 
-const VERSION = "rw-shell-v2";
+// The build replaces "dev" with a hash of the bundle file names, so every deploy gets a new cache and
+// activate deletes the old one (and with it every /assets/ file the new shell no longer references).
+const VERSION = "rw-shell-" + "dev";
 const SHELL = "/w/index.html";                       // what Hosting serves for every /w/** (firebase.json)
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
@@ -50,7 +52,7 @@ self.addEventListener("fetch", (e) => {
   // Pages: network first; offline, any /w/<id> gets the cached viewer shell.
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then(res => {
-      if (res.ok && url.pathname.startsWith("/w/")) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(SHELL, copy)); }
+      if (res.ok && url.pathname.startsWith("/w/")) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(SHELL, copy)).catch(() => {}); }
       return res;
     }).catch(async () => {
       const c = await caches.open(VERSION);
@@ -65,7 +67,7 @@ self.addEventListener("fetch", (e) => {
     const hit = await c.match(req);
     if (hit && url.pathname.startsWith("/assets/")) return hit;
     const net = fetch(req).then(res => {
-      if (res.ok || res.type === "opaque") c.put(req, res.clone());
+      if (res.ok || res.type === "opaque") c.put(req, res.clone()).catch(() => {});   // quota full: just serve it
       return res;
     });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }

@@ -46,6 +46,13 @@ export function idbStore() {
     putPart: (id, module, stamp, part) => put(PARTS, k(id, module), { stamp, part }),
     async getFile(id, path) { const t = await get(FILES, k(id, path)); return typeof t === "string" ? t : null; },
     putFile: (id, path, text) => put(FILES, k(id, path), text),
+    async remove(id) {
+      await this.clear(id);
+      const d = await db();
+      const tx = d.transaction(IDX, "readwrite");
+      tx.objectStore(IDX).delete(id);
+      return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+    },
     async clear(id) {
       const d = await db();
       const range = IDBKeyRange.bound([id], [id, []]);   // every [id, *] key (arrays sort after strings)

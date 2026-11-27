@@ -92,7 +92,7 @@ function pathCrumbs(m, root, folder) {
 export function viewOverview() {
   const o = S.data.overview, st = S.data.stats;
   const firstMod = S.data.modules.find(m => m.tour_stops);
-  const firstTour = S.data.flows.length ? flowHref(0, 0) : firstMod ? modTourHref(firstMod.module, 0) : null;
+  const firstTour = S.data.flows.length ? flowHref(S.data.flows[0].index, 0) : firstMod ? modTourHref(firstMod.module, 0) : null;
   const n = k => (st && st[k] != null ? st[k] : null);
   const statLine = [
     n("files_explained") != null ? plural(n("files_explained"), "file") + " explained" : null,
@@ -361,14 +361,14 @@ export function viewMissing(r) {
 export function viewTours() {
   const flows = S.data.flows;
   const modTours = S.data.modules.filter(m => m.tour_stops);
-  const flowCards = flows.length ? h("div", { class: "tour-cards" }, flows.map((f, i) => {
+  const flowCards = flows.length ? h("div", { class: "tour-cards" }, flows.map(f => {
     const failed = f.stops.filter(x => x.check === "failed").length;
     return h("article", { class: "card" },
       h("h3", { text: f.title }),
       h("p", { text: f.summary }),
       h("p", { class: "stat" }, `${f.stops.length} stops`,
         failed ? ` · ${failed} not verified against the code` : null),
-      h("div", null, h("a", { class: "btn primary", href: flowHref(i, 0), text: "Start tour →" })));
+      h("div", null, h("a", { class: "btn primary", href: flowHref(f.index, 0), text: "Start tour →" })));
   })) : null;
   return h("section", null,
     sectionHead("Tours", "Flows follow one path through several modules. Module tours walk the files of one module in reading order."),

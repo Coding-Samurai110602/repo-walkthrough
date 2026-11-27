@@ -143,7 +143,7 @@ export async function loadWalkthroughWith(id, deps) {
   if (online()) {
     try {
       parent = await withTimeout(readDoc(["walkthroughs", id]), READ_TIMEOUT_MS);
-      if (!isObj(parent)) throw new WalkthroughError("missing", NOT_AVAILABLE);
+      if (!isObj(parent)) { await forget(store, id); throw new WalkthroughError("missing", NOT_AVAILABLE); }
       const blobs = blobList(parent);
       const indexName = ["index", "walkthrough.index.json"].find(n => blobs.has(n));
       if (!indexName) throw new WalkthroughError("damaged", DAMAGED);
@@ -151,7 +151,7 @@ export async function loadWalkthroughWith(id, deps) {
       return await onlineData(id, parent, blobs, index, { readDoc, store, fetchText, now });
     } catch (err) {
       if (err instanceof WalkthroughError) throw err;
-      if (isRefusal(err)) throw new WalkthroughError("missing", NOT_AVAILABLE);
+      if (isRefusal(err)) { await forget(store, id); throw new WalkthroughError("missing", NOT_AVAILABLE); }
       netErr = err;                      // network / unavailable: try the saved copy
     }
   }
@@ -164,6 +164,12 @@ export async function loadWalkthroughWith(id, deps) {
   throw new WalkthroughError("missing", NOT_AVAILABLE);
 }
 
+/** The server says this reader may not have it (refused, or gone): drop the saved copy too, so a reader
+ *  whose access was revoked or whose link was unpublished loses the offline copy. Network failures never get here. */
+async function forget(store, id) {
+  if (store) await store.remove(id).catch(() => {});
+}
+
 async function onlineData(id, parent, blobs, index, { readDoc, store, fetchText, now }) {
   const stamp = stampOf(parent, index);
   const ownerName = cleanName(parent.owner_name);
@@ -174,12 +180,14 @@ async function onlineData(id, parent, blobs, index, { readDoc, store, fetchText,
       await store.putIndex(id, { index, stamp, ownerName, savedAt: now().toISOString() });
     } catch { /* the offline copy is best effort */ }
   }
-  const fileOf = new Map(index.parts.map(p => [p.module, p.file]));
+  // index.parts[i].blob ("part-NNN", written by publish) wins; else the Phase 1c file name or its digits
+  const blobOf = new Map(index.parts.map(p => [p.module,
+    typeof p.blob === "string" && blobs.has(p.blob) ? p.blob : partBlobName(blobs, p.file)]));
   const parts = new Map();
   const part = (module) => {
     if (!parts.has(module)) {
       const p = (async () => {
-        const name = fileOf.has(module) ? partBlobName(blobs, fileOf.get(module)) : null;
+        const name = blobOf.get(module) || null;
         if (!name) throw new WalkthroughError("damaged", DAMAGED);
         let data;
         try {
@@ -274,7 +282,8 @@ export async function saveOfflineCopy(data, { onProgress = () => {}, concurrency
   };
   const parts = [];
   await pool(mods, async m => { const p = await data.part(m); parts.push(p); return p; });
-  const files = citedFiles(data.index, parts);
+  // A private repo's code is never fetched (fileText returns null on purpose): nothing to save, nothing failed.
+  const files = data.index.visibility === "private" ? [] : citedFiles(data.index, parts);
   total += files.length;
   onProgress(done, total);
   await pool(files, f => data.fileText(f));
@@ -292,6 +301,7 @@ export function memoryStore() {
     async putPart(id, module, stamp, part) { parts.set(k(id, module), { stamp, part }); },
     async getFile(id, path) { return files.get(k(id, path)) ?? null; },
     async putFile(id, path, text) { files.set(k(id, path), text); },
+    async remove(id) { idx.delete(id); await this.clear(id); },
     async clear(id) { for (const m of [parts, files]) for (const key of [...m.keys()]) if (key.startsWith(id + "\u0000")) m.delete(key); },
   };
 }

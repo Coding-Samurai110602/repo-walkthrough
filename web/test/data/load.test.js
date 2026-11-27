@@ -18,18 +18,21 @@ function cut(text, n) {
 }
 
 /** A fake Firestore holding one published walkthrough, as publish.js / SPEC.md "Firestore data" lay it out. */
-async function fakeFirestore({ chunks = 3, indexName = "walkthrough.index.json", mutate } = {}) {
+async function fakeFirestore({ chunks = 3, indexName = "walkthrough.index.json", mutate, studio = false } = {}) {
   const wt = await sampleWalkthrough();
   const index = structuredClone(wt.index);
+  // studio = the layout abhishek-studio-ui's publish.js writes: blobs "index" and "part-001"…, 1-based in
+  // index.parts order, index.parts[i].blob = "part-NNN", parent blobs [{name, chunks, bytes}]
+  if (studio) { indexName = "index"; index.parts.forEach((p, i) => { p.blob = `part-${String(i + 1).padStart(3, "0")}`; }); }
   const docs = new Map();
   const blobs = [];
   const put = (name, obj, n) => {
     const parts = cut(JSON.stringify(obj), n);
     parts.forEach((data, k) => docs.set(`walkthroughs/${ID}/blobs/${name}~${k}`, { name, k, data }));
-    blobs.push({ name, chunks: parts.length });
+    blobs.push(studio ? { name, chunks: parts.length, bytes: Buffer.byteLength(JSON.stringify(obj)) } : { name, chunks: parts.length });
   };
   put(indexName, index, chunks);
-  for (const p of index.parts) put(p.file, await wt.part(p.module), 2);
+  for (const p of index.parts) put(studio ? p.blob : p.file, await wt.part(p.module), 2);
   docs.set(`walkthroughs/${ID}`, {
     owner: "u1", owner_name: "Ada Lovelace", visibility: "public", status: "published",
     title: index.repo, source: index.source, commit: index.commit, blobs, updated_at: { seconds: 1700000000 },
@@ -210,4 +213,60 @@ test("partBlobName finds the index's file name or the SPEC's part-NNN", () => {
   assert.equal(partBlobName(blobs, "walkthrough.part-012.json"), "part-012");
   assert.equal(partBlobName(blobs, "part-007"), "walkthrough.part-007.json");
   assert.equal(partBlobName(blobs, "walkthrough.part-099.json"), null);
+});
+
+test("reads the studio publish layout: 'index', 'part-NNN' and index.parts[i].blob", async () => {
+  const f = await fakeFirestore({ studio: true });
+  assert.ok(f.docs.has(`walkthroughs/${ID}/blobs/index~0`));
+  assert.ok(f.docs.get(`walkthroughs/${ID}`).blobs.every(b => typeof b.bytes === "number"));
+  const data = await loadWalkthroughWith(ID, { readDoc: f.readDoc, store: memoryStore(), fetchText: f.fetchText });
+  assert.deepEqual(data.index, f.index);
+  for (const [i, p] of f.index.parts.entries()) {
+    assert.equal(p.blob, `part-${String(i + 1).padStart(3, "0")}`);
+    assert.deepEqual(await data.part(p.module), await f.wt.part(p.module));
+  }
+  assert.ok(f.reads.filter(r => r.includes("/blobs/part-")).length === f.index.parts.length * 2);
+});
+
+test("index.parts[i].blob wins over the file name when both blobs exist", async () => {
+  const f = await fakeFirestore({ studio: true, mutate: (docs, index) => {
+    // a decoy blob under the Phase 1c file name, holding another module's part
+    const p0 = index.parts[0], p1 = index.parts[1];
+    for (const k of [0, 1]) docs.set(`walkthroughs/${ID}/blobs/${p0.file}~${k}`, { ...docs.get(`walkthroughs/${ID}/blobs/${p1.blob}~${k}`), name: p0.file });
+    docs.get(`walkthroughs/${ID}`).blobs.push({ name: p0.file, chunks: 2, bytes: 1 });
+  } });
+  const data = await loadWalkthroughWith(ID, { readDoc: f.readDoc, store: memoryStore(), fetchText: f.fetchText });
+  assert.equal((await data.part(f.index.parts[0].module)).module, f.index.parts[0].module);
+});
+
+test("a refused or vanished walkthrough deletes the saved copy; a network failure keeps it", async () => {
+  for (const how of ["refuse", "gone"]) {
+    const f = await fakeFirestore({ studio: true });
+    const store = memoryStore();
+    await saveOfflineCopy(await loadWalkthroughWith(ID, { readDoc: f.readDoc, store, fetchText: f.fetchText }));
+    const m = f.index.parts[0].module, file = f.index.flows[0].stops[0].ref.file;
+    const stamp = (await store.getIndex(ID)).stamp;
+    assert.ok(await store.getPart(ID, m, stamp) && await store.getFile(ID, file), "saved before");
+    f.state.down = true;                                         // network failure: the copy survives
+    assert.equal((await loadWalkthroughWith(ID, { readDoc: f.readDoc, store, fetchText: f.fetchText })).offline, true);
+    f.state.down = false;
+    if (how === "refuse") f.state.refuse = true; else f.docs.delete(`walkthroughs/${ID}`);
+    await assert.rejects(loadWalkthroughWith(ID, { readDoc: f.readDoc, store, fetchText: f.fetchText }), e => e.message === NOT_AVAILABLE);
+    assert.equal(await store.getIndex(ID), null, how);
+    assert.equal(await store.getFile(ID, file), null, how);
+    assert.equal(await store.getPart(ID, m, stamp), null, how);
+    f.state.refuse = false; f.state.down = true;
+    await assert.rejects(loadWalkthroughWith(ID, { readDoc: f.readDoc, store, fetchText: f.fetchText }), e => e.message === OFFLINE_NO_COPY);
+  }
+});
+
+test("a private repo saves its parts but no files, and reports no failures", async () => {
+  const f = await fakeFirestore({ studio: true });
+  const data = await loadWalkthroughWith(ID, { readDoc: f.readDoc, store: memoryStore(), fetchText: f.fetchText });
+  data.index.visibility = "private";
+  const progress = [];
+  const res = await saveOfflineCopy(data, { onProgress: (d, t) => progress.push([d, t]) });
+  assert.deepEqual(res, { parts: f.index.parts.length, files: 0, failed: 0 });
+  assert.deepEqual(progress.at(-1), [res.parts, res.parts]);
+  assert.equal(f.fetched.length, 0);
 });

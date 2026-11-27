@@ -5,6 +5,7 @@
 // Plugin API: https://vite.dev/guide/api-plugin (configureServer, generateBundle / emitFile).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 
 export function viewerPages() {
   let root = process.cwd();
@@ -31,8 +32,12 @@ export function viewerPages() {
         next();
       });
     },
-    generateBundle() {
-      this.emitFile({ type: "asset", fileName: "sw.js", source: readFileSync(resolve(root, "src/sw.js"), "utf8") });
+    generateBundle(_options, bundle) {
+      // cache version = hash of this build's file names (hashed bundles), so each deploy starts a fresh cache
+      const build = createHash("sha256").update(Object.keys(bundle).sort().join("\n")).digest("hex").slice(0, 12);
+      const src = readFileSync(resolve(root, "src/sw.js"), "utf8");
+      if (!src.includes('"rw-shell-" + "dev"')) this.error("src/sw.js: cache version marker not found");
+      this.emitFile({ type: "asset", fileName: "sw.js", source: src.replace('"rw-shell-" + "dev"', JSON.stringify("rw-shell-" + build)) });
     },
   };
 }

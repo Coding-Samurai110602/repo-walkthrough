@@ -15,7 +15,8 @@ export const sheetRoot = () => document.getElementById("sheet-root");
  *  ctx: { tour, model, nodeOf(stop), href(k), key, also: [files], unit: 'module'|'file', loading } */
 export function tourCtx(r) {
   if (r.kind === "flow") {
-    const tour = S.data.flows[r.tour];
+    const tour = S.data.flows.find(f => f.index === r.tour);
+    if (!tour) return { tour: null };
     return { tour, model: repoModel(), nodeOf: st => st.module, href: k => flowHref(r.tour, k), key: "tour:flow:" + r.tour,
              unit: "module", also: null };
   }

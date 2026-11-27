@@ -94,7 +94,25 @@ test("tour locations: kind, module, flow index, title, 1-based stop and count", 
   assert.equal(ml.module, "src/api");
 
   assert.equal(parseRoute("#tour/flow/0/99", ctx).stop, 2, "stop clamps to the tour");
-  assert.equal(parseRoute("#tour/flow/9/0", ctx).tour, 1, "flow clamps to the flows");
+  assert.equal(parseRoute("#tour/flow/9/0", ctx).sec, "missing", "no such flow");
   assert.equal(parseRoute("#tour/module/nope/1", ctx).sec, "missing");
   assert.equal(parseRoute("#%E0%A4%A", ctx).sec, "overview", "bad escapes fall back");
+});
+
+test("flow is the index in index.flows even when an earlier flow with no stops is dropped", async () => {
+  const { normaliseIndex } = await import("../../src/viewer/normalise.js");
+  const { sampleWalkthrough } = await import("../helpers.js");
+  const index = structuredClone((await sampleWalkthrough()).index);
+  index.flows = [{ kind: "flow", title: "Empty", summary: "", stops: [] }, ...index.flows];
+  const n = normaliseIndex(index);
+  assert.equal(n.flows.length, index.flows.length - 1);
+  assert.equal(n.flows[0].index, 1);
+  assert.equal(n.flows[0].title, index.flows[1].title);
+  const c = { moduleIds: [], flows: n.flows, hasModule: () => false };
+  const r = parseRoute("#tour/flow/1/0", c);
+  assert.deepEqual([r.sec, r.tour], ["tour", 1]);
+  assert.equal(parseRoute("#tour/flow/0/0", c).sec, "missing", "the empty flow has no tour");
+  const l = locationFor(r, base, { tour: { title: n.flows[0].title, of: n.flows[0].stops.length } });
+  assert.equal(l.tour.flow, 1);
+  assert.equal(index.flows[l.tour.flow].title, l.tour.title);
 });
