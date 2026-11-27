@@ -95,33 +95,26 @@ function isT3Module(pyMap, mid) {
   });
 }
 
-// For Python imports the `names` list is an allowed difference — compare only {spec, line}.
-function importsEq(a, b) {
+// For Python imports the `names` list is an allowed difference — compare only {spec, line}. Python's
+// ast.walk order vs the JS tokenizer's suite-walk order can differ, so Python imports are compared as
+// a multiset keyed by (line, spec); Go/Java keep their deterministic list order.
+function importsEq(a, b, lang) {
   if (a.length !== b.length) return false;
+  if (lang === "python") {
+    const k = (r) => `${r.line}\0${r.spec}`;
+    return JSON.stringify(a.map(k).sort()) === JSON.stringify(b.map(k).sort());
+  }
   return a.every((r, i) => r.spec === b[i].spec && r.line === b[i].line);
 }
 
 /**
- * Python's PathEval resolves spec_from_file_location() path arguments at static analysis time;
- * JS cannot (SPEC.md "Allowed differences"). PathEval imports have spec = a repo file path.
- * Build the set of these edges (importer → target) so they can be stripped before comparison.
+ * Tier 4 ports PathEval (web/src/scanner/patheval.js), so the JS scanner now resolves the same
+ * spec_from_file_location() / run_path() / SourceFileLoader() path imports as Python. Nothing is
+ * stripped any more — tier 3 compares these edges directly. Kept as a no-op so the tier-3 structure
+ * below reads unchanged.
  */
-function collectPathEvalEdges(py, t3Files) {
-  // from: importer path, to: target path (spec that is in py.files)
-  const edges = [];        // {from, to}
-  const byTarget = new Map();  // target → Set<importer>
-  for (const p of t3Files) {
-    const pf = py.files[p];
-    if (!pf || pf.language !== "python") continue;
-    for (const r of pf.imports) {
-      if (Object.hasOwn(py.files, r.spec)) {
-        edges.push({ from: p, to: r.spec });
-        if (!byTarget.has(r.spec)) byTarget.set(r.spec, new Set());
-        byTarget.get(r.spec).add(p);
-      }
-    }
-  }
-  return { edges, byTarget };
+function collectPathEvalEdges() {
+  return { edges: [], byTarget: new Map() };
 }
 
 /**
@@ -138,50 +131,29 @@ export function diffTier3(js, py, limit = 20) {
   const t3Modules = Object.keys(py.modules).filter(mid => isT3Module(py, mid));
   const t3Files = new Set(t3Modules.flatMap(mid => py.modules[mid].files));
 
-  // PathEval edges (importer → repo-path spec) are an allowed difference; strip before comparison.
-  const { edges: peEdges, byTarget: peByTarget } = collectPathEvalEdges(py, t3Files);
-  const peFromSet = new Set(peEdges.map(e => e.from));     // files that have PathEval imports
-  const peToSet = new Set(peEdges.map(e => e.to));          // files targeted by PathEval
-  // Modules that touch any PathEval edge — tour_order/isolated differ there (SPEC.md allowed).
-  const peModules = new Set([...peFromSet, ...peToSet].map(p => py.files[p]?.module).filter(Boolean));
+  collectPathEvalEdges();   // no-op: PathEval is now ported (tier 4)
 
   // Per-file comparison for files in T3 modules
   for (const p of t3Files) {
     if (!Object.hasOwn(js.files, p) || !Object.hasOwn(py.files, p)) continue;
     const jf = js.files[p], pf = py.files[p];
 
-    // imports: strip PathEval records (spec ∈ py.files) from Python before comparing
-    const pyImports = pf.imports.filter(r => !Object.hasOwn(py.files, r.spec));
-    if (!importsEq(jf.imports, pyImports))
-      add(`files[${p}].imports: js ${show(jf.imports.slice(0, 3))} vs py ${show(pyImports.slice(0, 3))}`);
-
-    // imports_internal: strip targets that come exclusively from PathEval imports
-    const peTargets = new Set(pf.imports.filter(r => Object.hasOwn(py.files, r.spec)).map(r => r.spec));
-    // A PathEval target may also be reachable by normal imports; keep it only if JS also has it.
-    const pyImportsInternal = pf.imports_internal.filter(t => !peTargets.has(t) || jf.imports_internal.includes(t));
-    if (!eq(jf.imports_internal, pyImportsInternal))
-      add(`files[${p}].imports_internal: js ${show(jf.imports_internal)} vs py ${show(pyImportsInternal)}`);
-
-    // unresolved
+    if (!importsEq(jf.imports, pf.imports, pf.language))
+      add(`files[${p}].imports: js ${show(jf.imports.slice(0, 3))} vs py ${show(pf.imports.slice(0, 3))}`);
+    if (!eq(jf.imports_internal, pf.imports_internal))
+      add(`files[${p}].imports_internal: js ${show(jf.imports_internal)} vs py ${show(pf.imports_internal)}`);
     if (!eq(jf.unresolved, pf.unresolved))
       add(`files[${p}].unresolved: js ${show(jf.unresolved)} vs py ${show(pf.unresolved)}`);
-
-    // imported_by: strip PathEval importers that JS doesn't know about
-    const peImporters = peByTarget.get(p) || new Set();
-    const pyImportedBy = pf.imported_by.filter(src => !peImporters.has(src) || jf.imported_by.includes(src));
-    if (!eq(jf.imported_by, pyImportedBy))
-      add(`files[${p}].imported_by: js ${show(jf.imported_by)} vs py ${show(pyImportedBy)}`);
-
-    // is_script
+    if (!eq(jf.imported_by, pf.imported_by))
+      add(`files[${p}].imported_by: js ${show(jf.imported_by)} vs py ${show(pf.imported_by)}`);
     if (jf.is_script !== pf.is_script)
       add(`files[${p}].is_script: js ${jf.is_script} vs py ${pf.is_script}`);
   }
 
-  // Repo-level edges: strip PathEval edges from py before comparing T3 subset
-  const peEdgeSet = new Set(peEdges.map(e => e.from + "\0" + e.to));
+  // Repo-level edges in the T3 subset
   const t3Edges = {
     js: js.edges.filter(e => t3Files.has(e.from) && t3Files.has(e.to)),
-    py: py.edges.filter(e => t3Files.has(e.from) && t3Files.has(e.to) && !peEdgeSet.has(e.from + "\0" + e.to)),
+    py: py.edges.filter(e => t3Files.has(e.from) && t3Files.has(e.to)),
   };
   if (!eq(t3Edges.js, t3Edges.py))
     add(`edges (T3 subset): js ${show(t3Edges.js.slice(0, 3))} vs py ${show(t3Edges.py.slice(0, 3))}`);
@@ -197,34 +169,89 @@ export function diffTier3(js, py, limit = 20) {
   for (const mid of t3Modules) {
     if (!Object.hasOwn(js.modules, mid)) continue;
     const jm = js.modules[mid], pm = py.modules[mid];
-
-    // isolated and tour_order depend on import edges; skip for modules touched by PathEval.
-    if (!peModules.has(mid)) {
-      if (!eq(jm.isolated, pm.isolated))
-        add(`modules[${mid}].isolated: js ${jm.isolated} vs py ${pm.isolated}`);
-      if (!eq(jm.tour_order, pm.tour_order))
-        add(`modules[${mid}].tour_order: js ${show(jm.tour_order)} vs py ${show(pm.tour_order)}`);
-    }
-
+    if (!eq(jm.isolated, pm.isolated))
+      add(`modules[${mid}].isolated: js ${jm.isolated} vs py ${pm.isolated}`);
+    if (!eq(jm.tour_order, pm.tour_order))
+      add(`modules[${mid}].tour_order: js ${show(jm.tour_order)} vs py ${show(pm.tour_order)}`);
     if (!eq(jm.entry_files, pm.entry_files))
       add(`modules[${mid}].entry_files: js ${show(jm.entry_files)} vs py ${show(pm.entry_files)}`);
-
-    // import_audit: subtract PathEval-resolved count from py before comparing
     if (Object.hasOwn(js, "import_audit") && Object.hasOwn(py, "import_audit")) {
-      const ja = js.import_audit[mid], pa = py.import_audit[mid];
-      if (ja && pa) {
-        // Count PathEval imports that originate from this module's files
-        const peCount = peEdges.filter(e => py.files[e.from]?.module === mid).length;
-        if (peCount > 0) {
-          const paAdj = { ...pa, resolved: pa.resolved - peCount };
-          if (!eq(ja, paAdj)) add(`import_audit[${mid}]: js ${show(ja)} vs py ${show(paAdj)} (py adj -${peCount} PathEval)`);
-        } else if (!eq(ja, pa)) {
-          add(`import_audit[${mid}]: js ${show(ja)} vs py ${show(pa)}`);
-        }
-      }
+      if (!eq(js.import_audit[mid], py.import_audit[mid]))
+        add(`import_audit[${mid}]: js ${show(js.import_audit[mid])} vs py ${show(py.import_audit[mid])}`);
     }
   }
 
+  return out;
+}
+
+// Tier 4: everything, for every language. The only allowed differences are the ones granted in
+// SPEC.md "Allowed differences": Python symbols' end_line/exact, Python imports' `names` list, and
+// the key order of files/folders/modules objects. PathEval and non-tier-3 resolvers are now ported,
+// so nothing is stripped for them.
+const impKey = (r) => `${r.line}\0${r.spec}\0${r.type || ""}`;
+// Python imports include a `names` list (allowed to differ) and come from ast.walk; compare them as a
+// multiset keyed by (line, spec, type). Non-Python imports keep their list order.
+function importsEq4(lang, a, b) {
+  if (lang === "python") {
+    const ka = a.map(impKey).sort(), kb = b.map(impKey).sort();
+    return JSON.stringify(ka) === JSON.stringify(kb);
+  }
+  if (a.length !== b.length) return false;
+  return a.every((r, i) => r.spec === b[i].spec && r.line === b[i].line);
+}
+
+export function diffTier4(js, py, limit = 20) {
+  const out = [];
+  const add = (msg) => { if (out.length < limit) out.push(msg); };
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // ---- per-file ----
+  for (const [p, pf] of Object.entries(py.files)) {
+    if (!Object.hasOwn(js.files, p)) continue;
+    const jf = js.files[p];
+
+    // symbols: Python compares only name/kind/parent/line (end_line/exact allowed to differ).
+    let a = jf.symbols, b = pf.symbols;
+    if (pf.language === "python") { a = a.map(pyKey).sort(pyOrder); b = b.map(pyKey).sort(pyOrder); }
+    if (!eq(a, b)) {
+      const n = Math.max(a.length, b.length);
+      let k = 0;
+      while (k < n && JSON.stringify(a[k]) === JSON.stringify(b[k])) k++;
+      add(`files[${p}].symbols (${a.length} js, ${b.length} py) first differ at [${k}]: js ${show(a[k])} vs py ${show(b[k])}`);
+    }
+
+    if (!importsEq4(pf.language, jf.imports, pf.imports))
+      add(`files[${p}].imports: js ${show(jf.imports.slice(0, 4))} vs py ${show(pf.imports.slice(0, 4))}`);
+    if (!eq(jf.imports_internal, pf.imports_internal))
+      add(`files[${p}].imports_internal: js ${show(jf.imports_internal)} vs py ${show(pf.imports_internal)}`);
+    if (!eq(jf.unresolved, pf.unresolved))
+      add(`files[${p}].unresolved: js ${show(jf.unresolved)} vs py ${show(pf.unresolved)}`);
+    if (!eq(jf.imported_by, pf.imported_by))
+      add(`files[${p}].imported_by: js ${show(jf.imported_by)} vs py ${show(pf.imported_by)}`);
+    if (jf.is_script !== pf.is_script)
+      add(`files[${p}].is_script: js ${jf.is_script} vs py ${pf.is_script}`);
+  }
+
+  // ---- repo level ----
+  if (!eq(js.edges, py.edges)) {
+    const n = Math.max(js.edges.length, py.edges.length);
+    let k = 0; while (k < n && eq(js.edges[k], py.edges[k])) k++;
+    add(`edges (${js.edges.length} js, ${py.edges.length} py) first differ at [${k}]: js ${show(js.edges[k])} vs py ${show(py.edges[k])}`);
+  }
+  if (!eq(js.resolvers, py.resolvers)) add(`resolvers: js ${show(js.resolvers)} vs py ${show(py.resolvers)}`);
+  if (!eq(js.entry_points, py.entry_points)) add(`entry_points: js ${show(js.entry_points)} vs py ${show(py.entry_points)}`);
+
+  // ---- per-module ----
+  for (const mid of Object.keys(py.modules)) {
+    if (!Object.hasOwn(js.modules, mid)) continue;
+    const jm = js.modules[mid], pm = py.modules[mid];
+    for (const k of ["isolated", "tour_order", "entry_files", "depends_on", "used_by"])
+      if (!eq(jm[k], pm[k])) add(`modules[${mid}].${k}: js ${show(jm[k])} vs py ${show(pm[k])}`);
+    if (Object.hasOwn(js, "import_audit") && Object.hasOwn(py, "import_audit")) {
+      if (!eq(js.import_audit[mid], py.import_audit[mid]))
+        add(`import_audit[${mid}]: js ${show(js.import_audit[mid])} vs py ${show(py.import_audit[mid])}`);
+    }
+  }
   return out;
 }
 

@@ -12,9 +12,15 @@ import {
 import { fnmatch } from "./fnmatch.js";
 import { decode, countLines, countLinesBytes, cpSlice, cpCompare } from "./text.js";
 import { detect, detectShebang } from "./detect.js";
-import { extractSymbols, SYMBOL_LANGS } from "./symbols.js";
+import { extractSymbols, SYMBOL_LANGS, SYMBOL_PROFILES } from "./symbols.js";
 import { Lines, mask, JS, GO, JAVA } from "./masking.js";
-import { jsImports, goImports, goExtra, jvmImports, jvmPackage } from "./imports.js";
+import {
+  jsImports, goImports, goExtra, jvmImports, jvmPackage,
+  rustImports, cImports, csImports, csNamespaces, words, phpImports, phpNamespace, rubyImports,
+  shellImports, powershellImports, agcImports, asmImports, dartImports, luaImports, rImports,
+  juliaImports, elixirImports, elixirDeclares, haskellImports, haskellDeclares, swiftImports,
+  terraformImports, makeImports,
+} from "./imports.js";
 import { pythonFactsFull } from "./python.js";
 import { Resolver } from "./resolve.js";
 
@@ -164,59 +170,110 @@ function* walk(paths, links, extraDirs = []) {
  * in, so the key order of files, folders and modules can differ from Python's (SPEC.md "Allowed
  * differences"). Use moduleOrder(map) for the modules in Python's order.
  */
-// Languages for which tier 3 import extraction is implemented.
-const IMPORT_LANGS = new Set(["javascript", "typescript", "python", "go", "java", "vue", "svelte"]);
+// __init__._MAIN: is_script regexes per language (W\b on main). re.M -> (?<![^\n]).
+const M = "(?<![^\\n])";
+const MAIN = new Map([
+  ["rust", new RegExp(`${M}[ \\t]*(?:pub[ \\t]+)?(?:async[ \\t]+)?fn[ \\t]+main[ \\t]*\\(`, "u")],
+  ["java", /\bstatic[ \t]+(?:final[ \t]+)?void[ \t]+main[ \t]*\(/u],
+  ["groovy", /\bstatic[ \t]+(?:final[ \t]+)?void[ \t]+main[ \t]*\(/u],
+  ["kotlin", new RegExp(`${M}[ \\t]*fun[ \\t]+main[ \\t]*\\(`, "u")],
+  ["scala", /\bdef[ \t]+main[ \t]*\(|\bextends[ \t]+App\b|@main\b/u],
+  ["csharp", /\bstatic[ \t]+(?:async[ \t]+)?(?:void|int|Task(?:<int>)?)[ \t]+Main[ \t]*\(/u],
+  ["c", new RegExp(`${M}(?:int|void)[ \\t]+main[ \\t]*\\(`, "u")],
+  ["cpp", new RegExp(`${M}(?:int|void|auto)[ \\t]+main[ \\t]*\\(`, "u")],
+  ["objective-c", new RegExp(`${M}int[ \\t]+main[ \\t]*\\(`, "u")],
+  ["swift", new RegExp(`${M}@main\\b`, "u")],
+  ["dart", new RegExp(`${M}(?:void|Future<void>)[ \\t]+main[ \\t]*\\(`, "u")],
+]);
+const GO_PACKAGE_MAIN = new RegExp(`${M}package[ \\t]+main\\b`, "u");
+const GO_FUNC_MAIN = new RegExp(`${M}func[ \\t]+main[ \\t]*\\(`, "u");
+const RUST_SCRIPT_PATH = /(^|\/)src\/(main\.rs|bin\/)/u;
+
+// Languages whose imports/facts the scanner extracts (tier 4: all of them).
+const IMPORT_LANGS = new Set([
+  "python", "javascript", "typescript", "vue", "svelte", "go", "rust", "java", "kotlin", "scala",
+  "groovy", "c", "cpp", "objective-c", "csharp", "php", "ruby", "shell", "powershell", "agc-assembly",
+  "assembly", "dart", "lua", "r", "julia", "elixir", "haskell", "swift", "terraform", "makefile",
+]);
 
 /**
- * Extract imports for a single file. Mirrors __init__.py's _extract() for the import portion.
- * Returns {imports: [...], is_script: bool, package: null|string, refs: Set, go_declares: Set, words: Set, extra_roots: []}
+ * Extract imports and other facts for a single file. Mirrors __init__.py's _extract() import portion.
+ * Returns {imports, is_script, package, refs, go_declares, words, extra_roots, namespaces, declares}.
  */
-function extractImports(lang, text) {
-  const result = { imports: [], is_script: false, package: null, refs: new Set(), go_declares: new Set(), words: new Set(), extra_roots: [] };
+function extractImports(lang, text, path) {
+  const result = { imports: [], is_script: false, package: null, refs: new Set(), go_declares: new Set(),
+    words: new Set(), extra_roots: [], namespaces: [], declares: [] };
   if (!text) return result;
   try {
     const lines = new Lines(text);
     if (lang === "python") {
-      const pf = pythonFactsFull(text);
+      const pf = pythonFactsFull(text, path);
       result.imports = pf.imports || [];
       result.is_script = pf.is_script || false;
       result.extra_roots = pf.extra_roots || [];
       return result;
     }
+    if (lang === "vue" || lang === "svelte") { result.imports = jsImports(text, text, lines, true); return result; }
+    const prof = SYMBOL_PROFILES.get(lang);
+    const masked = prof ? mask(text, prof) : text;
     if (lang === "javascript" || lang === "typescript") {
-      const masked = mask(text, JS);
       result.imports = jsImports(text, masked, lines);
-      // __init__.py: is_script = shebang and lang != "python"
-      result.is_script = text.startsWith("#!");
-      return result;
-    }
-    if (lang === "vue" || lang === "svelte") {
-      result.imports = jsImports(text, text, lines, true);
-      return result;
-    }
-    if (lang === "go") {
-      const masked = mask(text, GO);
+    } else if (lang === "go") {
       result.imports = goImports(text, masked, lines);
       const extra = goExtra(masked);
-      result.package = extra.package;
-      result.refs = extra.refs;
-      result.go_declares = extra.go_declares;
-      // __init__.py: is_script = package main AND func main()
-      result.is_script = /(?<![^\n])package[ \t]+main\b/u.test(masked) && /(?<![^\n])func[ \t]+main[ \t]*\(/u.test(masked);
-      return result;
-    }
-    if (lang === "java") {
-      const masked = mask(text, JAVA);
+      result.package = extra.package; result.refs = extra.refs; result.go_declares = extra.go_declares;
+    } else if (lang === "rust") {
+      result.imports = rustImports(text, masked, lines);
+    } else if (lang === "java" || lang === "kotlin" || lang === "scala" || lang === "groovy") {
       result.imports = jvmImports(lang, text, masked, lines);
       result.package = jvmPackage(masked);
-      // words: for wildcard JVM imports, collect all identifiers
-      const wordSet = new Set();
-      for (const m of masked.matchAll(/[A-Za-z_$][\p{L}\p{N}_$]{0,100}/gu)) wordSet.add(m[0]);
-      result.words = wordSet;
-      // __init__.py: is_script = static void main( or static final void main(
-      result.is_script = /\bstatic[ \t]+(?:final[ \t]+)?void[ \t]+main[ \t]*\(/u.test(masked);
-      return result;
+      result.words = words(masked);
+    } else if (lang === "c" || lang === "cpp" || lang === "objective-c") {
+      result.imports = cImports(text, masked, lines);
+    } else if (lang === "csharp") {
+      result.imports = csImports(text, masked, lines);
+      result.namespaces = csNamespaces(masked);
+      result.words = words(masked);
+    } else if (lang === "php") {
+      result.imports = phpImports(text, masked, lines);
+      result.package = phpNamespace(masked);
+    } else if (lang === "ruby") {
+      result.imports = rubyImports(text, masked, lines);
+    } else if (lang === "shell") {
+      result.imports = shellImports(text, masked, lines);
+    } else if (lang === "powershell") {
+      result.imports = powershellImports(text, masked, lines);
+    } else if (lang === "agc-assembly") {
+      result.imports = agcImports(text, lines); return result;   // is_script stays false
+    } else if (lang === "assembly") {
+      result.imports = asmImports(text, lines); return result;
+    } else if (lang === "makefile") {
+      result.imports = makeImports(text, lines); return result;
+    } else if (lang === "dart") {
+      result.imports = dartImports(text, masked, lines);
+    } else if (lang === "lua") {
+      result.imports = luaImports(text, masked, lines);
+    } else if (lang === "r") {
+      result.imports = rImports(text, masked, lines);
+    } else if (lang === "julia") {
+      result.imports = juliaImports(text, masked, lines);
+    } else if (lang === "elixir") {
+      result.imports = elixirImports(text, masked, lines);
+      result.declares = elixirDeclares(masked);
+    } else if (lang === "haskell") {
+      result.imports = haskellImports(text, masked, lines);
+      result.declares = haskellDeclares(masked);
+    } else if (lang === "swift") {
+      result.imports = swiftImports(text, masked, lines);
+    } else if (lang === "terraform") {
+      result.imports = terraformImports(text, masked, lines);
     }
+    // is_script
+    const shebang = text.startsWith("#!");
+    const rx = MAIN.get(lang);
+    result.is_script = !!((shebang && lang !== "python") || (rx && rx.test(masked)));
+    if (lang === "go") result.is_script = GO_PACKAGE_MAIN.test(masked) && GO_FUNC_MAIN.test(masked);
+    if (lang === "rust" && RUST_SCRIPT_PATH.test(path)) result.is_script = true;
   } catch {
     // A crafted file must not stop the scan
   }
@@ -250,18 +307,19 @@ export async function scan(files, opts) {
     const name = basename(rel);
     const reason = skipReason(name, kind, lines, size, head || "");
 
-    // Extract imports and other facts for tier-3 languages
-    let fx = { imports: [], is_script: false, package: null, refs: new Set(), go_declares: new Set(), words: new Set(), extra_roots: [] };
-    if (text !== null && reason !== "lock file" && reason !== "minified" && IMPORT_LANGS.has(lang)) {
-      fx = extractImports(lang, text);
-    } else if (lang === "python" && text !== null && reason !== "lock file" && reason !== "minified") {
-      // is_script detection from shebang for python (already handled above but keep the flag)
-    }
+    // langs.extract for one file: symbols and imports/facts (skipped for lock files and minified).
+    const parse = text !== null && reason !== "lock file" && reason !== "minified";
+    let fx = { imports: [], is_script: false, package: null, refs: new Set(), go_declares: new Set(),
+      words: new Set(), extra_roots: [], namespaces: [], declares: [] };
+    if (parse && IMPORT_LANGS.has(lang)) fx = extractImports(lang, text, rel);
+    const symbols = parse && SYMBOL_LANGS.has(lang) ? extractSymbols(lang, text) : [];
+    fx.symbols = symbols;             // the resolver reads facts[p].symbols (jvm, c#, php, go)
     facts[rel] = fx;
 
-    // Store text for small config files the resolver needs
+    // Store text for small config files the resolver needs.
     const needsText = name === "go.mod" || name === "package.json" || name === "tsconfig.json" ||
       name === "jsconfig.json" || name === "pnpm-workspace.yaml" || name === "lerna.json" ||
+      name === "Cargo.toml" || name === "composer.json" || name === "pubspec.yaml" ||
       (name.startsWith("tsconfig") && name.endsWith(".json")) ||
       (name.startsWith("jsconfig") && name.endsWith(".json"));
     if (text !== null && needsText) texts.set(rel, text);
@@ -270,8 +328,7 @@ export async function scan(files, opts) {
       path: rel, language: lang, kind, explain: reason ? "skip" : (kind === "code" ? "full" : "summary"),
       skip_reason: reason, lines, sha, module: moduleOf(rel),
       folder: rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "",
-      // langs.extract, symbols only (tier 2: SYMBOL_LANGS; other languages have none until tier 4)
-      symbols: text !== null && reason !== "lock file" && reason !== "minified" && SYMBOL_LANGS.has(lang) ? extractSymbols(lang, text) : [],
+      symbols,
       imports: [], imports_internal: [], unresolved: [], imported_by: [], is_script: fx.is_script || false, entry: false,
     };
   });

@@ -8,6 +8,10 @@
 // No regex patterns need to be audited here: they're simple and bounded.
 
 import { fnmatch } from "./fnmatch.js";
+import { cpCompare } from "./text.js";
+
+/** Python's sorted() on strings (code-point order). */
+const cpSorted = (arr) => [...arr].sort(cpCompare);
 
 // resolve.py NODE_BUILTINS
 const NODE_BUILTINS = new Set([
@@ -26,6 +30,18 @@ const JS_INDEX = ["/index.ts", "/index.tsx", "/index.js", "/index.jsx", "/index.
 
 // resolve.py JVM_SYSTEM
 const JVM_SYSTEM = ["java.", "javax.", "jdk.", "sun.", "com.sun.", "kotlin.", "scala.", "groovy.", "jakarta.annotation."];
+// resolve.py C_INCLUDE_DIR_NAMES
+const C_INCLUDE_DIR_NAMES = new Set(["include", "inc", "includes", "src", "source", "lib", "public", "api", "headers"]);
+// resolve.py CS_SYSTEM
+const CS_SYSTEM = ["System", "Microsoft", "Windows", "Mono"];
+// resolve.py RUST_SYSTEM
+const RUST_SYSTEM = new Set(["std", "core", "alloc", "proc_macro", "test"]);
+// posixpath.commonprefix: longest common string prefix (character-wise).
+function commonPrefix(a, b) {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return a.slice(0, i);
+}
 
 // Python standard library modules (approximation; we use a known set for the browser environment)
 // resolve.py PY_STDLIB: set(getattr(sys, "stdlib_module_names", ())) | {"__future__"}
@@ -38,7 +54,7 @@ const PY_STDLIB = new Set([
   "copyreg", "cProfile", "csv", "ctypes", "curses", "dataclasses", "datetime", "dbm", "decimal",
   "difflib", "dis", "doctest", "email", "encodings", "enum", "errno", "faulthandler", "fcntl",
   "filecmp", "fileinput", "fnmatch", "fractions", "ftplib", "functools", "gc", "getopt", "getpass",
-  "gettext", "glob", "grp", "gzip", "hashlib", "heapq", "hmac", "html", "http", "idlelib",
+  "gettext", "glob", "graphlib", "grp", "gzip", "hashlib", "heapq", "hmac", "html", "http", "idlelib",
   "imaplib", "imghdr", "imp", "importlib", "inspect", "io", "ipaddress", "itertools", "json",
   "keyword", "lib2to3", "linecache", "locale", "logging", "lzma", "mailbox", "mailcap", "marshal",
   "math", "mimetypes", "mmap", "modulefinder", "multiprocessing", "netrc", "nis", "nntplib",
@@ -177,7 +193,20 @@ export class Resolver {
     if (L.python || L.notebook) this._setupPython();
     if (L.javascript || L.typescript || L.vue || L.svelte) this._setupJs();
     if (L.go) this._setupGo();
+    if (L.rust) this._setupRust();
     if (L.java || L.kotlin || L.scala || L.groovy) this._setupJvm();
+    if (L.c || L.cpp || L["objective-c"] || L.assembly) this._setupC();
+    if (L.csharp) this._setupCs();
+    if (L.php) this._setupPhp();
+    if (L.dart) this._setupDart();
+    if (L.elixir || L.haskell) {
+      this._declared = Object.create(null);
+      for (const p of [...(L.elixir || []), ...(L.haskell || [])]) {
+        for (const name of (this.facts[p]?.declares || [])) {
+          (this._declared[name] ??= []).push(p);
+        }
+      }
+    }
   }
 
   _setupPython() {
@@ -374,8 +403,177 @@ export class Resolver {
     }
     const pk = Object.keys(this.jvmPkg).filter(k => k);
     if (pk.length) {
-      this.resolvers.push(`jvm packages: ${pk.length} (` + pk.sort().slice(0, 5).join(", ") + ")");
+      this.resolvers.push(`jvm packages: ${pk.length} (` + cpSorted(pk).slice(0, 5).join(", ") + ")");
     }
+  }
+
+  _setupRust() {
+    // resolve.py Resolver._setup_rust
+    this.crates = {};             // crate name -> lib root file
+    this.rustMod = {};            // file -> [crate key, module path array]
+    this.rustMap = {};            // crate key -> {module path key -> file}
+    this.rustCrateOfRoot = {};
+    const roots = [];
+    const pathKey = (arr) => arr.join("\0");
+    for (const p of cpSorted([...this.paths])) {
+      if (p.split("/").pop() !== "Cargo.toml") continue;
+      const d = dir(p);
+      const text = this.read(p) || "";
+      let name = null;
+      const sec = /^\[package\]([\s\S]{0,20000}?)(?=^\[|$(?![\s\S]))/m.exec(text);
+      if (sec) {
+        const nm = /^[ \t]*name[ \t]*=[ \t]*"([^"\n]{1,200})"/m.exec(sec[1]);
+        name = nm ? nm[1].replace(/-/g, "_") : null;
+      }
+      let lib = join(d, "src/lib.rs");
+      const ls = /^\[lib\]([\s\S]{0,5000}?)(?=^\[|$(?![\s\S]))/m.exec(text);
+      if (ls) {
+        const lp = /^[ \t]*path[ \t]*=[ \t]*"([^"\n]{1,300})"/m.exec(ls[1]);
+        const ln = /^[ \t]*name[ \t]*=[ \t]*"([^"\n]{1,200})"/m.exec(ls[1]);
+        if (lp) lib = join(d, lp[1]);
+        if (ln) name = ln[1].replace(/-/g, "_");
+      }
+      const key = name || d || "(root)";
+      if (lib !== null && this.paths.has(lib)) {
+        roots.push([key, lib]);
+        if (name) this.crates[name] = lib;
+      }
+      for (const c of ["src/main.rs", "build.rs"]) {
+        const cp = join(d, c);
+        if (cp !== null && this.paths.has(cp)) roots.push([key + ":" + c, cp]);
+      }
+      for (const bp of [...text.matchAll(/^[ \t]*path[ \t]*=[ \t]*"([^"\n]{1,300}\.rs)"/gm)].map(x => x[1])) {
+        const cp = join(d, bp);
+        if (cp !== null && this.paths.has(cp) && cp !== lib) roots.push([key + ":" + bp, cp]);
+      }
+      for (const sub of ["src/bin", "tests", "examples", "benches"]) {
+        const sd = join(d, sub);
+        for (const f of (this.byDir[sd] || [])) if (f.endsWith(".rs")) roots.push([key + ":" + f, f]);
+        for (const dd of this.dirs) {
+          const mainp = join(dd, "main.rs");
+          if (dir(dd) === sd && mainp !== null && this.paths.has(mainp)) roots.push([key + ":" + dd, mainp]);
+        }
+      }
+    }
+    // the module tree, from each crate root through `mod x;`
+    for (const [key, root] of roots) {
+      if (Object.hasOwn(this.rustMod, root)) continue;
+      const crateKey = key.split(":")[0];
+      this.rustCrateOfRoot[root] = crateKey;
+      const mp = (this.rustMap[key] ??= {});
+      mp[pathKey([])] = root;
+      this.rustMod[root] = [key, []];
+      const queue = [[root, []]];
+      while (queue.length) {
+        const [f, path] = queue.pop();
+        for (const rec of (this.facts[f]?.imports || [])) {
+          if (rec.type !== "mod") continue;
+          const child = this._rustModFile(f, rec, path.length === 0);
+          if (child && !Object.hasOwn(this.rustMod, child)) {
+            const cp = [...path, rec.name];
+            this.rustMod[child] = [key, cp];
+            mp[pathKey(cp)] = child;
+            queue.push([child, cp]);
+          }
+        }
+      }
+    }
+    if (Object.keys(this.crates).length)
+      this.resolvers.push("cargo crates: " + cpSorted(Object.keys(this.crates)).slice(0, 12).join(", "));
+  }
+
+  _rustModFile(f, rec, isRoot = false) {
+    // resolve.py Resolver._rust_mod_file
+    if (rec.path_attr) {
+      const c = join(dir(f), rec.path_attr);
+      return c !== null && this.paths.has(c) ? c : null;
+    }
+    const name = f.split("/").pop();
+    let moddir;
+    if (isRoot || name === "mod.rs" || name === "lib.rs" || name === "main.rs") moddir = dir(f);
+    else moddir = join(dir(f), name.slice(0, -3));
+    if (rec.inline && rec.inline.length) moddir = join(moddir, ...rec.inline);
+    for (const c of [join(moddir, rec.name + ".rs"), join(moddir, rec.name, "mod.rs")]) {
+      if (c !== null && this.paths.has(c)) return c;
+    }
+    return null;
+  }
+
+  _setupC() {
+    // resolve.py Resolver._setup_c
+    const inc = cpSorted([...this.dirs].filter(d => d && C_INCLUDE_DIR_NAMES.has(d.split("/").pop().toLowerCase())));
+    this.cIncludeDirs = inc;
+    if (inc.length)
+      this.resolvers.push("c include folders: " + inc.slice(0, 10).join(", ") + (inc.length > 10 ? " ..." : ""));
+  }
+
+  _setupCs() {
+    // resolve.py Resolver._setup_cs
+    this.csNs = {};
+    this.csTypes = {};
+    for (const p of (this.langs.csharp || [])) {
+      const fx = this.facts[p] || {};
+      for (const ns of (fx.namespaces || [])) {
+        (this.csNs[ns] ??= []).push(p);
+        for (const s of (fx.symbols || [])) {
+          if (["class", "struct", "interface", "enum"].includes(s.kind))
+            (this.csTypes[`${ns}.${s.name}`] ??= []).push(p);
+        }
+      }
+    }
+    const nk = Object.keys(this.csNs);
+    if (nk.length)
+      this.resolvers.push(`c# namespaces: ${nk.length} (` + cpSorted(nk).slice(0, 5).join(", ") + ")");
+  }
+
+  _setupPhp() {
+    // resolve.py Resolver._setup_php
+    this.psr4 = [];
+    for (const p of cpSorted([...this.paths])) {
+      if (p.split("/").pop() !== "composer.json") continue;
+      const data = loadJson(this.read(p));
+      if (!data || typeof data !== "object") continue;
+      for (const sec of ["autoload", "autoload-dev"]) {
+        const a = data[sec];
+        const map = a && typeof a === "object" ? a["psr-4"] : null;
+        if (!map || typeof map !== "object") continue;
+        for (const [prefix, dirs] of Object.entries(map)) {
+          for (const d of (Array.isArray(dirs) ? dirs : [dirs])) {
+            if (typeof d === "string") {
+              const dd = join(dir(p), d);
+              if (dd !== null) {
+                this.psr4.push([prefix.replace(/^\\+|\\+$/g, ""), dd]);
+                this.resolvers.push(`composer psr-4: ${prefix} => ${dd || "."}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    this.psr4.sort((a, b) => b[0].length - a[0].length);
+    this.phpClasses = {};
+    for (const p of (this.langs.php || [])) {
+      const ns = this.facts[p]?.package || "";
+      for (const s of (this.facts[p]?.symbols || [])) {
+        if (["class", "interface", "trait", "enum"].includes(s.kind) && !s.parent) {
+          const key = (ns + "\\" + s.name).replace(/^\\+|\\+$/g, "");
+          (this.phpClasses[key] ??= []).push(p);
+        }
+      }
+    }
+  }
+
+  _setupDart() {
+    // resolve.py Resolver._setup_dart
+    this.dartPkgs = {};
+    for (const p of this.paths) {
+      if (p.split("/").pop() === "pubspec.yaml") {
+        const m = /^name:\s*(\S{1,200})/m.exec(this.read(p) || "");
+        if (m) this.dartPkgs[m[1]] = join(dir(p), "lib");
+      }
+    }
+    if (Object.keys(this.dartPkgs).length)
+      this.resolvers.push("pubspec packages: " + cpSorted(Object.keys(this.dartPkgs)).join(", "));
   }
 
   // ---- resolve ----
@@ -402,8 +600,44 @@ export class Resolver {
     if (lang === "javascript" || lang === "typescript" || lang === "vue" || lang === "svelte")
       return this._js(path, rec.spec);
     if (lang === "go") return this._go(path, rec);
+    if (lang === "rust") return this._rust(path, rec);
     if (lang === "java" || lang === "kotlin" || lang === "scala" || lang === "groovy")
       return this._jvm(path, rec);
+    if (lang === "c" || lang === "cpp" || lang === "objective-c") {
+      if (type === "module-name") return [[], "system"];
+      return this._c(path, rec.spec, rec.quoted ?? true);
+    }
+    if (lang === "csharp") return this._cs(path, rec);
+    if (lang === "php") return this._php(path, rec);
+    if (lang === "ruby") return this._ruby(path, rec);
+    if (lang === "shell") return this._shell(path, rec);
+    if (lang === "powershell") return this._powershell(path, rec);
+    if (lang === "agc-assembly" || lang === "assembly")
+      return this._relativeFile(path, rec.spec, [""], true, null, lang === "assembly");
+    if (lang === "dart") return this._dart(path, rec.spec);
+    if (lang === "julia") {
+      if (type === "path") return this._relativeFile(path, rec.spec);
+      return [[], "external"];
+    }
+    if (lang === "elixir" || lang === "haskell") {
+      const declared = (this._declared && this._declared[rec.spec]) || [];
+      const hits = declared.filter(p => p !== path);
+      if (hits.length) return [cpSorted([...new Set(hits)]), null];
+      if (declared.length) return [[], null];   // the module refers to itself
+      const first = rec.spec.split(".")[0];
+      if (this._declared && Object.keys(this._declared).some(n => n.split(".")[0] === first)) return [[], "unresolved"];
+      return [[], "external"];
+    }
+    if (lang === "terraform") {
+      const spec = rec.spec;
+      if (spec.startsWith("./") || spec.startsWith("../")) {
+        const d = join(dir(path), spec);
+        const hits = d !== null ? (this.byDir[d] || []).filter(p => p.endsWith(".tf")) : [];
+        return hits.length ? [cpSorted(hits), null] : [[], "unresolved"];
+      }
+      return [[], "external"];
+    }
+    if (lang === "makefile") return this._relativeFile(path, rec.spec);
     // other languages: return external for bare names, unresolved for relative
     const spec = rec.spec;
     if (spec && (spec.startsWith("./") || spec.startsWith("../"))) return [[], "unresolved"];
@@ -673,17 +907,15 @@ export class Resolver {
     // resolve.py Resolver._jvm
     const spec = rec.spec;
     if (rec.wildcard) {
-      let files = (this.jvmPkg[spec] || []).filter(p => p !== path);
+      const files = (this.jvmPkg[spec] || []).filter(p => p !== path);
       if (files.length) {
         const words = this.facts[path]?.words || new Set();
-        const hits = files.filter(p => p.split("/").pop().replace(/\.[^.]+$/, "") in words ||
-          [...(this.facts[p]?.symbols || [])]
-            .filter(s => !s.parent && (s.kind === "class" || s.kind === "interface"))
-            .some(s => words.has(s.name)));
-        return [hits.length ? [...new Set(hits)].sort() : [...new Set(files)].sort(), null];
+        // Python: hits = [p for p in files if p.rsplit("/",1)[-1].rsplit(".",1)[0] in words]
+        const hits = files.filter(p => words.has(p.split("/").pop().replace(/\.[^.]+$/, "")));
+        return [cpSorted([...new Set(hits.length ? hits : files)]), null];
       }
-      const hits = this.jvmFqn[spec] ? [...new Set(this.jvmFqn[spec])].sort() : [];
-      if (hits.length) return [hits, null];
+      const hits = this.jvmFqn[spec];       // import static a.b.C.*
+      if (hits) return [cpSorted([...new Set(hits)]), null];
     } else {
       const parts = spec.split(".");
       for (let k = parts.length; k > Math.max(1, parts.length - 3); k--) {
@@ -691,15 +923,229 @@ export class Resolver {
         const hits = this.jvmFqn[fqn];
         if (hits) {
           const filtered = hits.filter(h => h !== path);
-          return [filtered.length ? [...new Set(filtered)].sort() : [], null];
+          return [filtered.length ? cpSorted([...new Set(filtered)]) : [], null];
         }
       }
     }
     if (JVM_SYSTEM.some(prefix => spec.startsWith(prefix)) || spec === "java" || spec === "kotlin" || spec === "scala") {
       return [[], "system"];
     }
-    const pkg = rec.wildcard ? spec : spec.split(".").slice(0, -1).join(".");
+    // Python: pkg = spec if wildcard else spec.rsplit(".", 1)[0]. rsplit(".",1)[0] on a dotless
+    // spec returns the whole spec (not ""), so `import DefaultPackageClass` has pkg="DefaultPackageClass".
+    const dot = spec.lastIndexOf(".");
+    const pkg = rec.wildcard ? spec : (dot >= 0 ? spec.slice(0, dot) : spec);
     if (this.jvmPkg[pkg]) return [[], "unresolved"];
     return [[], "external"];
   }
+
+  // ---- Rust ----
+
+  _rust(path, rec) {
+    // resolve.py Resolver._rust
+    const pathKey = (arr) => arr.join("\0");
+    if (rec.type === "mod") {
+      const t = this._rustModFile(path, rec, Object.hasOwn(this.rustCrateOfRoot, path));
+      return t ? [[t], null] : [[], "unresolved"];
+    }
+    const segs = rec.spec.split("::");
+    const first = segs[0];
+    if (RUST_SYSTEM.has(first)) return [[], "system"];
+    const here = this.rustMod[path];
+    let [key, mpathArr] = here ? here : [null, []];
+    let mpath = [...mpathArr, ...(rec.inline || [])];
+    let mp = key ? (this.rustMap[key] || {}) : {};
+    let base, rest;
+    if (first === "crate") { base = []; rest = segs.slice(1); }
+    else if (first === "self" || first === "super") {
+      base = [...mpath]; rest = [...segs];
+      while (rest.length && (rest[0] === "self" || rest[0] === "super")) {
+        if (rest[0] === "super") {
+          if (!base.length) return [[], "unresolved"];
+          base = base.slice(0, -1);
+        }
+        rest = rest.slice(1);
+      }
+    } else if (Object.hasOwn(mp, pathKey([...mpath, first]))) { base = [...mpath]; rest = [...segs]; }
+    else if (Object.hasOwn(this.crates, first)) {
+      const lib = this.crates[first];
+      const k = this.rustMod[lib] ? this.rustMod[lib][0] : null;
+      mp = k ? (this.rustMap[k] || {}) : {};
+      base = []; rest = segs.slice(1);
+    } else if (Object.hasOwn(mp, pathKey([first]))) { base = []; rest = [...segs]; }
+    else return [[], "external"];
+    if (!Object.keys(mp).length) return [[], "unresolved"];
+    const full = [...base, ...rest];
+    for (let k = full.length; k >= 0; k--) {
+      const t = mp[pathKey(full.slice(0, k))];
+      if (t) return t !== path ? [[t], null] : [[], null];
+    }
+    return [[], "unresolved"];
+  }
+
+  // ---- C / C++ ----
+
+  _c(path, spec, quoted) {
+    // resolve.py Resolver._c
+    const key = `c|${dir(path)}|${spec}|${quoted}`;
+    if (this._cache.has(key)) return this._cache.get(key);
+    const here = dir(path);
+    const incs = [...(this.cIncludeDirs || [])].sort((a, b) => {
+      const pa = -commonPrefix(a + "/", here + "/").length, pb = -commonPrefix(b + "/", here + "/").length;
+      return pa - pb || cpCompare(a, b);
+    });
+    for (const r of [...(quoted ? [here] : []), ...incs, ""]) {
+      const c = join(r, spec);
+      if (c && this.paths.has(c) && c !== path) {
+        const res = [[c], null];
+        this._cache.set(key, res);
+        return res;
+      }
+    }
+    const res = [[], quoted ? "unresolved" : "system"];
+    this._cache.set(key, res);
+    return res;
+  }
+
+  // ---- C# ----
+
+  _cs(path, rec) {
+    // resolve.py Resolver._cs
+    const spec = rec.spec;
+    const typeHits = this.csTypes[spec];
+    if (typeHits) return [cpSorted([...new Set(typeHits.filter(h => h !== path))]), null];
+    const files = (this.csNs[spec] || []).filter(p => p !== path);
+    if (files.length || Object.hasOwn(this.csNs, spec)) {
+      const words = this.facts[path]?.words || new Set();
+      const hits = files.filter(p => (this.facts[p]?.symbols || [])
+        .some(s => ["class", "struct", "interface", "enum"].includes(s.kind) && words.has(s.name)));
+      return [cpSorted([...new Set(hits)]), null];
+    }
+    if (CS_SYSTEM.includes(spec.split(".")[0])) return [[], "system"];
+    const first = spec.split(".")[0];
+    if (Object.keys(this.csNs).some(ns => ns.split(".")[0] === first)) return [[], "unresolved"];
+    return [[], "external"];
+  }
+
+  // ---- PHP ----
+
+  _php(path, rec) {
+    // resolve.py Resolver._php
+    const spec = rec.spec;
+    if (rec.type === "path") {
+      const s = rec.dir_relative ? spec.replace(/^\/+/, "") : spec;
+      if (spec.startsWith("/") && !rec.dir_relative) return [[], "system"];
+      for (const base of [dir(path), ""]) {
+        const c = join(base, s);
+        if (c !== null && this.paths.has(c)) return [[c], null];
+      }
+      return [[], "unresolved"];
+    }
+    for (const [prefix, d] of this.psr4) {
+      if (spec === prefix || spec.startsWith(prefix + "\\")) {
+        const rest = spec.slice(prefix.length).replace(/^\\+|\\+$/g, "").replace(/\\/g, "/");
+        const c = join(d, rest + ".php");
+        if (c !== null && this.paths.has(c)) return [[c], null];
+      }
+    }
+    const hits = this.phpClasses[spec];
+    if (hits) return [cpSorted([...new Set(hits.filter(h => h !== path))]), null];
+    if (this.psr4.some(([p]) => spec.startsWith(p + "\\") || spec === p)) return [[], "unresolved"];
+    return [[], "external"];
+  }
+
+  // ---- Ruby ----
+
+  _ruby(path, rec) {
+    // resolve.py Resolver._ruby
+    const spec = rec.spec, type = rec.type;
+    if (spec.includes("#{")) return [[], "dynamic"];
+    if (type === "ruby-require_relative") return this._relativeFile(path, spec, ["", ".rb"]);
+    if (spec.startsWith(".") || spec.startsWith("/")) return this._relativeFile(path, spec, ["", ".rb"]);
+    let d = dir(path);
+    for (;;) {
+      const c = join(d, "lib", spec + (spec.endsWith(".rb") ? "" : ".rb"));
+      if (c !== null && this.paths.has(c)) return [[c], null];
+      if (!d) break;
+      d = dir(d);
+    }
+    return [[], "external"];
+  }
+
+  // ---- Shell ----
+
+  _shell(path, rec) {
+    // resolve.py Resolver._shell
+    let spec = rec.spec.replace(/^['"]+|['"]+$/g, "");
+    const dirVars = rec.dir_vars || {};
+    const here = dir(path);
+    const selfM = SH_SELF.exec(spec);
+    if (selfM) {
+      spec = spec.slice(selfM[0].length).replace(/^"+/, "").replace(/^\/+/, "");
+      return this._relativeFile(path, spec, [""], true, [here]);
+    }
+    const vm = /^\$\{?([A-Za-z_][\p{L}\p{N}_]*)\}?"?\/?/u.exec(spec);
+    if (vm) {
+      if (Object.hasOwn(dirVars, vm[1])) {
+        let base = here;
+        for (let i = 0; i < dirVars[vm[1]]; i++) base = base ? dir(base) : null;
+        if (base === null) return [[], "unresolved"];
+        return this._relativeFile(path, spec.slice(vm[0].length).replace(/^["/]+/, ""), [""], true, [base]);
+      }
+      return [[], "dynamic"];
+    }
+    if (spec.includes("$") || spec.includes("`")) return [[], "dynamic"];
+    if (spec.startsWith("/")) return [[], "system"];
+    if (spec.startsWith("~")) return [[], "external"];
+    return this._relativeFile(path, spec);
+  }
+
+  _powershell(path, rec) {
+    // resolve.py Resolver._powershell
+    const spec = rec.spec;
+    if (spec.startsWith("$PSScriptRoot"))
+      return this._relativeFile(path, spec.slice("$PSScriptRoot".length).replace(/^[\\/]+/, ""), [""], true, [dir(path)]);
+    if (spec.includes("$")) return [[], "dynamic"];
+    if (spec.includes("/") || spec.includes("\\") || spec.endsWith(".ps1") || spec.endsWith(".psm1") || spec.endsWith(".psd1"))
+      return this._relativeFile(path, spec.replace(/\\/g, "/"));
+    return [[], "external"];
+  }
+
+  // ---- Dart ----
+
+  _dart(path, spec) {
+    // resolve.py Resolver._dart
+    if (spec.startsWith("dart:")) return [[], "system"];
+    if (spec.startsWith("package:")) {
+      const idx = spec.slice(8).indexOf("/");
+      const name = idx < 0 ? spec.slice(8) : spec.slice(8, 8 + idx);
+      const rest = idx < 0 ? "" : spec.slice(8 + idx + 1);
+      const lib = (this.dartPkgs || {})[name];
+      if (lib !== undefined) {
+        const c = join(lib, rest);
+        return c !== null && this.paths.has(c) ? [[c], null] : [[], "unresolved"];
+      }
+      return [[], "external"];
+    }
+    return this._relativeFile(path, spec, [""], true, [dir(path)]);
+  }
+
+  // ---- shared ----
+
+  _relativeFile(path, spec, exts = [""], alsoRoot = true, roots = null, includeDirs = false) {
+    // resolve.py Resolver._relative_file
+    if (roots === null) {
+      roots = [dir(path), ...(alsoRoot ? [""] : [])];
+      if (includeDirs) roots = [...roots, ...(this.cIncludeDirs || [])];
+    }
+    for (const r of roots) {
+      for (const ext of exts) {
+        const c = (!spec.endsWith(ext) || !ext) ? join(r, spec + ext) : join(r, spec);
+        if (c && this.paths.has(c) && c !== path) return [[c], null];
+      }
+    }
+    return [[], "unresolved"];
+  }
 }
+
+// resolve.py Resolver._SH_SELF
+const SH_SELF = /^\$\(\s*dirname\s+"?\$(?:0|\{0\}|\{BASH_SOURCE(?:\[0\])?\}|BASH_SOURCE)"?\s*\)|^\$\{(?:0|BASH_SOURCE(?:\[0\])?)%\/\*\}/u;

@@ -19,7 +19,8 @@
 // returned; with withImports=false the symbols-only tier-2 output is returned for compatibility.
 import { Lines } from "./masking.js";
 import { indentSymbols } from "./symbols.js";
-import { pythonImportsFromSuites, pythonImportsFallback, PY_CALL_IMPORT as _PY_CALL_IMPORT } from "./imports.js";
+import { pythonImportsFromSuites, pythonImportsFallback } from "./imports.js";
+import { pythonPathFacts } from "./patheval.js";
 
 class PySyntaxError extends Error {}
 const fail = (msg) => { throw new PySyntaxError(msg); };
@@ -528,7 +529,7 @@ const MAIN_GUARD = /(?<![^\n])if[ \t]+__name__[ \t]*==[ \t]*['"]__main__['"]/u;
  * Returns {symbols, imports, is_script, extra_roots}.
  * This is the full port of python_facts(), parallel to what Python's ast-based version produces.
  */
-export function pythonFactsFull(text) {
+export function pythonFactsFull(text, path = "") {
   if (text.startsWith("﻿")) text = text.slice(1);
   const lines = new Lines(text);
   let module = null;
@@ -554,13 +555,14 @@ export function pythonFactsFull(text) {
   const symbols = symbolsOf(module, lines);
   const imports = pythonImportsFromSuites(module, lines);
 
-  // Also scan for __import__("spec") and importlib.import_module("spec") calls anywhere in the text.
-  // python_lang.py uses ast.Call detection for these; we use a regex supplement.
-  _PY_CALL_IMPORT.lastIndex = 0;
-  for (const m of text.matchAll(_PY_CALL_IMPORT)) {
-    const spec = m[2];
-    if (spec) imports.push({ spec, line: lines.lineOf(m.index), type: "import" });
-  }
+  // ast.Call imports: path-loading (spec_from_file_location/run_path/SourceFileLoader via PathEval),
+  // importlib.import_module / __import__ / run_module, and sys.path.insert/append extra_roots.
+  let extra_roots = [];
+  try {
+    const pf = pythonPathFacts(module, lines, text, path);
+    imports.push(...pf.imports);
+    extra_roots = pf.extraRoots;
+  } catch { /* a parser slip leaves one file without its path imports, never stops the scan */ }
 
   // is_script: an `if __name__ == "__main__":` at module level
   const is_script = module.some(st => {
@@ -569,5 +571,5 @@ export function pythonFactsFull(text) {
       ts.some(tk => tk.k === "NAME" && tk.v === "__name__") &&
       ts.some(tk => tk.k === "STRING" && text.slice(tk.s, tk.e).includes("__main__"));
   });
-  return { symbols, imports, is_script, extra_roots: [] };
+  return { symbols, imports, is_script, extra_roots };
 }
