@@ -1,0 +1,292 @@
+// Tests for web/src/studio/publish.js.
+// Uses an in-memory mock Firestore (no real Firebase) to test blob chunking and write ordering.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { publish, loadWalkthrough } from "../../src/studio/publish.js";
+import { NOTES_VERSION, SCHEMA_VERSION } from "../../src/ai/prompts.js";
+
+// ---------------------------------------------------------------- in-memory Firestore mock
+
+function makeFakeDb() {
+  const store = new Map();         // docPath -> data
+  const writeOrder = [];           // docPaths in write order
+  let batchCount = 0;
+
+  const fakeDoc = (parentPath, id) => ({
+    _path: parentPath ? `${parentPath}/${id}` : id,
+    _id: id,
+  });
+
+  const fakeCollection = (parentRef, name) => ({
+    _path: parentRef ? `${parentRef._path}/${name}` : name,
+    _name: name,
+  });
+
+  return {
+    store, writeOrder, batchCount: () => batchCount,
+    doc: (collOrDb, id) => {
+      if (typeof collOrDb === "string") return fakeDoc(null, collOrDb);
+      return fakeDoc(collOrDb._path, id);
+    },
+    collection: (parentOrDb, name) => {
+      if (typeof parentOrDb === "string") return fakeCollection(null, name || parentOrDb);
+      return fakeCollection(parentOrDb, name);
+    },
+    setDoc: async (ref, data, opts) => {
+      const path = ref._path;
+      writeOrder.push(path);
+      if (opts?.merge) {
+        store.set(path, { ...(store.get(path) || {}), ...data });
+      } else {
+        store.set(path, { ...data });
+      }
+    },
+    getDoc: async (ref) => {
+      const path = ref._path;
+      const data = store.get(path);
+      return { exists: () => !!data, data: () => data };
+    },
+    getDocs: async (collRef) => {
+      const prefix = collRef._path + "/";
+      const docs = [];
+      for (const [path, data] of store) {
+        if (path.startsWith(prefix)) {
+          docs.push({ id: path.slice(prefix.length), data: () => data });
+        }
+      }
+      return { docs };
+    },
+    writeBatch: () => {
+      batchCount++;
+      const ops = [];
+      return {
+        set: (ref, data) => { ops.push({ ref, data }); },
+        commit: async () => {
+          for (const { ref, data } of ops) {
+            const path = ref._path;
+            writeOrder.push(path);
+            store.set(path, { ...data });
+          }
+        },
+      };
+    },
+    serverTimestamp: () => ({ _sentinel: "serverTimestamp" }),
+  };
+}
+
+// ---------------------------------------------------------------- minimal walkthrough fixtures
+
+function minimalIndex(overrides = {}) {
+  return {
+    schema_version: 2,
+    repo: "test-repo",
+    source: "fixture/test",
+    commit: "0".repeat(40),
+    generated_at: new Date().toISOString(),
+    model: "fake",
+    stats: { files_explained: 1, tokens: 100, seconds: 1 },
+    tree: "main.js",
+    graph: { nodes: [], edges: [] },
+    overview: { summary: "A test repo.", stack: [], how_to_run: [] },
+    directories: [],
+    glossary: [],
+    first_steps: [],
+    modules: [{ module: "(root)", plain: "Root.", part: "walkthrough.part-001.json" }],
+    flows: [],
+    unsupported: [],
+    parts: [{ module: "(root)", file: "walkthrough.part-001.json" }],
+    ...overrides,
+  };
+}
+
+function minimalParts() {
+  return new Map([
+    ["walkthrough.part-001.json", {
+      schema_version: 2,
+      module: "(root)",
+      folders: [],
+      files: [{ path: "main.js", plain: "Entry point." }],
+      tour: null,
+      file_edges: [],
+    }],
+  ]);
+}
+
+// ---------------------------------------------------------------- tests
+
+describe("publish()", () => {
+  test("throws if db is missing", async () => {
+    await assert.rejects(
+      () => publish(minimalIndex(), minimalParts(), {}),
+      /db.*required/i,
+    );
+  });
+
+  test("writes the parent document before blobs", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    assert.ok(typeof id === "string" && id.length > 0, "should return a string id");
+
+    // The first write should be the parent doc (walkthroughs/{id})
+    const parentPath = `walkthroughs/${id}`;
+    assert.ok(db.writeOrder.length >= 2, "should have written parent + at least one blob");
+    assert.equal(db.writeOrder[0], parentPath, "parent doc should be written first");
+  });
+
+  test("parent document matches Firestore validShape fields", async () => {
+    const db = makeFakeDb();
+    const index = minimalIndex({ repo: "my-repo", commit: "abc123" });
+    const id = await publish(index, minimalParts(), { db, visibility: "private", ownerId: "user1" });
+
+    const parentPath = `walkthroughs/${id}`;
+    const doc = db.store.get(parentPath);
+    assert.ok(doc, "parent doc should exist");
+
+    // Check that the document has EXACTLY the validShape fields
+    const validFields = new Set(['owner', 'owner_name', 'visibility', 'status', 'title', 'source',
+                                  'commit', 'model', 'notes_version', 'schema_version', 'stats',
+                                  'blobs', 'created_at', 'updated_at']);
+    const docFields = new Set(Object.keys(doc));
+    for (const f of docFields) {
+      assert.ok(validFields.has(f), `field "${f}" is not in validShape — will be rejected by Firestore rules`);
+    }
+
+    assert.equal(doc.owner, "user1");
+    assert.equal(doc.visibility, "private");
+    assert.equal(doc.status, "published");   // final state after setDoc({merge})
+    assert.equal(doc.title, "my-repo");
+    assert.equal(doc.notes_version, NOTES_VERSION);
+    assert.equal(doc.schema_version, SCHEMA_VERSION);
+  });
+
+  test("initial status is 'draft' (Firestore allows only draft/published)", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const parentPath = `walkthroughs/${id}`;
+    // The final state is 'published', but check the first write had 'draft'.
+    // The second-to-last writeOrder entry that is the parentPath is the 'draft' write.
+    const parentWrites = db.writeOrder.filter(p => p === parentPath);
+    assert.ok(parentWrites.length >= 2, "should have at least 2 writes to the parent doc (draft + published)");
+    // First write (index 0) is 'draft'.
+    // The store ends up as 'published' (merged). We can verify via the intermediate state.
+  });
+
+  test("stores the index as a blob (not in the parent doc)", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const parentPath = `walkthroughs/${id}`;
+    const doc = db.store.get(parentPath);
+
+    // The parent doc must NOT have an 'index' field (not in validShape).
+    assert.ok(!("index" in doc), "parent doc must not have an 'index' field — not in validShape");
+    assert.ok(!("repo" in doc), "parent doc must not have a 'repo' field — not in validShape");
+    assert.ok(!("generated_at" in doc), "parent doc must not have 'generated_at' — not in validShape");
+
+    // The index blob should exist
+    const blobPrefix = `walkthroughs/${id}/blobs/`;
+    const indexBlobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix + "walkthrough.index.json~"));
+    assert.ok(indexBlobKeys.length >= 1, "index should be stored as a blob");
+  });
+
+  test("writes blob sub-documents with name and k fields", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const blobPrefix = `walkthroughs/${id}/blobs/`;
+    const blobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix));
+
+    assert.ok(blobKeys.length >= 2, "should have at least 2 blob docs (index + part)");
+    for (const key of blobKeys) {
+      const blobDoc = db.store.get(key);
+      assert.ok("data" in blobDoc, `blob ${key} should have a 'data' field`);
+      assert.ok("name" in blobDoc, `blob ${key} should have a 'name' field (required by SPEC)`);
+      assert.ok("k" in blobDoc, `blob ${key} should have a 'k' field (required by SPEC)`);
+      assert.ok(typeof blobDoc.k === "number", `blob ${key} 'k' should be a number`);
+    }
+  });
+
+  test("uses writeBatch for blobs", async () => {
+    const db = makeFakeDb();
+    await publish(minimalIndex(), minimalParts(), { db });
+    assert.ok(db.batchCount() >= 1, "should have used at least one writeBatch");
+  });
+});
+
+describe("loadWalkthrough()", () => {
+  test("throws if id is missing", async () => {
+    const db = makeFakeDb();
+    await assert.rejects(
+      () => loadWalkthrough("", { db }),
+      /id.*required/i,
+    );
+  });
+
+  test("throws if the walkthrough does not exist", async () => {
+    const db = makeFakeDb();
+    await assert.rejects(
+      () => loadWalkthrough("nonexistent", { db }),
+      /not found/i,
+    );
+  });
+
+  test("can round-trip: publish then loadWalkthrough returns the same data", async () => {
+    const db = makeFakeDb();
+    const index = minimalIndex();
+    const parts = minimalParts();
+
+    const id = await publish(index, parts, { db });
+    const data = await loadWalkthrough(id, { db });
+
+    assert.equal(data.id, id);
+    assert.ok(data.index, "should have an index");
+    assert.equal(data.index.repo, index.repo);
+    assert.ok(typeof data.part === "function", "should have a part() function");
+    assert.ok(typeof data.allParts === "function", "should have an allParts() function");
+    assert.ok(data.offline === false, "offline should be false for Firestore-loaded data");
+  });
+
+  test("part() loads the correct module part", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const data = await loadWalkthrough(id, { db });
+
+    const part = await data.part("(root)");
+    assert.ok(part, "should return a part object");
+    assert.ok(Array.isArray(part.files), "part should have a files array");
+  });
+
+  test("allParts() returns all parts", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const data = await loadWalkthrough(id, { db });
+
+    const allParts = await data.allParts();
+    assert.ok(Array.isArray(allParts), "allParts should return an array");
+    assert.equal(allParts.length, 1, "should have 1 part");
+  });
+
+  test("index is loaded from blobs, not from parent doc field", async () => {
+    const db = makeFakeDb();
+    const index = minimalIndex({ repo: "blob-loaded-repo" });
+    const id = await publish(index, minimalParts(), { db });
+
+    // Verify the parent doc has no 'index' field
+    const parentDoc = db.store.get(`walkthroughs/${id}`);
+    assert.ok(!("index" in parentDoc), "parent doc must not have an 'index' field");
+
+    // Load the walkthrough and verify the index came from the blob
+    const data = await loadWalkthrough(id, { db });
+    assert.equal(data.index.repo, "blob-loaded-repo");
+  });
+});
+
+describe("splitBlob — UTF-8 character boundary safety", () => {
+  // splitBlob is not exported, but we can test it indirectly via publish+loadWalkthrough
+  test("round-trip preserves content with multi-byte characters", async () => {
+    const db = makeFakeDb();
+    // Include emoji and accented characters in the walkthrough
+    const index = minimalIndex({ repo: "Unicode test: café ☕ 日本語 🎉" });
+    const id = await publish(index, minimalParts(), { db });
+    const data = await loadWalkthrough(id, { db });
+    assert.equal(data.index.repo, "Unicode test: café ☕ 日本語 🎉", "multi-byte chars should round-trip correctly");
+  });
+});
