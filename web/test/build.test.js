@@ -34,3 +34,9 @@ test("vite build: no fakes, no dev page, Firebase present", { timeout: 120_000 }
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("the deployed build config writes no source maps (Issue 27, item 3)", async () => {
+  const cfg = (await import("../vite.config.js")).default;
+  const c = typeof cfg === "function" ? cfg({ command: "build", mode: "production" }) : cfg;
+  assert.equal(c.build.sourcemap, false);
+});

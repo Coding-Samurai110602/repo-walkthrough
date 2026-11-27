@@ -28,7 +28,7 @@ export const NOT_AVAILABLE = "This walkthrough is private or doesn't exist.";
 export const DAMAGED = "This walkthrough's data is damaged or in a format this viewer can't read.";
 export const OFFLINE_NO_COPY = "You're offline, and this walkthrough hasn't been saved on this device yet.";
 
-const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;           // Firestore auto-IDs are 20 chars; publish.js ids are 22
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;           // publish.js makes 20-char auto-IDs; ids published earlier are 22 and still load
 const BLOB_NAME_RE = /^[A-Za-z0-9._-]{1,120}$/;   // never a "/" (it would change the document path)
 const MAX_CHUNKS = 64;                            // 64 × 900 KB, far past any real part
 const READ_TIMEOUT_MS = 12_000;
