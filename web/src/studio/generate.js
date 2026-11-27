@@ -531,10 +531,13 @@ async function assembleWalkthrough(map, filledNotes, limiter, model) {
  * No network calls during generation (AGENTS.md "Code for prompts comes from in-memory files").
  */
 export async function generate(map, opts = {}) {
-  const { model, onProgress, onQuotaPause, signal, cache, codeFiles = new Map() } = opts;
+  const { model, onProgress, onQuotaPause, signal, cache, codeFiles = new Map(), setting } = opts;
   if (!model) throw new Error("generate(): model is required");
 
-  const limiter = new Limiter(null, { onQuotaPause, signal });
+  // Pass setting() from web/src/firebase/index.js so the Limiter reads studio_rpm and
+  // studio_concurrency from Remote Config (SPEC.md "Rate limiting"). In tests, omit it
+  // and the Limiter uses built-in defaults (studio_concurrency: 2, studio_rpm: 10).
+  const limiter = new Limiter(null, { onQuotaPause, signal, setting });
   const startTime = Date.now();
 
   const filledNotes = {

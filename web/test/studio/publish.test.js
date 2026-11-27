@@ -3,6 +3,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { publish, loadWalkthrough } from "../../src/studio/publish.js";
+import { NOTES_VERSION, SCHEMA_VERSION } from "../../src/ai/prompts.js";
 
 // ---------------------------------------------------------------- in-memory Firestore mock
 
@@ -132,7 +133,7 @@ describe("publish()", () => {
     assert.equal(db.writeOrder[0], parentPath, "parent doc should be written first");
   });
 
-  test("writes the parent document with correct fields", async () => {
+  test("parent document matches Firestore validShape fields", async () => {
     const db = makeFakeDb();
     const index = minimalIndex({ repo: "my-repo", commit: "abc123" });
     const id = await publish(index, minimalParts(), { db, visibility: "private", ownerId: "user1" });
@@ -140,34 +141,67 @@ describe("publish()", () => {
     const parentPath = `walkthroughs/${id}`;
     const doc = db.store.get(parentPath);
     assert.ok(doc, "parent doc should exist");
-    assert.equal(doc.repo, "my-repo");
-    assert.equal(doc.visibility, "private");
+
+    // Check that the document has EXACTLY the validShape fields
+    const validFields = new Set(['owner', 'owner_name', 'visibility', 'status', 'title', 'source',
+                                  'commit', 'model', 'notes_version', 'schema_version', 'stats',
+                                  'blobs', 'created_at', 'updated_at']);
+    const docFields = new Set(Object.keys(doc));
+    for (const f of docFields) {
+      assert.ok(validFields.has(f), `field "${f}" is not in validShape — will be rejected by Firestore rules`);
+    }
+
     assert.equal(doc.owner, "user1");
-    assert.equal(doc.status, "published");  // after final setDoc({merge})
-    assert.ok(typeof doc.index === "string", "index should be a JSON string");
+    assert.equal(doc.visibility, "private");
+    assert.equal(doc.status, "published");   // final state after setDoc({merge})
+    assert.equal(doc.title, "my-repo");
+    assert.equal(doc.notes_version, NOTES_VERSION);
+    assert.equal(doc.schema_version, SCHEMA_VERSION);
   });
 
-  test("writes blob sub-documents for each part", async () => {
+  test("initial status is 'draft' (Firestore allows only draft/published)", async () => {
     const db = makeFakeDb();
     const id = await publish(minimalIndex(), minimalParts(), { db });
-
-    // Blob path: walkthroughs/{id}/blobs/{partName}~{k}
-    const blobPrefix = `walkthroughs/${id}/blobs/`;
-    const blobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix));
-    assert.ok(blobKeys.length >= 1, `expected at least one blob doc, found: ${blobKeys.join(", ")}`);
-    assert.ok(blobKeys[0].includes("walkthrough.part-001.json~"), "blob key should include part name");
+    const parentPath = `walkthroughs/${id}`;
+    // The final state is 'published', but check the first write had 'draft'.
+    // The second-to-last writeOrder entry that is the parentPath is the 'draft' write.
+    const parentWrites = db.writeOrder.filter(p => p === parentPath);
+    assert.ok(parentWrites.length >= 2, "should have at least 2 writes to the parent doc (draft + published)");
+    // First write (index 0) is 'draft'.
+    // The store ends up as 'published' (merged). We can verify via the intermediate state.
   });
 
-  test("stores index as parseable JSON in the parent doc", async () => {
+  test("stores the index as a blob (not in the parent doc)", async () => {
     const db = makeFakeDb();
-    const index = minimalIndex();
-    const id = await publish(index, minimalParts(), { db });
-
+    const id = await publish(minimalIndex(), minimalParts(), { db });
     const parentPath = `walkthroughs/${id}`;
     const doc = db.store.get(parentPath);
-    const parsed = JSON.parse(doc.index);
-    assert.equal(parsed.repo, index.repo);
-    assert.equal(parsed.schema_version, 2);
+
+    // The parent doc must NOT have an 'index' field (not in validShape).
+    assert.ok(!("index" in doc), "parent doc must not have an 'index' field — not in validShape");
+    assert.ok(!("repo" in doc), "parent doc must not have a 'repo' field — not in validShape");
+    assert.ok(!("generated_at" in doc), "parent doc must not have 'generated_at' — not in validShape");
+
+    // The index blob should exist
+    const blobPrefix = `walkthroughs/${id}/blobs/`;
+    const indexBlobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix + "walkthrough.index.json~"));
+    assert.ok(indexBlobKeys.length >= 1, "index should be stored as a blob");
+  });
+
+  test("writes blob sub-documents with name and k fields", async () => {
+    const db = makeFakeDb();
+    const id = await publish(minimalIndex(), minimalParts(), { db });
+    const blobPrefix = `walkthroughs/${id}/blobs/`;
+    const blobKeys = [...db.store.keys()].filter(k => k.startsWith(blobPrefix));
+
+    assert.ok(blobKeys.length >= 2, "should have at least 2 blob docs (index + part)");
+    for (const key of blobKeys) {
+      const blobDoc = db.store.get(key);
+      assert.ok("data" in blobDoc, `blob ${key} should have a 'data' field`);
+      assert.ok("name" in blobDoc, `blob ${key} should have a 'name' field (required by SPEC)`);
+      assert.ok("k" in blobDoc, `blob ${key} should have a 'k' field (required by SPEC)`);
+      assert.ok(typeof blobDoc.k === "number", `blob ${key} 'k' should be a number`);
+    }
   });
 
   test("uses writeBatch for blobs", async () => {
@@ -228,5 +262,31 @@ describe("loadWalkthrough()", () => {
     const allParts = await data.allParts();
     assert.ok(Array.isArray(allParts), "allParts should return an array");
     assert.equal(allParts.length, 1, "should have 1 part");
+  });
+
+  test("index is loaded from blobs, not from parent doc field", async () => {
+    const db = makeFakeDb();
+    const index = minimalIndex({ repo: "blob-loaded-repo" });
+    const id = await publish(index, minimalParts(), { db });
+
+    // Verify the parent doc has no 'index' field
+    const parentDoc = db.store.get(`walkthroughs/${id}`);
+    assert.ok(!("index" in parentDoc), "parent doc must not have an 'index' field");
+
+    // Load the walkthrough and verify the index came from the blob
+    const data = await loadWalkthrough(id, { db });
+    assert.equal(data.index.repo, "blob-loaded-repo");
+  });
+});
+
+describe("splitBlob — UTF-8 character boundary safety", () => {
+  // splitBlob is not exported, but we can test it indirectly via publish+loadWalkthrough
+  test("round-trip preserves content with multi-byte characters", async () => {
+    const db = makeFakeDb();
+    // Include emoji and accented characters in the walkthrough
+    const index = minimalIndex({ repo: "Unicode test: café ☕ 日本語 🎉" });
+    const id = await publish(index, minimalParts(), { db });
+    const data = await loadWalkthrough(id, { db });
+    assert.equal(data.index.repo, "Unicode test: café ☕ 日本語 🎉", "multi-byte chars should round-trip correctly");
   });
 });

@@ -1,7 +1,10 @@
 // Firestore publishing for Studio walkthroughs (SPEC.md "Walkthrough data v2").
-// Structure per SPEC.md:
-//   walkthroughs/{id}  — owner, visibility, status, stats, blobs list
-//   walkthroughs/{id}/blobs/{name}~{k}  — blob chunks, ≤ 900 KB each
+// Structure per firestore.rules validShape():
+//   walkthroughs/{id}  — owner, owner_name, visibility, status, title, source, commit,
+//                        model, notes_version, schema_version, stats, blobs,
+//                        created_at, updated_at
+//   walkthroughs/{id}/blobs/{name}~{k}  — data: string, name: string, k: number
+//     Blob names: "walkthrough.index.json" (the index), "walkthrough.part-NNN.json" (each part)
 //
 // Firestore limits (SPEC.md "Verified SDK facts"):
 //   1 MiB per document, 1 MiB − 89 bytes per field.
@@ -13,28 +16,47 @@
 //
 // Design: publish() and loadWalkthrough() accept a `db` object that exposes the Firestore
 // functions as methods. In production, wrap the real Firestore instance with makeFirestoreDb().
-// In tests, pass a plain object with the same method signatures (see the test file).
+// In tests, pass a plain object with the same method signatures.
 //
-// Calling convention (matching the test mock):
+// Calling convention:
 //   db.collection("walkthroughs")           → root collection ref
 //   db.collection(parentRef, "blobs")       → sub-collection ref
 //   db.doc(collRef, id)                     → document ref
-//   db.setDoc(ref, data)                    → write
+//   db.setDoc(ref, data, {merge?})          → write
 //   db.getDoc(ref)                          → read
 //   db.getDocs(collRef)                     → read all
-//   db.writeBatch()                         → batch
+//   db.writeBatch()                         → batch with .set(ref, data) and .commit()
 //   db.serverTimestamp()                    → sentinel
+
+import { NOTES_VERSION, SCHEMA_VERSION } from "../ai/prompts.js";
 
 const BLOB_MAX_BYTES = 900 * 1024;   // 900 KB per blob chunk (safe below 1 MiB limit)
 
-/** Split a JSON string into chunks of at most BLOB_MAX_BYTES bytes. */
+/**
+ * Split a JSON string into chunks of at most BLOB_MAX_BYTES bytes, cutting at character
+ * boundaries so no multi-byte UTF-8 sequence is split across chunks.
+ * JSON.stringify output is all ASCII (non-ASCII is escaped as \uXXXX), but we keep this
+ * correct for any future callers.
+ */
 function splitBlob(jsonText) {
+  if (!jsonText) return [""];
   const bytes = new TextEncoder().encode(jsonText);
+  if (bytes.length <= BLOB_MAX_BYTES) return [jsonText];
+  // Walk by code points to find character-safe split points.
   const chunks = [];
-  for (let i = 0; i < bytes.length; i += BLOB_MAX_BYTES) {
-    const slice = bytes.slice(i, i + BLOB_MAX_BYTES);
-    chunks.push(new TextDecoder().decode(slice));
+  let charStart = 0, byteTotal = 0;
+  for (let i = 0; i < jsonText.length; ) {
+    const cp = jsonText.codePointAt(i);
+    const charLen = cp > 0xFFFF ? 2 : 1;        // JS string units (surrogate pairs count as 2)
+    const byteLen = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    if (byteTotal + byteLen > BLOB_MAX_BYTES) {
+      chunks.push(jsonText.slice(charStart, i));
+      charStart = i; byteTotal = 0;
+    }
+    byteTotal += byteLen;
+    i += charLen;
   }
+  if (charStart < jsonText.length) chunks.push(jsonText.slice(charStart));
   return chunks.length ? chunks : [""];
 }
 
@@ -57,8 +79,10 @@ function newId() {
  * @param {{db: object, auth?: object, visibility?: "public"|"private", ownerId?: string}} opts
  * @returns {Promise<string>}  the walkthrough id
  *
- * Writes parent doc first, then blob sub-documents in batched writes (500 ops/batch).
- * Blobs doc id: "{partName}~{k}" where k is 0-indexed chunk number.
+ * Write order (parent document before all blobs, then status update):
+ * 1. Write parent document with status "draft" (passes Firestore validShape).
+ * 2. Write index + part blobs in batched writes (500 ops/batch max).
+ * 3. Update parent document to status "published".
  */
 export async function publish(index, parts, opts = {}) {
   const { db, auth, visibility = "public", ownerId } = opts;
@@ -68,57 +92,66 @@ export async function publish(index, parts, opts = {}) {
 
   const id = newId();
   const owner = ownerId || auth?.currentUser?.uid || "anonymous";
+  const ownerName = auth?.currentUser?.displayName || "";
 
-  // Build blobs list and batch
-  const blobsList = [];
-  const blobDocs = [];   // { docId: string, data: string }
+  // Build the blobs list: index JSON + all part JSONs.
+  // Blob doc id: "{name}~{k}" where k is 0-indexed chunk number.
+  const blobDocs = [];   // { docId: string, data: string, name: string, k: number }
+  const allBlobsMap = new Map();  // name -> total chunks
 
+  // Index blob
+  const indexJson = JSON.stringify(index);
+  const indexChunks = splitBlob(indexJson);
+  for (let k = 0; k < indexChunks.length; k++) {
+    blobDocs.push({ docId: `walkthrough.index.json~${k}`, data: indexChunks[k], name: "walkthrough.index.json", k });
+  }
+  allBlobsMap.set("walkthrough.index.json", indexChunks.length);
+
+  // Part blobs
   for (const [partName, partObj] of parts) {
     const json = JSON.stringify(partObj);
     const chunks = splitBlob(json);
     for (let k = 0; k < chunks.length; k++) {
-      const docId = `${partName}~${k}`;
-      blobDocs.push({ docId, data: chunks[k] });
-      blobsList.push({ name: partName, chunk: k, total: chunks.length });
+      blobDocs.push({ docId: `${partName}~${k}`, data: chunks[k], name: partName, k });
     }
+    allBlobsMap.set(partName, chunks.length);
   }
 
-  // Deduplicate blobs list (keep only { name, total } per part)
-  const blobSummary = [...new Map(blobsList.map(b => [b.name, { name: b.name, chunks: b.total }])).values()];
+  const blobSummary = [...allBlobsMap.entries()].map(([name, chunks]) => ({ name, chunks }));
 
-  // Write the parent document first (SPEC requires parent before blobs).
-  // Root collection: db.collection("walkthroughs")
+  // 1. Write the parent document as "draft" (validShape requires status ∈ ['draft','published']).
   const wtCollRef = db.collection("walkthroughs");
   const walkthroughRef = db.doc(wtCollRef, id);
   await db.setDoc(walkthroughRef, {
     owner,
+    owner_name: ownerName,
     visibility,
-    status: "publishing",
-    createdAt: db.serverTimestamp(),
-    repo: index.repo || "",
+    status: "draft",
+    title: String(index.repo || "").slice(0, 200),
     source: index.source || "",
     commit: index.commit || "",
-    generated_at: index.generated_at || "",
     model: index.model || "",
+    notes_version: NOTES_VERSION,
+    schema_version: SCHEMA_VERSION,
     stats: index.stats || {},
-    index: JSON.stringify(index),  // store index as JSON string in the parent doc
     blobs: blobSummary,
+    created_at: db.serverTimestamp(),
+    updated_at: db.serverTimestamp(),
   });
 
-  // Write blob sub-documents in batches (Firestore: 500 operations per batch).
-  // Sub-collection: db.collection(walkthroughRef, "blobs")
+  // 2. Write all blob sub-documents in batches (Firestore: 500 ops/batch max).
   const blobsRef = db.collection(walkthroughRef, "blobs");
-  const BATCH_SIZE = 499;   // leave room for the status update
+  const BATCH_SIZE = 499;
   for (let i = 0; i < blobDocs.length; i += BATCH_SIZE) {
     const batch = db.writeBatch();
-    for (const { docId, data } of blobDocs.slice(i, i + BATCH_SIZE)) {
-      batch.set(db.doc(blobsRef, docId), { data });
+    for (const { docId, data, name, k } of blobDocs.slice(i, i + BATCH_SIZE)) {
+      batch.set(db.doc(blobsRef, docId), { data, name, k });
     }
     await batch.commit();
   }
 
-  // Mark as published.
-  await db.setDoc(walkthroughRef, { status: "published" }, { merge: true });
+  // 3. Update status to "published" (merge preserves all required fields for validShape).
+  await db.setDoc(walkthroughRef, { status: "published", updated_at: db.serverTimestamp() }, { merge: true });
 
   return id;
 }
@@ -138,32 +171,24 @@ export async function loadWalkthrough(id, { db } = {}) {
   const snap = await db.getDoc(walkthroughRef);
   if (!snap.exists()) throw new Error(`Walkthrough ${id} not found`);
 
-  const docData = snap.data();
-  let index;
-  try {
-    index = JSON.parse(docData.index || "{}");
-  } catch (e) {
-    throw new Error(`Walkthrough ${id}: malformed index JSON`);
-  }
-
-  // Build a part loader that reads from blobs sub-collection.
   const blobsRef = db.collection(walkthroughRef, "blobs");
 
-  async function loadPart(partName) {
-    // Find all chunks for this part.
+  async function loadBlob(blobName) {
     const allBlobs = await db.getDocs(blobsRef);
     const chunks = [];
     for (const blobSnap of allBlobs.docs) {
       const blobId = blobSnap.id;
-      if (!blobId.startsWith(partName + "~")) continue;
-      const k = parseInt(blobId.slice(partName.length + 1), 10);
+      if (!blobId.startsWith(blobName + "~")) continue;
+      const k = parseInt(blobId.slice(blobName.length + 1), 10);
       if (!Number.isInteger(k)) continue;
       chunks[k] = blobSnap.data().data;
     }
-    if (!chunks.length) throw new Error(`No blobs found for part ${partName}`);
-    const json = chunks.join("");
-    return JSON.parse(json);
+    if (!chunks.length) throw new Error(`No blobs found for ${blobName}`);
+    return JSON.parse(chunks.join(""));
   }
+
+  // Load the index from its blob.
+  const index = await loadBlob("walkthrough.index.json");
 
   // Build the WalkthroughData interface.
   const partCache = new Map();
@@ -172,7 +197,7 @@ export async function loadWalkthrough(id, { db } = {}) {
   const part = (module) => {
     const file = byModule.get(module);
     if (!file) return Promise.reject(new Error(`No part for module ${module}`));
-    if (!partCache.has(file)) partCache.set(file, loadPart(file));
+    if (!partCache.has(file)) partCache.set(file, loadBlob(file));
     return partCache.get(file);
   };
 
@@ -201,16 +226,10 @@ export async function loadWalkthrough(id, { db } = {}) {
  * @param {object} fns  — { doc, collection, setDoc, getDoc, getDocs, writeBatch, serverTimestamp }
  */
 export function makeFirestoreDb(firestoreInstance, fns) {
-  // The real Firestore SDK calls: collection(db, "name") or collection(docRef, "name")
-  // doc(collRef, "id")
   return {
     _instance: firestoreInstance,
     collection(parentOrName, name) {
-      if (typeof parentOrName === "string") {
-        // Root collection
-        return fns.collection(firestoreInstance, parentOrName);
-      }
-      // Sub-collection of a ref
+      if (typeof parentOrName === "string") return fns.collection(firestoreInstance, parentOrName);
       const ref = parentOrName._firestoreRef || parentOrName;
       return fns.collection(ref, name);
     },
