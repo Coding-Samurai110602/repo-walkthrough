@@ -3,6 +3,14 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 18: abhishek pushed and synced with main (Nov 27, evening)
+
+- Abhishek merged #23 (viewer, 1873551) and #28 (answerer, dc81d1f) by hand.
+  #26 (Studio) hit the vite.config.js conflict and is still open.
+- Pushed `abhishek` (52902ec..3fcea4c), then merged main (dc81d1f) into it
+  cleanly. `abhishek` now differs from main only in progress/ files.
+- Next: #26's main merge.
+
 ## Checkpoint 17: all four items done; waiting on manual merges (Nov 27, afternoon)
 
 **Done this session:** Studio (#26), Viewer (#23), Layer 3 answerer (#28) and
