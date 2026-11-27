@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Repo Walkthrough</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the walkthrough</a>
+  <div class="app">
+    <aside class="side">
+      <p class="brand">Repo Walkthrough<span id="brand-repo"></span></p>
+      <nav aria-label="Sections"><ul id="nav"></ul></nav>
+      <p class="save-status" id="save-status" role="status" aria-live="polite"></p>
+    </aside>
+    <main id="main" tabindex="-1">
+      <p class="code-status" role="status">Loading walkthrough…</p>
+    </main>
+    <!-- The chat panel (web/src/chat/) mounts into #chat-slot. The dock stays hidden while the slot is empty. -->
+    <div class="chat-dock" id="chat-dock" hidden>
+      <button type="button" class="btn chat-toggle" id="chat-toggle" aria-expanded="false" aria-controls="chat-body">Ask about this code</button>
+      <section class="chat-body" id="chat-body" aria-labelledby="chat-title">
+        <div class="chat-head">
+          <h2 class="chat-title" id="chat-title">Ask about this code</h2>
+          <button type="button" class="btn sm chat-close" id="chat-close" aria-label="Close the chat">Close</button>
+        </div>
+        <div id="chat-slot" tabindex="-1"></div>
+      </section>
+    </div>
+  </div>
+  <div id="sheet-root"></div>
+  <script type="module" src="/src/viewer/index.js"></script>
+</body>
+</html>
