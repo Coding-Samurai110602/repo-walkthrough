@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 27).
+**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 28).
 
 ## Machine state (local, not in git)
 
@@ -61,9 +61,8 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
   live-app, viewer, and abhishek/extension (after #6 merged). Removed the old
   worktree `../rw-review`. The steward's worktree is `../rw-main`.
 - Nov 27 tidy-up: every merged sub-branch is deleted, locally and on GitHub.
-  Remote branches: main, abhishek, abhishek-library, abhishek-cleanup.
-  Worktrees: repo-walkthrough (abhishek), ../rw-library, ../rw-cleanup,
-  ../rw-main (steward). The local `main` branch is stale (behind
+  Remote branches: main, abhishek, abhishek-library.
+  Worktrees: repo-walkthrough (abhishek), ../rw-library, ../rw-main (steward). The local `main` branch is stale (behind
   origin/main) and unused; use origin/main.
 
 ## Done
@@ -78,8 +77,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. Everything is in a PR (below). The clean-up from
-Issues #29, #27, #12, #24 and #25 (ids) is in #31 and #32.
+Nothing is being built. The clean-up merged as #31; its SPEC half is #32.
 
 ## Work list (plan.md section 7)
 
@@ -100,13 +98,12 @@ Issues #29, #27, #12, #24 and #25 (ids) is in #31 and #32.
 
 - #30 Library (`abhishek-library`, ../rw-library): every check passed; the
   merge was refused by the permission system. Waiting for Abhishek.
-- #31 Clean-up code (`abhishek-cleanup`, ../rw-cleanup): CI was red on the
-  resume-test race; fixed in db9111f; the steward re-checks it.
-- #32 Docs + bookkeeping (from `abhishek`): waits for #31, then main merged
-  in, and Ashish's approval (SPEC.md).
+- #32 Docs + bookkeeping (from `abhishek`): main merged in after #31; waits
+  for Ashish's approval (SPEC.md), then a steward re-check.
 
 ## Merged in this run
 
+- #31 Clean-up (pr-steward, a459ae9, Nov 27 1:00 PM). Closes #29; the rest of #12/#27 closes with #32.
 - #26 Studio (merged by Abhishek, 1db2ab3, Nov 27 12:34 PM).
 - #28 Answerer (merged by Abhishek, dc81d1f, Nov 27 12:06 PM).
 - #23 Viewer (merged by Abhishek, 1873551, Nov 27 10:54 AM).

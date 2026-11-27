@@ -3,6 +3,35 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 28: #31 merged; #30 and #32 synced; session summary (Nov 27, evening)
+
+- **#31 merged** by pr-steward (a459ae9, 1:00 PM EST; the merge was allowed this
+  time). CI on db9111f: `ℹ tests 318 / ℹ pass 307 / ℹ fail 0 / ℹ skipped 11`,
+  rules 11/11. Main is green after the merge. #29 is closed. `abhishek-cleanup`
+  is deleted (remote by the merge; local branch and ../rw-cleanup by me).
+- Merged main (a459ae9) into `abhishek` (#32) and `abhishek-library` (#30,
+  a545315; vite input keeps `library` and `sourcemap: false`). #30: `ℹ pass
+  341 / ℹ fail 1` (regex-audit, 4/4 alone) / 19 skipped; build has no .map files.
+- Merge-log row for #31 is added to plan.md.
+
+**Waiting for Abhishek**
+1. Merge #30 (`gh pr merge 30 --merge --delete-branch`), then add its row
+   (draft in checkpoint 25).
+2. #32 needs Ashish's approval (SPEC.md). Then a steward re-check and merge.
+   It closes #12, #15 and #27.
+3. #25 items 1 (private-reader ACL), 4 (flows phase) and 5 (Phase 1c events):
+   decide the order.
+4. #24 item 3: a manual pass once a walkthrough is published and the chat is
+   on main.
+5. LOWs with no Issue yet: #30 L1 (the 450-delete batch is shown only on the
+   emulator), #30 L2 (stale "studio branch" comments in the library), and the
+   regex-audit/fnmatch timing tests, which fail most full runs on this Mac
+   (but pass in CI).
+6. Issue #33 (page.js "Cancelled." on SDK timeouts), opened by the steward.
+7. Untouched as asked: #1, #4, #11, #22.
+
+**Next in the loop:** work item 9 (publish + rules end-to-end test).
+
 ## Checkpoint 27: steward on #31 and #32; resume-test race fixed (Nov 27, evening)
 
 - #31: CI was red twice (run 46044290881) on `resume.test.js:74` "6 !== 5",
