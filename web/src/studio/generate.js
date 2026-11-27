@@ -11,6 +11,7 @@
 // Stop checks: one retry per failed stop → "unsupported" if still failed (SPEC "module_tours").
 
 import { Limiter } from "../ai/limiter.js";
+import { assertCloudOnly } from "../ai/cloud-only.js";
 import { classifyError } from "../ai/quota.js";
 import { usageOf } from "../ai/usage.js";
 import { refProblem } from "../ai/grounding.js";
@@ -575,6 +576,7 @@ async function assembleWalkthrough(map, filledNotes, limiter, model) {
 export async function generate(map, opts = {}) {
   const { model, onProgress, onQuotaPause, onEvent = () => {}, signal, cache, codeFiles = new Map(), setting, sleep } = opts;
   if (!model) throw new Error("generate(): model is required");
+  assertCloudOnly(model);   // never a hybrid / on-device model (src/ai/cloud-only.js)
 
   // Items for run_paused {done, remaining}: every file, folder, module and module tour, plus assemble.
   const planned = Object.values(map.files).filter(f => f.explain !== "skip").length

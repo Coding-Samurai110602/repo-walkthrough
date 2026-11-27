@@ -11,6 +11,7 @@
 // missingItems() lists what is missing.
 // Pure apart from crypto.subtle (browser and Node 24).
 import { NOTES_VERSION } from "../ai/prompts.js";
+import { assertCloudOnly } from "../ai/cloud-only.js";
 
 async function sha256Hex(s) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -26,6 +27,7 @@ export class NotGeneratedError extends Error {
  * @param {{cache: {get: (k: string) => Promise<any>, set: (k: string, v: any) => Promise<any>}, offline?: boolean}} opts
  */
 export function instrumentModel(model, { cache, offline = false }) {
+  assertCloudOnly(model);   // the wrapper hides the model, so check it here too
   const name = model.model || "unknown";
   const keyOf = async (request) => `call:${NOTES_VERSION}:${name}:${await sha256Hex(JSON.stringify(request))}`;
   const wrapped = {
