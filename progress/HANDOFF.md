@@ -3,41 +3,59 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 5:52 PM EST (clock check: earlier stamps were estimates).
+**Last checkpoint:** Thu Nov 26, 7:30 PM EST.
 
 ## Machine state (local, not in git)
 
-- **caffeinate** keeps the Mac awake: PID in `progress/caffeinate.pid` (48617).
-  Stop it with `kill $(cat progress/caffeinate.pid)`.
-- **Resume job at 6:15 PM today:** a detached waiter, `progress/resume.sh`, PID in
-  `progress/resume.pid`. At 18:15 it checks caffeinate, then runs
+- **caffeinate** keeps the Mac awake. Two run: 48617 (the loop's, PID in
+  `progress/caffeinate.pid`) and 57233 (a second one Abhishek started by
+  mistake; harmless). `pkill caffeinate` stops both.
+- **Resume waiter** (Abhishek rewrote it at ~5:58 PM; PID 59138 in
+  `progress/resume.pid`; don't restart or edit it): `progress/resume.sh` waits
+  until 6:15 PM, then waits until `progress/loop.lock` has been idle for 5
+  minutes (the earlier session has stopped, e.g. at the usage limit), then
+  starts once:
   `claude -p "Resume the autonomous work: read progress/HANDOFF.md, plan.md and AGENTS.md, then continue the work loop under the same rules." --permission-mode default`
-  in this folder, logging to `progress/resume.log`. Permissions come from the
-  allowlist in `.claude/settings.local.json` (git, gh pr/issue/run/api on this
-  repo, npm ci/test/run, node, read-only shell; denies deploy, force-push, push
-  to main, `gh repo`, global installs, `.env`/`TOKENS` reads). It runs once and
-  only on Nov 26. It skips itself if `progress/loop.lock` was touched in the last
-  20 minutes (the earlier session is still working).
+  in this folder, logging to `progress/resume.log`. **Every session touches
+  `progress/loop.lock` at every step** so the waiter knows it's active.
   **Cancel:** `kill $(cat progress/resume.pid)`.
-  - Why not launchd or `at`: `at` is disabled on this Mac (atrun isn't loaded),
-    and a LaunchAgent can't read `~/Documents` without a privacy permission in
-    System Settings (tested: claude failed to start under launchd). The waiter
-    dies if the Mac restarts or you log out.
-- **Usage level:** this session can't read it. There's no usage command or
-  status output available to the agent from inside the session, so the loop
-  checkpoints after every step instead.
-- **JDK 21 for the rules tests** (this Mac has Java 1.8):
+  - Permissions for the resumed session: `.claude/settings.local.json`
+    (loaded only by a session started inside `repo-walkthrough/`). Allows git
+    (no force, no push to main), specific `gh pr` subcommands, `gh issue`,
+    `gh run`, `gh api` on this repo, npm ci/test/run, node and read-only shell.
+    Denies deploys, force-push, rebase, `gh repo`, global installs, and reading
+    `.env`/`TOKENS`.
+  - Why not launchd or `at`: `at` is disabled here, and a LaunchAgent can't
+    read `~/Documents` without a System Settings privacy change (tested). The
+    waiter dies if the Mac restarts or Abhishek logs out.
+- **Merges by the steward.** PR #9's `gh pr merge` was refused by Claude
+  Code's auto-mode classifier under its "push to the default branch" rule (an
+  agent merging into `main` counts as bypassing PR review); #6's went through,
+  so the classifier is case-by-case. At Abhishek's request, the allowlist now
+  has exactly `Bash(gh pr merge * --merge --delete-branch)` and
+  `Bash(gh pr merge * --merge)`. The old `Bash(gh pr *)` was narrowed to
+  view/list/checks/diff/create/edit/comment/checkout. Deny rules block
+  `--admin`, `--auto`, `--squash`, `--rebase`, `--body`, `--subject`, chained
+  commands, and `gh pr close`/`reopen`. The steward still merges only after the
+  full policy passes. The 5–6 PM session started in the parent `hackathon/`
+  folder, so it doesn't load this file; whether the rule works shows at the
+  next merge (logged below).
+- **Usage level:** this session can't read it (no usage command or status is
+  visible to the agent), so it checkpoints after every step.
+- **JDK 21 for local rules tests** (this Mac has Java 1.8):
   `/private/tmp/claude-501/-Users-abhishekrajupalathoti-Documents-hackathon/b7194f4a-8643-4839-a2c9-a372f59e9498/scratchpad/jdk/jdk-21.0.13.1+2/Contents/Home`.
-  A reboot can clear it; once CI exists, CI runs the rules tests.
+  A reboot can clear it. CI runs the rules tests on every PR anyway.
 - `spike/extension/content.js` has Abhishek's hand patch: leave it uncommitted.
+- Bookkeeping commits on `abhishek` (HANDOFF, merge log) don't get their own
+  PR; they reach main with the next real PR from `abhishek`.
 
 ## Branches
 
 - `abhishek` exists now (created from main after PR #6 merged; tracks
   `origin/abhishek`). New work goes on it or on `abhishek-<topic>`
   sub-branches (max two open). Until PR #8 merges, HANDOFF.md and the merge
-  log live on `abhishek-setup` (PR #8): keep the main checkout on
-  `abhishek-setup` when idle so a resumed session finds this file.
+  log are on `abhishek` (PR #8 merged at 5:43 PM; `abhishek-setup` deleted).
+  Keep the main checkout on `abhishek` when idle.
 - Deleted (all 0 commits ahead of main): abhishek/status-nov26,
   abhishek/scanner-tier1, abhishek/foundation, deep-walkthrough, hybrid-ai,
   live-app, viewer, and abhishek/extension (after #6 merged). Removed the old
@@ -55,28 +73,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-- PR #8 (`abhishek-setup`): setup docs, agents, HANDOFF, merge log. Waits for
-  Ashish's approval (plan.md change).
-- PR #9 (`abhishek-ci`): CI workflow. main (with the extension) merged in at
-  b48e160, so CI now runs fully on the PR. Next: the steward checks CI and merges.
-
-**Scanner tier 2 is already being built** (started 5:47 PM) by a subagent in
-its own git worktree, on local branch `abhishek-scanner-t2` (not pushed yet).
-A resumed session: run `git worktree list` and `git log abhishek-scanner-t2`
-first. If the work is there, review, test and continue it there; don't
-start over. If the worktree is gone and the branch has no commits, start the
-item fresh.
-
-**Item: scanner tier 2** (SPEC.md "Tiers" table, ~line 1199): symbols for
-JS/TS, Python, Go, Java, matching each fixture's `symbols` for files in those
-languages (Python: name, kind, parent, line must match; end_line/exact may
-differ, SPEC "Allowed differences"). Port from `walkthrough/langs/symbols.py`
-(brace languages: masking in `text.py`, `match_braces`, header classification)
-and `walkthrough/langs/python_lang.py` (Python uses `ast`; JS needs a
-tokenizer). Add a `diffTier2` in `web/test/scanner-compare.js` and extend
-`web/test/scanner.test.js`. Files: `web/src/scanner/symbols.js`,
-`web/src/scanner/masking.js`, `web/src/scanner/python.js`. Every new regex goes
-into the regex audit test.
+**Next: acquisition** (`web/src/acquire/`) — trees API + raw files fallback, ref resolution, rate-limit back-off. Then Studio generation pipeline against fakes.
 
 ## Work list (plan.md section 7, item 4)
 
@@ -87,11 +84,15 @@ into the regex audit test.
 
 ## Open PRs
 
-- #8 Loop setup (docs; needs Ashish's approval)
-- #9 CI workflow
+none
 
 ## Merged in this run
 
+- #14 Scanner tier 3 (pr-steward, 7:21 PM). imports.js, resolve.js; 63/63 tests pass.
+- #13 Scanner tier 2 (pr-steward, 6:23 PM). masking.js, python.js, symbols.js; 42/42 tests pass.
+- #9 CI (merged by Abhishek, 5:59 PM). Every PR now gets CI; the steward's
+  first merge condition is `gh pr checks`.
+- #8 Loop setup (merged by Abhishek, 5:43 PM).
 - #6 Extension (steward, 5:48 PM). It also carries the `tokens.css` fix
   (Issue #10: `TOKENS.*` hid `web/src/styles/tokens.css` on macOS, so main's
   build test failed on a fresh checkout).
@@ -104,6 +105,7 @@ into the regex audit test.
 - #12 Extension: low findings from the PR #6 review (Abhishek's loop)
 
 ## Decisions waiting for Abhishek
+
 
 - #1 fixture licenses, before the repo goes public.
 - #11: load `extension/` unpacked and check it while signed in to GitHub.
