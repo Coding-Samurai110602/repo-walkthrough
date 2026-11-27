@@ -60,6 +60,7 @@ let run = null;      // {owner, repo, resolved, route, map, codeFiles, opts}
 let result = null;   // {index, parts} as generated
 let edits = emptyEdits();
 let draftId = null;
+let draftMeta = null;  // {source, ref, commit} of the open draft (the ref is not in the Data v2 index)
 let lastPause = null;  // the last run_paused event
 let runToken = 0;    // a stale generate() (left hanging by a quota pause) must not touch the UI
 
@@ -364,7 +365,9 @@ function queueSave() {
 
 async function persistDraft(meta) {
   if (!result || !draftId) return;
-  const m = meta || { source: result.index.source, ref: result.index.ref || "", commit: result.index.commit };
+  if (meta) draftMeta = meta;
+  const d = draftMeta || {};
+  const m = { source: d.source || result.index.source, ref: d.ref || "", commit: d.commit || result.index.commit };
   try {
     await saveDraft(toDraft(draftId, m, result, edits));
     say("draft-status", "Draft saved on this device.");

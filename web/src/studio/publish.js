@@ -5,9 +5,11 @@
 //                        created_at, updated_at
 //   walkthroughs/{id}/blobs/{name}~{k}  — data: string, name: string, k: number
 //     Blob names (SPEC.md "Firestore data"): "index" for the index, and "part-001", "part-002", …
-//     for the parts, numbered 1-based in index.parts order. A blob name never comes from a module
-//     id, which may hold "/" and would change the document path. Each index.parts entry keeps
-//     its Phase 1c `file` and gains `blob: "part-NNN"`, so a reader maps part-NNN -> module.
+//     for the parts. NNN comes from the part's Data v2 `file` ("walkthrough.part-NNN.json", as
+//     generate() names it), or else from its 1-based position in index.parts (partBlobName()).
+//     A blob name never comes from a module id, which may hold "/" and would change the document
+//     path. The index is published exactly as Data v2 (index.parts stays [{module, file}]), and a
+//     reader maps index.parts[i].file -> part-NNN the same way (the viewer's partBlobName does).
 //     The parent's `blobs` lists [{name, chunks, bytes}], so a reader gets each chunk by id.
 //
 // Firestore limits (SPEC.md "Verified SDK facts"):
@@ -111,13 +113,14 @@ export async function publish(index, parts, opts = {}) {
     const part = parts.get(ref.file) ?? parts.get(ref.module) ?? byModule.get(ref.module);
     if (!part) throw new Error(`publish(): no part for module ${ref.module}`);
     used.add(part);
-    return { ref: { ...ref, blob: `part-${String(i + 1).padStart(3, "0")}` }, part };
+    return { name: partBlobName(ref, i), part };
   });
   for (const p of parts.values()) {
     if (!used.has(p)) throw new Error(`publish(): part for module ${p?.module} is not listed in index.parts`);
   }
   if (named.length > 999) throw new Error("publish(): more than 999 parts");
-  const indexOut = { ...index, parts: named.map(n => n.ref) };
+  const names = new Set(named.map(n => n.name));
+  if (names.size !== named.length) throw new Error("publish(): two parts map to the same part-NNN blob");
 
   const blobDocs = [];   // { docId, data, name, k }
   const summary = [];    // { name, chunks, bytes }
@@ -127,8 +130,8 @@ export async function publish(index, parts, opts = {}) {
     chunks.forEach((data, k) => blobDocs.push({ docId: `${name}~${k}`, data, name, k }));
     summary.push({ name, chunks: chunks.length, bytes: new TextEncoder().encode(json).length });
   };
-  addBlob("index", indexOut);
-  for (const { ref, part } of named) addBlob(ref.blob, part);
+  addBlob("index", index);
+  for (const { name, part } of named) addBlob(name, part);
 
   const blobSummary = summary;
 
@@ -164,6 +167,17 @@ export async function publish(index, parts, opts = {}) {
   await db.setDoc(walkthroughRef, { status: "published", updated_at: db.serverTimestamp() }, { merge: true });
 
   return id;
+}
+
+/**
+ * The blob name of index.parts[i]: "part-NNN" from its file ("walkthrough.part-NNN.json"), or
+ * from its 1-based position when the file name has no number.
+ * @param {{module: string, file: string}} ref
+ * @param {number} i  0-based position in index.parts
+ */
+export function partBlobName(ref, i) {
+  const m = /^(?:.*\.)?part-(\d{3})(?:\.json)?$/.exec(String(ref?.file ?? ""));
+  return `part-${m ? m[1] : String(i + 1).padStart(3, "0")}`;
 }
 
 /** Split blob docs into batches of at most BATCH_MAX_OPS docs and BATCH_MAX_BYTES of data. */
@@ -215,7 +229,7 @@ export async function loadWalkthrough(id, { db } = {}) {
 
   // Build the WalkthroughData interface.
   const partCache = new Map();
-  const byModule = new Map((index.parts || []).map(p => [p.module, p.blob]));
+  const byModule = new Map((index.parts || []).map((p, i) => [p.module, partBlobName(p, i)]));
 
   const part = (module) => {
     const file = byModule.get(module);

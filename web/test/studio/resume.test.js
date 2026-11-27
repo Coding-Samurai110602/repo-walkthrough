@@ -26,12 +26,13 @@ async function scanned() {
   return { map: await scan(acquired.files, opts), codeFiles, opts };
 }
 
-test("scan carries source/ref/commit into the map and the generated index", async () => {
+test("scan carries source/ref/commit into the map; the index carries source and commit", async () => {
   const { map, codeFiles, opts } = await scanned();
   assert.deepEqual([map.source, map.ref, map.commit], ["crafted/crafted", "feature/x", "c".repeat(40)]);
   const model = instrumentModel(devFakeModel({ delayMs: 0 }), { cache: memCache() });
   const { index } = await generate(map, { model, codeFiles, setting });
-  assert.deepEqual([index.source, index.ref, index.commit], [opts.source, opts.ref, opts.commit]);
+  assert.deepEqual([index.source, index.commit], [opts.source, opts.commit]);
+  assert.equal("ref" in index, false, "the index stays Data v2 (no ref field)");
 });
 
 test("daily quota pauses; Resume finishes from the cache; nothing is marked failed", { timeout: 60_000 }, async () => {

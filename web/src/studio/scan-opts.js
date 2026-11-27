@@ -48,11 +48,15 @@ export function parseGithubLink(raw) {
   for (const seg of rest.split("/")) {
     let d;
     try { d = decodeURIComponent(seg); } catch { return null; }
-    if (!d || d === "." || d === ".." || d.includes("/") || d.includes("\\")) return null;
+    if (!d || d === "." || d === ".." || d.includes("/") || d.includes("\\") || /[\u0000-\u001f\u007f]/.test(d)) return null;
     segments.push(d);
   }
+  // Where the ref ends and a folder path begins is only known after resolveRef() (refs may hold
+  // "/"). The ref always starts with the first segment, so only that gets the git check-ref
+  // rules here; later segments may be folder names (spaces, "~", …). resolveRef() checks the
+  // ref it matches before it goes into any URL.
+  if (!checkRef(segments[0])) return null;
   const treePath = segments.join("/");
-  if (!checkRef(treePath)) return null;
   return { owner, repo, treePath };
 }
 

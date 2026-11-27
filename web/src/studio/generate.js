@@ -836,7 +836,6 @@ export async function generate(map, opts = {}) {
     schema_version: SCHEMA_VERSION,
     repo: map.root_name || "(repo)",
     source: map.source || "",
-    ref: map.ref || "",
     visibility: "public",
     commit: map.commit || "",
     generated_at: new Date().toISOString(),

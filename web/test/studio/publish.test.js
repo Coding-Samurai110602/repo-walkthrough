@@ -234,15 +234,28 @@ describe("blob names (SPEC.md \"Firestore data\")", () => {
       assert.ok(parent.blobs.every(b => b.bytes > 0));
       const index = JSON.parse(db.store.get(`${prefix}index~0`).data);
       assert.deepEqual(index.parts, [
-        { module: "src/api", file: "walkthrough.part-001.json", blob: "part-001" },
-        { module: "web/ui/x", file: "walkthrough.part-002.json", blob: "part-002" },
-      ]);
+        { module: "src/api", file: "walkthrough.part-001.json" },
+        { module: "web/ui/x", file: "walkthrough.part-002.json" },
+      ], "index.parts stays Data v2 [{module, file}]");
+      assert.deepEqual(index, twoModules(), "the index is published exactly as given");
       assert.equal(JSON.parse(db.store.get(`${prefix}part-002~0`).data).module, "web/ui/x");
       const data = await loadWalkthrough(id, { db });
       assert.equal((await data.part("web/ui/x")).module, "web/ui/x");
       assert.equal((await data.part("src/api")).module, "src/api");
     });
   }
+
+  test("part-NNN comes from the file name, else from the 1-based position", async () => {
+    const { partBlobName } = await import("../../src/studio/publish.js");
+    assert.equal(partBlobName({ module: "a/b", file: "walkthrough.part-007.json" }, 0), "part-007");
+    assert.equal(partBlobName({ module: "a/b", file: "part-012" }, 0), "part-012");
+    assert.equal(partBlobName({ module: "a/b", file: "a/b.json" }, 2), "part-003");
+    const db = makeFakeDb();
+    const index = minimalIndex({ parts: [{ module: "x/y", file: "x/y.json" }] });
+    const id = await publish(index, new Map([["x/y", part("x/y")]]), { db });
+    assert.ok(db.store.has(`walkthroughs/${id}/blobs/part-001~0`));
+    assert.equal((await (await loadWalkthrough(id, { db })).part("x/y")).module, "x/y");
+  });
 
   test("refuses a part that index.parts doesn't list", async () => {
     const parts = new Map([["walkthrough.part-001.json", minimalParts().get("walkthrough.part-001.json")], ["extra", part("extra")]]);
@@ -360,13 +373,13 @@ describe("blob size and batches", async () => {
     assert.equal(groups.flat().length, 30);
     assert.ok(batchGroups(Array.from({ length: 1000 }, () => ({ data: "x" }))).every(g => g.length <= 499));
   });
-  test("loadWalkthrough refuses blob names other than index / part-NNN", async () => {
+  test("loadWalkthrough reads only index / part-NNN blobs, whatever the file name says", async () => {
     const db = makeFakeDb();
     const id = await publish(minimalIndex(), minimalParts(), { db });
     const idx = JSON.parse(db.store.get(`walkthroughs/${id}/blobs/index~0`).data);
-    idx.parts[0].blob = "../evil";
+    idx.parts[0].file = "../evil/walkthrough.part-009.json";   // derives part-009, which isn't listed
     db.store.set(`walkthroughs/${id}/blobs/index~0`, { name: "index", k: 0, data: JSON.stringify(idx) });
     const data = await loadWalkthrough(id, { db });
-    await assert.rejects(() => data.part("(root)"), /Bad blob name/);
+    await assert.rejects(() => data.part("(root)"), /No blobs found for part-009/);
   });
 });
