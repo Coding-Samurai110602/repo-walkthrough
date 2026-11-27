@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import { REGEXES as DETECT_REGEXES } from "../src/scanner/detect.js";
 import { REGEXES as MASKING_REGEXES } from "../src/scanner/masking.js";
 import { REGEXES as SYMBOL_REGEXES } from "../src/scanner/symbols.js";
+import { REGEXES as IMPORT_REGEXES } from "../src/scanner/imports.js";
 import { fnmatch } from "../src/scanner/fnmatch.js";
 import { detect, detectShebang } from "../src/scanner/detect.js";
 import { SECRET_PATTERNS, LOCK_PATTERNS } from "../src/scanner/tables.js";
 
-const REGEXES = { ...DETECT_REGEXES, ...MASKING_REGEXES, ...SYMBOL_REGEXES };
+const REGEXES = { ...DETECT_REGEXES, ...MASKING_REGEXES, ...SYMBOL_REGEXES, ...IMPORT_REGEXES };
 
 const N = 400_000;
 const INPUTS = {

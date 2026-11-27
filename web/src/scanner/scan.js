@@ -1,9 +1,7 @@
 // Repo map v2 in JavaScript: a direct translation of walkthrough/scan.py (SPEC.md "Scanner port").
 // Tier 1: tree, binary and secret detection, SKIP_DIRS, skip rules, line counts, kinds, languages,
 // hashes, folders, modules. Tier 2: symbols for Python, JavaScript, TypeScript, Go and Java (symbols.js).
-// Imports come in tiers 3-4; until then every file has none,
-// and the edge-derived fields (edges, imported_by, isolated, tour_order, entry_files, import_audit)
-// are computed from no edges.
+// Tier 3: imports and resolution for JS/TS, Python, Go and Java (imports.js, resolve.js).
 //
 // No network here and nothing executed: the scanner takes bytes and returns a map.
 import {
@@ -15,6 +13,10 @@ import { fnmatch } from "./fnmatch.js";
 import { decode, countLines, countLinesBytes, cpSlice, cpCompare } from "./text.js";
 import { detect, detectShebang } from "./detect.js";
 import { extractSymbols, SYMBOL_LANGS } from "./symbols.js";
+import { Lines, mask, JS, GO, JAVA } from "./masking.js";
+import { jsImports, goImports, goExtra, jvmImports, jvmPackage } from "./imports.js";
+import { pythonFactsFull } from "./python.js";
+import { Resolver } from "./resolve.js";
 
 const SKIP_DIR_SET = new Set(SKIP_DIRS), SECRET_ALLOW_SET = new Set(SECRET_ALLOW);
 const LOCK_NAME_SET = new Set(LOCK_NAMES), ENTRY_NAME_SET = new Set(ENTRY_NAMES), SCRIPT_DIR_SET = new Set(SCRIPT_DIRS);
@@ -162,9 +164,70 @@ function* walk(paths, links, extraDirs = []) {
  * in, so the key order of files, folders and modules can differ from Python's (SPEC.md "Allowed
  * differences"). Use moduleOrder(map) for the modules in Python's order.
  */
+// Languages for which tier 3 import extraction is implemented.
+const IMPORT_LANGS = new Set(["javascript", "typescript", "python", "go", "java", "vue", "svelte"]);
+
+/**
+ * Extract imports for a single file. Mirrors __init__.py's _extract() for the import portion.
+ * Returns {imports: [...], is_script: bool, package: null|string, refs: Set, go_declares: Set, words: Set, extra_roots: []}
+ */
+function extractImports(lang, text) {
+  const result = { imports: [], is_script: false, package: null, refs: new Set(), go_declares: new Set(), words: new Set(), extra_roots: [] };
+  if (!text) return result;
+  try {
+    const lines = new Lines(text);
+    if (lang === "python") {
+      const pf = pythonFactsFull(text);
+      result.imports = pf.imports || [];
+      result.is_script = pf.is_script || false;
+      result.extra_roots = pf.extra_roots || [];
+      return result;
+    }
+    if (lang === "javascript" || lang === "typescript") {
+      const masked = mask(text, JS);
+      result.imports = jsImports(text, masked, lines);
+      // __init__.py: is_script = shebang and lang != "python"
+      result.is_script = text.startsWith("#!");
+      return result;
+    }
+    if (lang === "vue" || lang === "svelte") {
+      result.imports = jsImports(text, text, lines, true);
+      return result;
+    }
+    if (lang === "go") {
+      const masked = mask(text, GO);
+      result.imports = goImports(text, masked, lines);
+      const extra = goExtra(masked);
+      result.package = extra.package;
+      result.refs = extra.refs;
+      result.go_declares = extra.go_declares;
+      // __init__.py: is_script = package main AND func main()
+      result.is_script = /(?<![^\n])package[ \t]+main\b/u.test(masked) && /(?<![^\n])func[ \t]+main[ \t]*\(/u.test(masked);
+      return result;
+    }
+    if (lang === "java") {
+      const masked = mask(text, JAVA);
+      result.imports = jvmImports(lang, text, masked, lines);
+      result.package = jvmPackage(masked);
+      // words: for wildcard JVM imports, collect all identifiers
+      const wordSet = new Set();
+      for (const m of masked.matchAll(/[A-Za-z_$][\p{L}\p{N}_$]{0,100}/gu)) wordSet.add(m[0]);
+      result.words = wordSet;
+      // __init__.py: is_script = static void main( or static final void main(
+      result.is_script = /\bstatic[ \t]+(?:final[ \t]+)?void[ \t]+main[ \t]*\(/u.test(masked);
+      return result;
+    }
+  } catch {
+    // A crafted file must not stop the scan
+  }
+  return result;
+}
+
 export async function scan(files, opts) {
   const out = dict(), skippedSecrets = [], skippedBinary = [], skippedLinks = [];
   const order = [];
+  // texts[path] = string (for small config files the resolver needs)
+  const texts = new Map();
   for (const item of walk([...files.keys()], opts.links || [], opts.dirs || [])) {
     if (item.type === "dirlink" || item.type === "filelink") {
       // Allowed difference (SPEC.md): Python follows a link to a file inside the repo; JS lists every link here.
@@ -175,6 +238,8 @@ export async function scan(files, opts) {
     order.push(item.path);
   }
   const read = await Promise.all(order.map(p => (files.get(p) ? readFile(files.get(p)) : Promise.resolve(null))));
+  // facts[path] = {imports, is_script, package, refs, go_declares, words, extra_roots}
+  const facts = dict();
   order.forEach((rel, i) => {
     const got = read[i];
     if (got === "binary") { skippedBinary.push(rel); return; }
@@ -184,23 +249,73 @@ export async function scan(files, opts) {
     if (lang === "text" && head && head.startsWith("#!")) lang = detectShebang(head.split("\n", 1)[0]) || lang;
     const name = basename(rel);
     const reason = skipReason(name, kind, lines, size, head || "");
+
+    // Extract imports and other facts for tier-3 languages
+    let fx = { imports: [], is_script: false, package: null, refs: new Set(), go_declares: new Set(), words: new Set(), extra_roots: [] };
+    if (text !== null && reason !== "lock file" && reason !== "minified" && IMPORT_LANGS.has(lang)) {
+      fx = extractImports(lang, text);
+    } else if (lang === "python" && text !== null && reason !== "lock file" && reason !== "minified") {
+      // is_script detection from shebang for python (already handled above but keep the flag)
+    }
+    facts[rel] = fx;
+
+    // Store text for small config files the resolver needs
+    const needsText = name === "go.mod" || name === "package.json" || name === "tsconfig.json" ||
+      name === "jsconfig.json" || name === "pnpm-workspace.yaml" || name === "lerna.json" ||
+      (name.startsWith("tsconfig") && name.endsWith(".json")) ||
+      (name.startsWith("jsconfig") && name.endsWith(".json"));
+    if (text !== null && needsText) texts.set(rel, text);
+
     out[rel] = {
       path: rel, language: lang, kind, explain: reason ? "skip" : (kind === "code" ? "full" : "summary"),
       skip_reason: reason, lines, sha, module: moduleOf(rel),
       folder: rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "",
       // langs.extract, symbols only (tier 2: SYMBOL_LANGS; other languages have none until tier 4)
       symbols: text !== null && reason !== "lock file" && reason !== "minified" && SYMBOL_LANGS.has(lang) ? extractSymbols(lang, text) : [],
-      imports: [], imports_internal: [], unresolved: [], imported_by: [], is_script: false, entry: false,
+      imports: [], imports_internal: [], unresolved: [], imported_by: [], is_script: fx.is_script || false, entry: false,
     };
   });
 
-  const edges = [];   // tiers 3-4
+  // ---- imports resolution (tier 3: scan.py lines 254-278) ----
+  // Build the resolver: scan.py's Resolver(files, facts, small_texts.get, hidden=skipped_secrets)
+  const resolver = new Resolver(out, facts, (p) => texts.get(p) ?? null, skippedSecrets);
+
+  // Resolve each file's imports and populate imports, imports_internal, unresolved
+  // Also track _status on facts records for the import_audit
+  const edgeSet = new Set();
+  for (const [p, f] of Object.entries(out)) {
+    const internal = [];
+    for (const rec of (facts[p]?.imports || [])) {
+      f.imports.push({ spec: rec.spec, line: rec.line });
+      const { targets, reason } = resolver.resolve(p, rec);
+      const validTargets = targets.filter(t => Object.hasOwn(out, t) && t !== p);
+      if (validTargets.length || reason === null) {
+        for (const t of validTargets) {
+          if (!internal.includes(t)) internal.push(t);
+        }
+        rec._status = "resolved";
+      } else {
+        f.unresolved.push({ spec: rec.spec, line: rec.line, reason });
+        rec._status = reason;
+      }
+    }
+    f.imports_internal = sorted(internal);
+    for (const t of internal) edgeSet.add(`${p}\0${t}`);
+  }
+  const edges = [...edgeSet].sort().map(e => { const [from, to] = e.split("\0"); return { from, to }; });
+  for (const e of edges) {
+    if (out[e.to]) out[e.to].imported_by.push(e.from);
+  }
+  for (const f of Object.values(out)) f.imported_by.sort((a, b) => cpCompare(a, b));
+
+  // ---- entry points (scan.py lines 281-285) ----
   for (const [p, f] of Object.entries(out)) {
     f.entry = f.kind === "code" && f.language !== "text" &&
       (ENTRY_NAME_SET.has(basename(p)) || f.is_script || (f.language === "shell" && SCRIPT_DIR_SET.has(p.split("/")[0])));
   }
   const entryPoints = sorted(Object.keys(out).filter(p => out[p].entry));
 
+  // ---- too many files to explain: same as before ----
   const full = Object.keys(out).filter(p => out[p].explain === "full")
     .sort((a, b) => (out[b].lines - out[a].lines) || cpCompare(a, b));
   for (const p of full.slice(MAX_FILES_EXPLAINED)) out[p].explain = "summary";
@@ -221,8 +336,8 @@ export async function scan(files, opts) {
     skipped_secrets: skippedSecrets,
     skipped_binary: skippedBinary,
     skipped_links: skippedLinks,
-    resolvers: [],
-    import_audit: audit(modules),
+    resolvers: resolver.resolvers,
+    import_audit: auditFull(out, facts, modules),
     has_package_json: Object.hasOwn(out, "package.json"),
     source: opts.source ?? null,
     ref: opts.ref ?? null,
@@ -312,11 +427,28 @@ async function buildModules(files, folders, edges) {
   return outModules;
 }
 
-/** scan._audit, with no imports yet (tiers 3-4 fill it). */
-function audit(modules) {
+/** scan._audit: per-module import statistics, mirroring scan.py's _audit(). */
+function auditFull(files, facts, modules) {
   const out = dict();
-  for (const mid of Object.keys(modules))
-    out[mid] = { resolved: 0, external: 0, system: 0, unresolved: 0, dynamic: 0, unresolved_examples: [] };
+  for (const [mid, m] of Object.entries(modules)) {
+    const a = { resolved: 0, external: 0, system: 0, unresolved: 0, dynamic: 0, unresolved_examples: [] };
+    for (const p of m.files) {
+      for (const rec of (facts[p]?.imports || [])) {
+        const st = rec._status || "unresolved";
+        if (st === "resolved") a.resolved++;
+        else if (st === "external") a.external++;
+        else if (st === "system") a.system++;
+        else if (st === "unresolved") {
+          a.unresolved++;
+          if (a.unresolved_examples.length < 20) {
+            const ex = `${p}:${rec.line} ${rec.spec}`;
+            if (!a.unresolved_examples.includes(ex)) a.unresolved_examples.push(ex);
+          }
+        } else if (st === "dynamic") a.dynamic++;
+      }
+    }
+    out[mid] = a;
+  }
   return out;
 }
 

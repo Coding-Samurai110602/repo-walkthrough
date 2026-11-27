@@ -81,4 +81,101 @@ export function diffTier2(js, py, limit = 20) {
   return out;
 }
 
+// Tier 3: imports and resolvers for modules whose code files are all in JS/TS, Python, Go, or Java.
+// SPEC.md "Scanner port": "Compared only in modules whose code files are all in ported languages."
+export const T3_LANGS = new Set(["javascript", "typescript", "python", "go", "java"]);
+
+/** True when every code file in the module is in a tier-3 language. */
+function isT3Module(pyMap, mid) {
+  const m = pyMap.modules[mid];
+  if (!m) return false;
+  return m.files.every(p => {
+    const f = pyMap.files[p];
+    return !f || f.kind !== "code" || T3_LANGS.has(f.language);
+  });
+}
+
+// For Python imports the `names` list is an allowed difference — compare only {spec, line, type}.
+// The fixture only stores {spec, line} so we match that shape.
+function importKey(r) { return JSON.stringify({ spec: r.spec, line: r.line }); }
+function importsEq(a, b) {
+  if (a.length !== b.length) return false;
+  return a.every((r, i) => r.spec === b[i].spec && r.line === b[i].line);
+}
+
+/**
+ * Tier 3 differences: imports, imports_internal, unresolved, imported_by, is_script per file;
+ * edges and resolvers at repo level; isolated, tour_order, entry_files, import_audit per module.
+ * Only compares modules whose code files are all in T3_LANGS.
+ */
+export function diffTier3(js, py, limit = 20) {
+  const out = [];
+  const add = (msg) => { if (out.length < limit) out.push(msg); };
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // Collect T3 modules from the Python fixture
+  const t3Modules = Object.keys(py.modules).filter(mid => isT3Module(py, mid));
+  const t3Files = new Set(t3Modules.flatMap(mid => py.modules[mid].files));
+
+  // Per-file comparison for files in T3 modules
+  for (const p of t3Files) {
+    if (!Object.hasOwn(js.files, p) || !Object.hasOwn(py.files, p)) continue;
+    const jf = js.files[p], pf = py.files[p];
+
+    // imports: compare {spec, line} only (Python may have extra fields like `type`, `names`)
+    if (!importsEq(jf.imports, pf.imports)) {
+      add(`files[${p}].imports: js ${show(jf.imports.slice(0, 3))} vs py ${show(pf.imports.slice(0, 3))}`);
+    }
+    // imports_internal
+    if (!eq(jf.imports_internal, pf.imports_internal))
+      add(`files[${p}].imports_internal: js ${show(jf.imports_internal)} vs py ${show(pf.imports_internal)}`);
+    // unresolved
+    if (!eq(jf.unresolved, pf.unresolved))
+      add(`files[${p}].unresolved: js ${show(jf.unresolved)} vs py ${show(pf.unresolved)}`);
+    // imported_by
+    if (!eq(jf.imported_by, pf.imported_by))
+      add(`files[${p}].imported_by: js ${show(jf.imported_by)} vs py ${show(pf.imported_by)}`);
+    // is_script
+    if (jf.is_script !== pf.is_script)
+      add(`files[${p}].is_script: js ${jf.is_script} vs py ${pf.is_script}`);
+  }
+
+  // Repo-level edges (only edges where both endpoints are in T3 files)
+  const t3Edges = {
+    js: js.edges.filter(e => t3Files.has(e.from) && t3Files.has(e.to)),
+    py: py.edges.filter(e => t3Files.has(e.from) && t3Files.has(e.to)),
+  };
+  if (!eq(t3Edges.js, t3Edges.py))
+    add(`edges (T3 subset): js ${show(t3Edges.js.slice(0, 3))} vs py ${show(t3Edges.py.slice(0, 3))}`);
+
+  // resolvers: only compare when the entire repo consists of T3 code files. For repos with C, Dart,
+  // Kotlin, etc., the Python resolver adds entries (c include folders, pubspec packages, jvm packages
+  // for Kotlin) that tier 3 doesn't port. If any non-T3 code file exists, skip resolver comparison.
+  const allCodeFilesT3 = Object.entries(py.files).every(([,f]) => f.kind !== "code" || T3_LANGS.has(f.language));
+  if (allCodeFilesT3) {
+    if (!eq(js.resolvers, py.resolvers))
+      add(`resolvers: js ${show(js.resolvers)} vs py ${show(py.resolvers)}`);
+  }
+
+  // Per-module comparison
+  for (const mid of t3Modules) {
+    if (!Object.hasOwn(js.modules, mid)) continue;
+    const jm = js.modules[mid], pm = py.modules[mid];
+    if (!eq(jm.isolated, pm.isolated))
+      add(`modules[${mid}].isolated: js ${jm.isolated} vs py ${pm.isolated}`);
+    if (!eq(jm.tour_order, pm.tour_order))
+      add(`modules[${mid}].tour_order: js ${show(jm.tour_order)} vs py ${show(pm.tour_order)}`);
+    if (!eq(jm.entry_files, pm.entry_files))
+      add(`modules[${mid}].entry_files: js ${show(jm.entry_files)} vs py ${show(pm.entry_files)}`);
+    // import_audit
+    if (Object.hasOwn(js, "import_audit") && Object.hasOwn(py, "import_audit")) {
+      const ja = js.import_audit[mid], pa = py.import_audit[mid];
+      if (ja && pa && !eq(ja, pa))
+        add(`import_audit[${mid}]: js ${show(ja)} vs py ${show(pa)}`);
+    }
+  }
+
+  return out;
+}
+
 export { fixtureMap };
