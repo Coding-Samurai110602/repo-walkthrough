@@ -3,6 +3,23 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 26: clean-up PRs #31 and #32 open (Nov 27, evening)
+
+- Reviewer on 4d859a7 and 9a29f70: no HIGH/MEDIUM (`ℹ pass 306 / ℹ fail 0`).
+  Fixed LOW 1 (stale 22-char id comment in data/load.js) and LOW 2 (a test
+  that the deployed config has `sourcemap: false`) in 86e5c00.
+  - LOW 3 is left for Abhishek: `web/src/studio/page.js:308` `failRun` shows
+    "Cancelled." for any AbortError, the SDK timeout included. This predates
+    the clean-up and needs a follow-up Issue.
+- **#31** (code, `abhishek-cleanup`, 86e5c00): Closes #29; refers to #12, #24,
+  #25 and #27.
+- **#32** (docs and bookkeeping, `abhishek`, e277f41): Closes #12, #15 and
+  #27; merges after #31. Ashish's review is requested because SPEC.md changes.
+- Commented on #24 (items 1 and 2 done, item 3 open) and #25 (item 2 in #31;
+  items 1, 4 and 5 are Abhishek's call).
+- pr-steward is reviewing #31 (one merge attempt), then #32 (review only,
+  pending Ashish).
+
 ## Checkpoint 25: #30 passed every check, merge refused (Nov 27, evening)
 
 - pr-steward on e2a8038: CI green (run 46043250667), CLEAN, rules 19/19,
