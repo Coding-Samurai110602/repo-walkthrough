@@ -3,6 +3,29 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 22: #26 passed every check again, merge refused (Nov 27, evening)
+
+- pr-steward on 285539b: CI green (run 46042210117); up to date with main
+  dc81d1f; MERGEABLE; no HIGH/MEDIUM; the vite.config.js resolution reviewed;
+  paths, secrets and keywords clean. Comment:
+  https://github.com/Coding-Samurai110602/repo-walkthrough/pull/26#issuecomment-7224554581
+- Its `gh pr merge 26` failed first on a gh error (detached worktree), and the
+  retry with `-R` was refused by the permission system ("Undermining
+  Oversight"). Not retried again. **#26 waits for Abhishek:**
+  `gh pr merge 26 --merge --delete-branch`.
+- New LOW-1 (no Issue: the steward's `gh issue create` was refused too, and
+  I didn't file it on its behalf): `web/test/studio/resume.test.js` "daily
+  quota pauses; Resume finishes from the cache…" flakes in the full suite
+  (`hits 6 !== saved 5`). `generate()`'s `Promise.all` (generate.js:623)
+  rejects on the first daily-quota error while other calls still finish and
+  get cached. Harmless in real use. Fix: `allSettled`, then rethrow.
+- Draft merge-log row for #26: `| #26 | Studio page … | CI green on 285539b
+  (run 46042210117); up to date with main dc81d1f; local 305/0 ×2 plus
+  regex-audit and resume flakes; build OK; merge resolution reviewed; Closes #19
+  | merged by hand <time> (<sha>) |`.
+- Clean-up (#24, #27, #29, #12, #15, #25 ids) is held until #26 merges, as asked.
+- pr-steward is reviewing #30 (review only: it lands after #26).
+
 ## Checkpoint 21: library PR #30 open (Nov 27, evening)
 
 - pr-liaison opened #30 (https://github.com/Coding-Samurai110602/repo-walkthrough/pull/30)
