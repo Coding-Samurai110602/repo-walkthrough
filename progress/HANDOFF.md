@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27 (resumed after the 12:43 AM usage limit; see progress/REPORT.md).
+**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 27).
 
 ## Machine state (local, not in git)
 
@@ -60,6 +60,11 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
   abhishek/scanner-tier1, abhishek/foundation, deep-walkthrough, hybrid-ai,
   live-app, viewer, and abhishek/extension (after #6 merged). Removed the old
   worktree `../rw-review`. The steward's worktree is `../rw-main`.
+- Nov 27 tidy-up: every merged sub-branch is deleted, locally and on GitHub.
+  Remote branches: main, abhishek, abhishek-library, abhishek-cleanup.
+  Worktrees: repo-walkthrough (abhishek), ../rw-library, ../rw-cleanup,
+  ../rw-main (steward). The local `main` branch is stale (behind
+  origin/main) and unused; use origin/main.
 
 ## Done
 
@@ -73,11 +78,8 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Viewer + data loading** (worktree `../rw-viewer`, branch `abhishek-viewer`): viewer-builder (Opus) finishing the port of viewer/index.html, dev-only fakes, `#chat-slot`, sw.js.
-
-**Studio UI** (worktree `../rw-studio-ui`, branch `abhishek-studio-ui`): studio-builder (Opus) fixing scanner inputs (source owner/repo, real ref, commit, links, dirs). `web/library/index.html` stays uncommitted there for the library PR.
-
-Builder agents now pin `model: opus` in `.claude/agents/*.md` (Abhishek's five).
+Nothing is being built. Everything is in a PR (below). The clean-up from
+Issues #29, #27, #12, #24 and #25 (ids) is in #31 and #32.
 
 ## Work list (plan.md section 7)
 
@@ -86,21 +88,28 @@ Builder agents now pin `model: opus` in `.claude/agents/*.md` (Abhishek's five).
 3. Acquisition ✓
 4. Studio generation pipeline against fakes ✓ (PR #18)
 5. Scanner tier 4 (Issue #16) ✓ (PR #20)
-6. Layer 3 answerer ← TODO
-7. Data loading + viewer port with ReaderLocation ← IN PROGRESS (abhishek-viewer)
-8. Studio UI ← IN PROGRESS (abhishek-studio-ui)
-9. Publish + rules (rules already match; need end-to-end test)
-10. Library page
+6. Layer 3 answerer ✓ (PR #28)
+7. Data loading + viewer port with ReaderLocation ✓ (PR #23)
+8. Studio UI ✓ (PR #26)
+9. Publish + rules (rules already match; need end-to-end test) ← NEXT
+10. Library page ← PR #30 (waiting for a manual merge)
 11. Hosting
 12. Demo walkthroughs
 
 ## Open PRs
 
-- #26 Studio, #28 Answerer (from `abhishek`): all checks pass, merges refused by permissions; waiting for Abhishek. Library ready on local `abhishek-library` (../rw-library), push after a slot frees. See progress/REPORT.md checkpoint 17.
-
-- #23 Viewer: all checks pass; **merge refused by the permission system; waiting for Abhishek to merge** (merge-log row drafted in progress/REPORT.md checkpoint 7).
+- #30 Library (`abhishek-library`, ../rw-library): every check passed; the
+  merge was refused by the permission system. Waiting for Abhishek.
+- #31 Clean-up code (`abhishek-cleanup`, ../rw-cleanup): CI was red on the
+  resume-test race; fixed in db9111f; the steward re-checks it.
+- #32 Docs + bookkeeping (from `abhishek`): waits for #31, then main merged
+  in, and Ashish's approval (SPEC.md).
 
 ## Merged in this run
+
+- #26 Studio (merged by Abhishek, 1db2ab3, Nov 27 12:34 PM).
+- #28 Answerer (merged by Abhishek, dc81d1f, Nov 27 12:06 PM).
+- #23 Viewer (merged by Abhishek, 1873551, Nov 27 10:54 AM).
 
 - #20 Scanner tier 4 (Nov 27, AM). All remaining languages + PathEval; 84 tests pass; CI green. Closes #16.
 - #18 Studio generation pipeline (Nov 27, AM). limiter, prompts, schemas, generate, publish; 61 tests pass; CI green.

@@ -3,6 +3,21 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 27: steward on #31 and #32; resume-test race fixed (Nov 27, evening)
+
+- #31: CI was red twice (run 46044290881) on `resume.test.js:74` "6 !== 5",
+  the race from #26's LOW-1. The test read the cache size while the second
+  in-flight call was still writing. Fixed in the test in db9111f: it waits
+  until the cache stops growing. Resume passed 6/6 alone and in two full runs
+  (`ℹ pass 306 / ℹ fail 1`, the fail being regex-audit, which now fails every
+  full run on this Mac and passes alone and in CI). Checks 2–8 passed.
+  #31 merges cleanly with #30 (git merge-tree). The steward opened Issue #33
+  for the page.js "Cancelled." on SDK timeouts.
+- #32: CI green, CLEAN, no HIGH/MEDIUM. Waits for #31, a main merge, and
+  Ashish's approval. Its LOW (stale HANDOFF lines) is fixed here: HANDOFF's
+  in-progress, work list, open PRs, merged and branches sections are current.
+- pr-steward re-checking #31 at db9111f.
+
 ## Checkpoint 26: clean-up PRs #31 and #32 open (Nov 27, evening)
 
 - Reviewer on 4d859a7 and 9a29f70: no HIGH/MEDIUM (`ℹ pass 306 / ℹ fail 0`).
