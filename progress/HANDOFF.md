@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 31).
+**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 32).
 
 ## Machine state (local, not in git)
 
@@ -77,8 +77,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-- **PR #38** (`abhishek-readme`): README Phase 2 + LICENSE. CI running (extension pass,
-  web pending). Steward re-review pending CI green. No SPEC.md interface change.
+Nothing is being built. All 12 work items + README/LICENSE are done or handed to Abhishek.
 
 ## Work list (plan.md section 7)
 
@@ -95,13 +94,12 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 11. Hosting (config ✓; Abhishek runs `firebase deploy`)
 12. Demo walkthroughs (Abhishek: generate + publish 2–3 real walkthroughs after deploy)
 
-**Plus:** README Phase 2 + LICENSE ← PR #38 (in review)
+**Plus:** README Phase 2 + LICENSE ✓ (PR #38, 197e0b6)
 
 ## Open PRs
 
-- #38 README Phase 2 + LICENSE (`abhishek-readme`): CI running; steward review pending.
 - #32 Docs + bookkeeping (from `abhishek`): waits for Ashish's approval (SPEC.md),
-  then steward re-check. Needs a main merge (now behind aab05a8+4c2ffac+a38527e).
+  then steward re-check. Needs a main merge (now behind 197e0b6).
   Closes #12, #15, #27.
 
 ## Merged in this run

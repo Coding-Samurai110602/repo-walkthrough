@@ -3,6 +3,23 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 32: PR #38 merged; session summary (Nov 27, evening)
+
+- **PR #38 merged** (Abhishek, 197e0b6, Nov 27 5:13 PM). Phase 2 README + Apache-2.0 LICENSE.
+  Post-merge main: `ℹ tests 366 / ℹ pass 342 / ℹ fail 0 / ℹ skipped 24`.
+- Merge log updated: row #38 added to plan.md section 12.
+- Main merged into `abhishek` (now has README + LICENSE).
+
+**What Abhishek needs to do to submit:**
+1. `firebase deploy --only hosting,firestore:rules` (from `repo-walkthrough/`).
+2. Generate 2–3 demo walkthroughs through the Studio and publish to Firestore.
+3. Record the demo video (3 min or less, following the judging table in SPEC.md).
+4. Make the GitHub repo public.
+5. Submit on Devpost by Mon Nov 30, noon EST.
+
+**Open for the loop:**
+- PR #32 (docs): waiting for Ashish's approval on SPEC.md. Needs a main merge.
+
 ## Checkpoint 31: PR #38 open (README Phase 2 + LICENSE); hosting config verified (Nov 27, evening)
 
 - **Work item 11 (Hosting)**: `firebase.json` already has correct rewrites (`/w/**`→viewer,
