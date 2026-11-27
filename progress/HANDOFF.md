@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Thu Nov 26, 6:30 PM EST.
+**Last checkpoint:** Thu Nov 26, 7:30 PM EST.
 
 ## Machine state (local, not in git)
 
@@ -73,8 +73,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Next: scanner tier 3** (import resolution for JS/TS, Python, Go, Java — SPEC.md "Tiers" table).
-Then acquisition, then Studio generation pipeline.
+**Next: acquisition** (`web/src/acquire/`) — trees API + raw files fallback, ref resolution, rate-limit back-off. Then Studio generation pipeline against fakes.
 
 ## Work list (plan.md section 7, item 4)
 
@@ -89,6 +88,7 @@ none
 
 ## Merged in this run
 
+- #14 Scanner tier 3 (pr-steward, 7:21 PM). imports.js, resolve.js; 63/63 tests pass.
 - #13 Scanner tier 2 (pr-steward, 6:23 PM). masking.js, python.js, symbols.js; 42/42 tests pass.
 - #9 CI (merged by Abhishek, 5:59 PM). Every PR now gets CI; the steward's
   first merge condition is `gh pr checks`.
