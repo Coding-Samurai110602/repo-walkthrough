@@ -30,7 +30,9 @@ export default defineConfig(({ command }) => {
     build: {
       outDir: "dist",
       emptyOutDir: true,
-      sourcemap: true,
+      // No source maps in the deployed build (Issue 27, item 3): they would ship the original
+      // source. test/build.test.js turns them on for its own build to check what went in.
+      sourcemap: false,
       rollupOptions: { input },
     },
     server: { host: "localhost", port: 5173, strictPort: true },

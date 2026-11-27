@@ -29,10 +29,10 @@ export function classifyError(e) {
   const out = (kind) => ({ kind, status, retryAfterS, quotaIds, message: msg.slice(0, 500) });
 
   // The SDK's own 180 s request timeout also aborts, with "Timeout has expired." (index.esm.js);
-  // that is a network failure to retry, not a user cancel.
+  // that is a slow server to retry, not a user cancel, and not the reader being offline (Issue 29 L1).
   // The Limiter's storm rule: three 429s in a row after their retry waits count as daily quota.
   if (err.quotaStorm === true) return out("daily_quota");
-  if (err.name === "AbortError") return out(/Timeout has expired/i.test(msg) ? "network" : "aborted");
+  if (err.name === "AbortError") return out(/Timeout has expired/i.test(msg) ? "server" : "aborted");
   if (status === 429 || /RESOURCE_EXHAUSTED/.test(msg))
     return out(quotaIds.some(q => /PerDay/i.test(q)) ? "daily_quota" : "rate_limit");
   if (err.code === "api-not-enabled" && /Local LanguageModel/i.test(msg)) return out("device_unavailable");

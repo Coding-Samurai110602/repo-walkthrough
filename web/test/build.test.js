@@ -15,7 +15,7 @@ function walk(dir) {
 test("vite build: no fakes, no dev page, Firebase present", { timeout: 120_000 }, async () => {
   const out = mkdtempSync(join(tmpdir(), "rw-build-"));
   try {
-    await build({ root: WEB, logLevel: "silent", mode: "production", build: { outDir: out, emptyOutDir: true } });
+    await build({ root: WEB, logLevel: "silent", mode: "production", build: { outDir: out, emptyOutDir: true, sourcemap: true } });
     const files = walk(out);
     assert.ok(files.some(f => f.endsWith("index.html")), "index.html built");
     const rel = files.map(f => f.slice(out.length + 1));

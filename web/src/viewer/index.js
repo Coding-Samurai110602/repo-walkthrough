@@ -162,7 +162,13 @@ async function boot() {
   try {
     // Dev only: the committed sample (/w/sample or ?fake=data). In a production build
     // import.meta.env.DEV is false, so this branch and its import of ../fakes/ are removed.
-    if (import.meta.env.DEV && wantsFake({ dev: import.meta.env.DEV, id, search: location.search })) {
+    // The fakes switch is src/fakes/use.js, as SPEC.md "Fakes and when they go away" says.
+    let fake = false;
+    if (import.meta.env.DEV) {
+      const { fakesRequested } = await import("../fakes/use.js");
+      fake = wantsFake({ dev: import.meta.env.DEV, id, requested: fakesRequested() });
+    }
+    if (import.meta.env.DEV && fake) {
       const { loadSampleWalkthrough } = await import("../fakes/walkthrough-data.js");
       wt = await loadSampleWalkthrough({ withCode: true });
     } else {

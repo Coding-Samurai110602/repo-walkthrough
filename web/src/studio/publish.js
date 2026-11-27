@@ -70,15 +70,22 @@ export function splitBlob(jsonText) {
   return chunks.length ? chunks : [""];
 }
 
+const ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
 /**
- * Generate a random walkthrough id.
- * @returns {string}  22-character URL-safe base64-ish id
+ * A walkthrough id in the shape of a Firestore auto-ID (SPEC.md "Firestore data": 20 characters
+ * from [A-Za-z0-9]; Issue 25, item 2). Uses crypto.getRandomValues only, with rejection sampling
+ * so every character is equally likely (256 is not a multiple of 62).
+ * @returns {string}
  */
-function newId() {
-  const arr = new Uint8Array(16);
-  if (typeof crypto !== "undefined") crypto.getRandomValues(arr);
-  else { for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256); }
-  return [...arr].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 22);
+export function newId() {
+  const limit = 256 - (256 % ID_ALPHABET.length);   // 248: bytes at or above it are redrawn
+  let id = "";
+  while (id.length < 20) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    for (const b of bytes) if (b < limit && id.length < 20) id += ID_ALPHABET[b % ID_ALPHABET.length];
+  }
+  return id;
 }
 
 /**

@@ -10,13 +10,14 @@ import { normaliseIndex, normalisePart, normNote } from "../../src/viewer/normal
 
 test("production never loads fakes: not for /w/sample, not for ?fake=data", () => {
   for (const dev of [false, undefined, "true", 1]) {
-    assert.equal(wantsFake({ dev, id: "sample", search: "" }), false);
-    assert.equal(wantsFake({ dev, id: "x", search: "?fake=data" }), false);
-    assert.equal(wantsFake({ dev, id: "sample", search: "?fake=data,location" }), false);
+    assert.equal(wantsFake({ dev, id: "sample", requested: new Set() }), false);
+    assert.equal(wantsFake({ dev, id: "x", requested: new Set(["data"]) }), false);
+    assert.equal(wantsFake({ dev, id: "sample", requested: new Set(["data", "location"]) }), false);
   }
-  assert.equal(wantsFake({ dev: true, id: "sample", search: "" }), true);
-  assert.equal(wantsFake({ dev: true, id: "abc", search: "?fake=location,data" }), true);
-  assert.equal(wantsFake({ dev: true, id: "abc", search: "?fake=location" }), false);
+  assert.equal(wantsFake({ dev: true, id: "sample", requested: new Set() }), true);
+  assert.equal(wantsFake({ dev: true, id: "abc", requested: new Set(["location", "data"]) }), true);
+  assert.equal(wantsFake({ dev: true, id: "abc", requested: new Set(["location"]) }), false);
+  assert.equal(wantsFake({ dev: true, id: "abc" }), false);
 });
 
 test("the link id comes from /w/<id> only", () => {
@@ -38,9 +39,9 @@ test("every path to ../fakes/ in the viewer and data code sits behind import.met
     const src = code(f);
     assert.doesNotMatch(src, /^\s*import\s[^;]*fakes\//m, `${f}: no static import of fakes`);
     for (const m of src.matchAll(/import\(\s*["'][^"']*fakes\/[^"']*["']\s*\)/g)) {
-      // the import's own line, or the line just before it, opens an `if (import.meta.env.DEV && …) {` block
+      // the import's own line, or the line just before it, opens an `if (import.meta.env.DEV [&& …]) {` block
       const before = src.slice(0, m.index).split("\n").slice(-2).join("\n");
-      assert.match(before, /^\s*if\s*\(\s*import\.meta\.env\.DEV\s*&&.*\)\s*\{\s*$/m, `${f}: dynamic fakes import must be inside if (import.meta.env.DEV && ...)`);
+      assert.match(before, /^\s*if\s*\(\s*import\.meta\.env\.DEV\s*(?:&&.*)?\)\s*\{\s*$/m, `${f}: dynamic fakes import must be inside if (import.meta.env.DEV) or if (import.meta.env.DEV && ...)`);
     }
   }
 });
