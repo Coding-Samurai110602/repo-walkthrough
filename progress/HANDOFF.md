@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, early AM EST (studio-gen PR #18 open, scanner-t4 bug-fix running).
+**Last checkpoint:** Fri Nov 27 (resumed after the 12:43 AM usage limit; see progress/REPORT.md).
 
 ## Machine state (local, not in git)
 
@@ -73,11 +73,11 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-**Viewer + data loading** (branch `abhishek-viewer`): `web/src/data/` (loadWalkthrough, ReaderLocation), `web/src/viewer/`, `web/w/index.html`. Viewer-builder running.
+**Viewer + data loading** (worktree `../rw-viewer`, branch `abhishek-viewer`): viewer-builder (Opus) finishing the port of viewer/index.html, dev-only fakes, `#chat-slot`, sw.js.
 
-**Studio UI** (branch `abhishek-studio-ui`): `web/src/studio/page.js`, `web/studio/index.html`. Studio-builder running.
+**Studio UI** (worktree `../rw-studio-ui`, branch `abhishek-studio-ui`): studio-builder (Opus) fixing scanner inputs (source owner/repo, real ref, commit, links, dirs). `web/library/index.html` stays uncommitted there for the library PR.
 
-`web/vite.config.js` updated on `abhishek` to add studio, library, and w pages (not committed yet — will commit with the next real PR from `abhishek`).
+Builder agents now pin `model: opus` in `.claude/agents/*.md` (Abhishek's five).
 
 ## Work list (plan.md section 7)
 
