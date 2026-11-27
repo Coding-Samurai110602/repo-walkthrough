@@ -97,7 +97,7 @@ export function neutraliseMarkers(text) {
  */
 export function selectTranscript(transcript, budget = TRANSCRIPT_CHARS) {
   const items = transcript.map((t, i) => {
-    const block = `> ${t.name}(${JSON.stringify(t.args)})\n${neutraliseMarkers(t.result)}`;
+    const block = neutraliseMarkers(`> ${t.name}(${JSON.stringify(t.args)})\n${t.result}`);   // args come from the model, so neutralise them too
     const code = t.name === "read_lines" && !String(t.result).startsWith("Error");
     return { i, block, code, size: block.length + 40 };
   });
