@@ -126,10 +126,15 @@ export function applyEdits(result, edits, { author = "", at = new Date().toISOSt
       const stops = f.stops;
       const order = currentFlowOrder(edits, fi, stops.length);
       const kept = new Set(order);
+      // rank: this stop is the rank-th failed stop with the same text in this flow, and flows.js wrote
+      // their entries in stop order, so it owns the rank-th matching entry (the model can repeat a stop).
+      const seen = new Map();
       stops.forEach((s, i) => {
-        if (kept.has(i) || s.check !== "failed" || !s.ref) return;
-        removedFlowFailed.push({ head: `Flow '${f.title}', stop `,
-          tail: ` (${s.ref.file}:${s.ref.start_line}-${s.ref.end_line}): ${s.check_reason}` });
+        if (s.check !== "failed" || !s.ref) return;
+        const tail = ` (${s.ref.file}:${s.ref.start_line}-${s.ref.end_line}): ${s.check_reason}`;
+        const rank = seen.get(tail) || 0;
+        seen.set(tail, rank + 1);
+        if (!kept.has(i)) removedFlowFailed.push({ head: `Flow '${f.title}', stop `, tail, rank });
       });
       f.stops = order.map(i => {
         const s = { ...stops[i] };
@@ -152,11 +157,14 @@ export function applyEdits(result, edits, { author = "", at = new Date().toISOSt
       const i = index.unsupported.indexOf(entry);
       if (i >= 0) index.unsupported.splice(i, 1);
     }
-    for (const { head, tail } of removedFlowFailed) {
+    const drop = new Set();
+    for (const { head, tail, rank } of removedFlowFailed) {
+      let seen = -1;
       const i = index.unsupported.findIndex(u => typeof u === "string" && u.startsWith(head) && u.endsWith(tail)
-        && /^\d+$/.test(u.slice(head.length, u.length - tail.length)));
-      if (i >= 0) index.unsupported.splice(i, 1);
+        && /^\d+$/.test(u.slice(head.length, u.length - tail.length)) && ++seen === rank);
+      if (i >= 0) drop.add(i);
     }
+    if (drop.size) index.unsupported = index.unsupported.filter((_, i) => !drop.has(i));
   }
   const removedCount = removedFailed.length + removedFlowFailed.length;
   if (index.stats && Number.isFinite(index.stats.unsupported_stops))

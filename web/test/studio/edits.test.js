@@ -168,6 +168,16 @@ describe("flow edits (Issue 45 item 3)", () => {
     assert.equal(out.index.stats.unsupported_stops, 1);
     assert.equal(r.index.flows[0].stops.length, 3, "input untouched");
   });
+  test("a repeated failed stop: removing the second drops the second entry, not the first", () => {
+    const r = result();
+    r.index.flows = [{ kind: "flow", title: "F", summary: "", stops: [
+      fstop("X", "x.js", "failed", "no"), fstop("A", "a.js"), fstop("X", "x.js", "failed", "no")] }];
+    r.index.unsupported = ["Flow 'F', stop 1 (x.js:1-2): no", "Flow 'F', stop 3 (x.js:1-2): no"];
+    r.index.stats = { flows: 1, unsupported_stops: 2 };
+    const out = applyEdits(r, removeFlowStop(emptyEdits(), 0, 3, 2));
+    assert.deepEqual(out.index.unsupported, ["Flow 'F', stop 1 (x.js:1-2): no"]);
+    assert.equal(out.index.stats.unsupported_stops, 1);
+  });
   test("drafts keep flow orders; old drafts without them still load", () => {
     const e = moveFlowStop(emptyEdits(), 0, 3, 0, 2);
     const back = fromDraft(structuredClone(toDraft("k", {}, withFlows(), e)));

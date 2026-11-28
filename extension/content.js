@@ -195,14 +195,20 @@
     }
     return false;
   }
+  // A free spot down the right edge (top right first), or null.
+  function clearSpot() {
+    const h = 40;
+    for (let t = 96; t <= window.innerHeight - h - 16; t += 8)
+      if (!pts(t).some(([x, y]) => blocked(x, y))) return t;   // stops at the first blocked point
+    return null;
+  }
   function place() {
     if (!host.isConnected) return;
     const h = 40;
+    fallbackTicks = 0;
     // The grid (pts, below) covers the button's whole area, so a control that only clips a corner counts.
     // Top right first, as asked; then down the right edge; else the spot covering the fewest points.
-    let top = null;
-    for (let t = 96; t <= window.innerHeight - h - 16 && top === null; t += 8)
-      if (!pts(t).some(([x, y]) => blocked(x, y))) top = t;   // stops at the first blocked point
+    let top = clearSpot();
     const clear = top !== null;
     let hits = 0;
     if (top === null) {   // nowhere free: the spot covering the fewest points
@@ -221,7 +227,7 @@
   // overflow menus appear), so one measurement 150 ms after the event can land on a control that
   // arrives later (Issue 34). So: measure again as the layout settles, and on the navigation timer
   // re-check that the spot is still clear (a cheap test of the button's own spot only).
-  let placedTop = null, placedClear = false, placedHits = 0;
+  let placedTop = null, placedClear = false, placedHits = 0, fallbackTicks = 0;
   const pts = (top) => {   // a grid every 6 px over the button's area (plus a 4 px margin)
     const w = 28, h = 40, right = document.documentElement.clientWidth;   // clientWidth excludes the scrollbar
     const out = [];
@@ -243,9 +249,8 @@
   }
   // A clear spot is re-checked on every tick (one grid at the button's own spot). A "fewest hits"
   // fallback spot is re-counted on every tick too, and moves if more controls now sit under it; and
-  // every 8th tick (about 6 s) the full search runs again, in case a clear spot has opened (Issue 49,
-  // L3). The full search on every 800 ms tick would cost too much.
-  let fallbackTicks = 0;
+  // every 8th tick (about 6 s) only the clear-spot search runs again, in case one has opened (Issue 49,
+  // L3). The fewest-hits search is left to resize, scroll and navigation: it costs too much to repeat.
   function recheck() {
     if (!host.isConnected || !menu.hidden || document.visibilityState !== "visible") return;
     if (placedTop === null) { place(); return; }
@@ -253,9 +258,11 @@
       if (pts(placedTop).some(([x, y]) => blocked(x, y))) place();
       return;
     }
-    if (++fallbackTicks >= 8 || pts(placedTop).filter(([x, y]) => blocked(x, y)).length > placedHits) {
+    if (pts(placedTop).filter(([x, y]) => blocked(x, y)).length > placedHits) { place(); return; }
+    if (++fallbackTicks >= 8) {
       fallbackTicks = 0;
-      place();
+      const t = clearSpot();
+      if (t !== null) place();
     }
   }
   // A listener gets the Event as its first argument; settle must stay a boolean (Issue 49, L1).
