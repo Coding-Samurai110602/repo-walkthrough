@@ -1064,7 +1064,8 @@ otherwise 15 s, then 30 s. No retry on other 4xx.
 
 **Quota-aware stopping.** `classifyError(e)` in `web/src/ai/quota.js` returns
 `daily_quota`, `rate_limit`, `app_check`, `not_enabled`, `network`,
-`server` or `other`:
+`server` or `other` for cloud calls (plus the on-device kinds listed in "Interfaces (A3)" §9:
+`device_unavailable`, `device_context_too_long`, `device_output_limit`, `aborted`):
 - `daily_quota`: a 429 whose `errorDetails` has a `QuotaFailure` violation with
   a `quotaId` containing `PerDay`. The message text ("You exceeded your current
   quota") is not enough, because Gemini sends it for per-minute limits too. This
@@ -1673,7 +1674,10 @@ export function checkCitation(ref: Ref, data: WalkthroughData,
                               opts?: {allowedFiles?: Set<string>}): Promise<{verified: boolean, problem: string|null}>;
 // web/src/ai/quota.js: the spike's classifier, extended
 /** kind: "daily_quota"|"rate_limit"|"app_check"|"not_enabled"|"network"|"server"|"device_unavailable"|
- *        "device_context_too_long"|"aborted"|"other"; retryAfterS from RetryInfo when present */
+ *        "device_context_too_long"|"device_output_limit"|"aborted"|"other"; retryAfterS from RetryInfo when present.
+ *  Nano's QuotaExceededError: "The input is too large." → device_context_too_long; "The response exceeded
+ *  output limits and was truncated." → device_output_limit (a runaway answer: retry in the cloud, not with
+ *  less context). app_check: a 401 or 403 whose message mentions App Check (Issue 52). */
 export function classifyError(e: unknown): {kind: string, status: number|null, retryAfterS: number|null,
                                             quotaIds: string[], message: string};
 // web/src/ai/usage.js
