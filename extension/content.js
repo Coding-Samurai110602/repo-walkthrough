@@ -234,6 +234,8 @@
     for (const t of settleTimers) clearTimeout(t);
     settleTimers = [600, 1500, 3000].map(ms => setTimeout(() => { if (menu.hidden) place(); }, ms));
   }
+  // Only a spot that was clear is re-checked; a "fewest hits" fallback moves again on the next resize,
+  // navigation or scroll (re-running the full search every 800 ms would cost too much).
   function recheck() {
     if (!host.isConnected || !menu.hidden || document.visibilityState !== "visible") return;
     if (placedTop === null || (placedClear && pts(placedTop).some(([x, y]) => blocked(x, y)))) place();
