@@ -1,5 +1,30 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 47: Issue 53 (Studio hangs with the extension): cause and fix (Nov 28)
+
+- Issue #53 opened (bug, abhishek). Worktree `../rw-zipfix` on `abhishek-zipfix` from origin/main (8c6ff19).
+- **Cause: the two sides spoke different message formats, and nothing timed out.**
+  - The Studio (`web/src/acquire/index.js`) sent `{downloadZip: true, …}` and waited for `{chunk}`, `{done}` or `{error}`.
+  - The extension (`extension/background.js`) only handles `{type: "downloadZip"}` and silently ignored
+    anything else, and it answers `{type: "start"|"chunk"(b64)|"done"|"error"(message)}`.
+  - The Studio had no timeout, and a port closed without `lastError` didn't reject either: so it waited forever.
+  - Origins were fine: `externally_connectable`, `config.js` `allowedOrigins` and the check all list
+    `https://repo-walkthrough.web.app` and `https://repo-walkthrough.firebaseapp.com`. codeload: host permission
+    present, `credentials: "omit"`, `redirect: "error"`.
+- **Fix (commit on `abhishek-zipfix`):**
+  - Studio sends `{type: "downloadZip"}` and reads the extension's replies; checks chunk order and the done counts.
+  - First reply within 20 s (`EXT_FIRST_REPLY_MS`), then no gap over 60 s; else logs
+    "extension did not answer, using trees + raw" and falls back. An error reply logs
+    "extension: <message>; using trees + raw". Cancel rejects at once and never falls back.
+  - Extension answers every request: a refused origin gets an error before the port closes; an unknown
+    request gets an error (also under `error`, so the currently deployed Studio falls back instead of hanging).
+  - SPEC.md "Zip via extension" now states the real protocol and the timeout. Permissions unchanged.
+- Tests: `test/acquire/extension.test.js` (7: zip route, first-reply timeout, stall, error reply, dropped
+  port / missing chunk / short zip, Cancel, no API) and `extension-worker.test.js` (5: origins, unknown
+  request, invalid input / failed download, a streamed download with omit + no redirects).
+  Full web suite `ℹ tests 421 / ℹ pass 317 / ℹ fail 0 / ℹ skipped 104` (skips: local oracle zips).
+- Next: headless Chrome against a production build.
+
 ## Checkpoint 46: PR #50 merged; session summary (Nov 27, late night)
 
 - **PR #50 merged** (pr-steward, 8c6ff19, 9:20 PM EST). Issues #46, #45 and #49 are closed.
