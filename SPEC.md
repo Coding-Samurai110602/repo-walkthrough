@@ -1362,6 +1362,8 @@ focusing it with the keyboard, shows the reason.
 | Nano available but the call threw (e.g. `QuotaExceededError`) | retry `ONLY_IN_CLOUD` | "Cloud: the on-device model failed (<error name>)" | The SDK does not fall back after an on-device error, so our router does. With streaming, the error can surface while reading `stream` or awaiting `response`, after the call returned. The router catches there too, and drops the partial text. |
 | Scope **repo**, and retrieval (Layers 1 and 2) answers it within `device_max_input_chars` with `needsTools: false` | `PREFER_ON_DEVICE` with the retrieved context | "On this device: the walkthrough's own data was enough to answer" | Structural facts and the right notes are small. Retrieval turns many repo questions into small ones. |
 | Scope **repo**, retrieval not enough (`needsTools`, or too long) | Layer 3: the cloud answerer with tools (`ONLY_IN_CLOUD`) | "Cloud: this needed a search across the repo with tools" | Function calling exists only in the cloud. The tools are Layers 1 and 2 plus reading lines at `commit`. |
+| Scope **here** or **repo**, a question that asks where something happens or how it flows ("where exactly", "where is the input taken", "how does X flow", "walk me through", "trace", "step by step", "stop by stop", "from the start") | Layer 3: the cloud answerer with tools (`ONLY_IN_CLOUD`) | "Cloud: this asks where something happens or how it flows, so it needed a search across the repo with tools" | The code on screen or the notes rarely hold a whole path. Found testing the live chat: these questions got "the material does not show…" instead of a look. |
+| An on-device or cloud-chat answer says the material doesn't show the answer | one retry with Layer 3; if that fails, the first answer stands | "Cloud: the first answer couldn't find this in what it was given, so the repo was searched with tools" | A refusal when the repo could answer is the worst outcome. Only once, and never in private mode, offline, or when routing keeps that scope `only_on_device`: there the honest refusal stays. |
 | Scope **repo**, offline | on-device with Layers 1 and 2 only | "On this device: you're offline, so this answer uses only what's saved and may be incomplete" | Offline reading is a promise. Answer from what's saved, and say so. |
 | Private mode on (reader's toggle) | `ONLY_ON_DEVICE`, Layers 1 and 2 only | "On this device: private mode" | The reader chose privacy. Nothing goes to the cloud. A question that needs Layer 3 gets an honest "can't answer that privately". |
 
@@ -1402,6 +1404,16 @@ within the budget given.
 
 **Answer shape** (structured output, both paths):
 `{answer: string, citations: [{file, start_line, end_line}], show: {kind, target} | null}`.
+Every answer, on every path (Layer 3 included), is read by code before it is
+shown (`web/src/chat/answer.js`): a JSON object anywhere in the text, after
+prose, inside a fence or double-encoded, gives its `answer` and `citations`,
+and cut-off JSON gives the answer text so far. The reader never sees raw JSON.
+The panel renders simple structure in the answer with DOM calls and
+`textContent` only: paragraphs, line breaks, `- ` / `* ` bullets, numbered
+lists, `inline code` and fenced code blocks. Nothing from the model becomes
+HTML. The prompt calls the module `(root)` "the top level of the repository"
+(the viewer's "Top level"), and a citation of a module id rather than a file
+is dropped.
 Lines are 1-based and inclusive everywhere (`Ref`, `ReaderLocation.visible`,
 `read_lines`).
 

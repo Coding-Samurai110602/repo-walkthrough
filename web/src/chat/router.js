@@ -8,25 +8,33 @@
 //   repo, retrieve() enough and fits     → on-device with the context     "On this device: the walkthrough's own data was enough"
 //   repo, needsTools or too long         → Layer 3 answerWithTools        "Cloud: this needed a search across the repo with tools"
 //   repo, offline                        → on-device, Layers 1-2 only     "On this device: you're offline, so … may be incomplete"
-//   private mode                         → on-device only, never the cloud; Layer 3 questions get an honest refusal
+//   here or repo, a "look" question      → Layer 3 answerWithTools        "Cloud: this asks where something happens or how it flows …"
+//     (where exactly / where X is taken / how X flows / walk me through / trace / step by step / stop by stop)
+//   on-device or cloud-chat answer says the material doesn't show it → one retry with Layer 3
+//                                                                         "Cloud: the first answer couldn't find this in what it was given …"
+//   private mode                         → on-device only, never the cloud; Layer 3 questions get an honest refusal,
+//                                          and a "the material doesn't show it" answer stays as it is
 // Remote Config "routing" (SPEC.md "Remote Config parameters"): routing.here and routing.repo_retrieved set to
 // "only_in_cloud" skip Nano, "only_on_device" never fall back to the cloud; the default "prefer_on_device" is
 // the table above. Layer 3 (repo_tools) is cloud-only by nature. Nothing ever escapes ask(): failures are
 // {error: {kind, message}}.
 //
-// The badge is result.source, taken from response.inferenceSource, never from the route. Every citation
-// goes through checkCitation(); for on-device answers only files that were in the prompt may verify.
+// The badge is result.source, taken from response.inferenceSource, never from the route. Every answer goes
+// through readAnswer() (./answer.js), so raw JSON never reaches the reader, and every citation goes through
+// checkCitation(); for on-device answers only files that were in the prompt may verify. A citation of a
+// module id ("(root)", "doc") rather than a file is dropped, never shown.
 // The walkthrough comes from initChat() (web/src/chat/context.js), so ask() takes no data argument.
 import * as onDevice from "../ondevice/index.js";
 import { OnDeviceError } from "../ondevice/index.js";
 import { checkCitation } from "../ai/grounding.js";
 import { classifyError } from "../ai/quota.js";
 import { DEFAULTS } from "../firebase/settings.js";
-import { parseAnswer, cleanCitations } from "../answerer/prompt.js";
+import { cleanCitations } from "../answerer/prompt.js";
 import { retrieve, extractNames } from "../retrieval/index.js";
 import { normPath } from "../retrieval/structure.js";
 import { chatContext } from "./context.js";
-import { CHAT_SCHEMA, RULES, herePrompt, repoPrompt, scopePrompt, SCOPE_SCHEMA, partialAnswer } from "./prompt.js";
+import { CHAT_SCHEMA, RULES, herePrompt, repoPrompt, scopePrompt, SCOPE_SCHEMA } from "./prompt.js";
+import { readAnswer, liveAnswer } from "./answer.js";
 
 export const REASONS = Object.freeze({
   hereDevice: "On this device: the question is about the code on screen, so it never left your browser.",
@@ -35,6 +43,8 @@ export const REASONS = Object.freeze({
   private: "On this device: private mode.",
   tooLong: "Cloud: this context is too long for the on-device model.",
   tools: "Cloud: this needed a search across the repo with tools.",
+  look: "Cloud: this asks where something happens or how it flows, so it needed a search across the repo with tools.",
+  retried: "Cloud: the first answer couldn't find this in what it was given, so the repo was searched with tools.",
   unavailable: (a) => `Cloud: the on-device model isn't available in this browser (${a}).`,
   failed: (why) => `Cloud: the on-device model failed (${why}).`,
   cloudSetting: "Cloud: this kind of question is set to use the cloud.",
@@ -42,6 +52,22 @@ export const REASONS = Object.freeze({
 export const SCOPE_TIMEOUT_MS = 8000;
 
 const REPO_WORDS = /\b(?:where else|whole repo|entire (?:repo|codebase|project)|architecture|other modules?|across|everywhere|overall|codebase|the (?:repo|repository|project)\b|elsewhere|all (?:the )?files)/i;
+/** Questions that ask where something happens or how it flows: they need the code read across the repo
+ *  (Layer 3), not only what's on screen or in the notes. Bounded: every gap is at most 200 non-"?" chars. */
+export const LOOK_WORDS = new RegExp([
+  String.raw`\bwhere (?:exactly|precisely|in the code)\b`,
+  String.raw`\bwhere\b[^?]{0,200}\b(?:happen(?:s|ing|ed)?|tak(?:en|es)|come(?:s)? from|enter(?:s|ed)?|start(?:s|ed)?|begin(?:s)?|end(?:s)? up|flow(?:s|ing)?|handled|parsed|processed|sent|passed)\b`,
+  String.raw`\bhow\b[^?]{0,200}\bflow(?:s|ing)?\b`, String.raw`\bflow(?:s)? (?:of|through|from)\b`,
+  String.raw`\bwalk (?:me )?through\b`, String.raw`\btrace (?:it|this|that|the|how|where|what|back)\b`, String.raw`\bstep[- ]by[- ]step\b`, String.raw`\bstop[- ]by[- ]stop\b`,
+  String.raw`\bfrom (?:the )?(?:start|beginning)\b`, String.raw`\bend[- ]to[- ]end\b`, String.raw`\bwhat happens (?:next|after|then|to)\b`,
+].join("|"), "i");
+/** An answer that says the material it had doesn't show the answer: worth one retry with Layer 3. */
+export const MISSING_WORDS = new RegExp([
+  String.raw`\bmaterial\b[^.?!]{0,80}\b(?:does(?: not|n't)|did(?: not|n't)|doesn't|cannot|can't|isn't|is not)\b[^.?!]{0,40}\b(?:show|include|contain|say|cover|mention|explain|tell|have|enough)`,
+  String.raw`\b(?:not|isn't|aren't|is not|are not)\s+(?:shown |included |given |visible |present |found )?in the (?:material|code (?:shown|on screen|provided|given)|provided (?:code|material)|context)\b`,
+  String.raw`\b(?:the )?(?:code|context|notes?) (?:shown|on screen|provided|given|here)\b[^.?!]{0,40}\b(?:does(?: not|n't)|doesn't) (?:show|include|contain|say|cover)`,
+  String.raw`\b(?:I|we) (?:don't|do not|can't|cannot) (?:have|see) enough (?:information|material|context)\b`,
+].join("|"), "i");
 const HERE_WORDS = /\b(?:this|these|here|above|below|on screen|line \d+|lines \d+|this (?:function|method|class|file|stop|code|line|block|loop))\b/i;
 
 async function defaultAnswerWithTools(...args) {
@@ -123,9 +149,8 @@ export function createRouter(deps = {}) {
 
     // ---------- the three ways to answer ----------
     async function viaDevice(prompt, allowedFiles, reason, layers) {
-      const r = await od.generate({ prompt, system: RULES, schema: CHAT_SCHEMA, signal, onText: (t) => onText(partialAnswer(t)) });
-      const parsed = r.json && typeof r.json.answer === "string"
-        ? { answer: r.json.answer.trim(), citations: cleanCitations(r.json.citations) } : parseAnswer(r.text);
+      const r = await od.generate({ prompt, system: RULES, schema: CHAT_SCHEMA, signal, onText: (t) => onText(liveAnswer(t)) });
+      const parsed = r.json && typeof r.json.answer === "string" ? readAnswer(r.json.answer, r.json.citations) : readAnswer(r.text);
       return done({ answer: parsed.answer, citations: await verify(parsed.citations, data, allowedFiles), source: r.source, reason, layers });
     }
     /** The chat's cloud model (no tools). allowedFiles: what its prompt showed, so it can't verify the unseen. */
@@ -142,10 +167,10 @@ export function createRouter(deps = {}) {
         let text = "";
         for await (const chunk of res.stream) {
           text += typeof chunk?.text === "function" ? chunk.text() : "";
-          onText(partialAnswer(text));
+          onText(liveAnswer(text));
         }
         const final = await res.response;
-        const parsed = parseAnswer(text || (typeof final?.text === "function" ? final.text() : ""));
+        const parsed = readAnswer(text || (typeof final?.text === "function" ? final.text() : ""));
         return done({ answer: parsed.answer, citations: await verify(parsed.citations, data, allowedFiles),
                       source: final?.inferenceSource ?? null, reason, layers });
       } catch (e) {
@@ -154,13 +179,15 @@ export function createRouter(deps = {}) {
         return fail(c.kind, cloudMessage(c.kind), reason);
       }
     }
-    async function viaTools(reason) {
+    async function viaTools(reason, layers = []) {
       if (!isOnline) return fail("network", "You're offline, and this question needs a search across the repo.", reason);
       onText("");
       try {
         const r = await tools(q, loc, { data, structure, search, history, signal });
-        return done({ answer: String(r.answer ?? "").trim(), citations: await verify(cleanCitations(r.citations), data, null),
-                      source: r.source || null, reason, layers: ["tools"] });
+        // Layer 3's answer can still hold the JSON object as text (prose, then {"answer": …}): read it again.
+        const parsed = readAnswer(String(r.answer ?? ""), r.citations);
+        return done({ answer: parsed.answer, citations: await verify(parsed.citations, data, null),
+                      source: r.source || null, reason, layers: [...layers, "tools"] });
       } catch (e) {
         onText("");
         const kind = e?.kind || classifyError(e).kind;
@@ -184,80 +211,98 @@ export function createRouter(deps = {}) {
 
     // ---------- scope ----------
     out.scope = await decideScope(q, loc, structure, data, avail, od, signal);
+    const looks = LOOK_WORDS.test(q);
+    const scopeDeviceOnly = privateMode || routing[out.scope === "here" ? "here" : "repo_retrieved"] === "only_on_device";
+    const first = await route();
+    // One retry with Layer 3 when the answer says the material didn't show it (never in private mode, offline,
+    // or when this kind of question is set to stay on the device). If that fails, the first answer stands.
+    if (first.error || scopeDeviceOnly || !isOnline || first.layers.includes("tools") || !MISSING_WORDS.test(first.answer)) return first;
+    const kept = { ...first, citations: [...first.citations], layers: [...first.layers] };
+    const second = await viaTools(REASONS.retried, first.layers);
+    if (second.error) return Object.assign(out, kept, { ms: Date.now() - t0 });   // Stop too: keep what was shown
+    return second;
 
-    if (out.scope === "here") {
-      const stop = await findStop(data, loc);
-      let text = null;
-      if (loc.file && typeof data.fileText === "function") { try { text = await data.fileText(loc.file); } catch { text = null; } }
-      const ff = loc.file ? structure.fileFacts(loc.file) : null;
-      const fileMeta = ff ? { language: ff.language, fileLines: ff.lines, stopTitle: stop?.title } : { stopTitle: stop?.title };
-      const build = (max) => herePrompt({ question: q, loc, history, stop, fileText: text, fileMeta, maxChars: max });
-      const dev = build(maxChars - RULES.length);
-      const cloudRoute = async () => build(budgets.cloud);
-      // "Fits" means the whole visible code made it in. Shrunk or dropped code would answer about lines Nano
-      // never saw, so that's the "too long" row; without code text at all (offline, fetch failed) the stop
-      // note and location are all there is, on either path.
-      const covers = text === null || covered(dev.code, loc, text);
-      const fits = fitsDevice(dev.prompt) && covers;
-      const deviceOnly = privateMode || routing.here === "only_on_device";
-      if (deviceOnly || !isOnline) {
-        const reason = privateMode ? REASONS.private : REASONS.hereDevice;
-        if (avail !== "available") {
-          return privateMode ? fail("device_unavailable", privateUnavailable(avail), reason)
-            : fail(isOnline ? "device_unavailable" : "network", isOnline ? `The on-device model isn't available here (${avail}).`
-              : "You're offline and the on-device model isn't available here.", REASONS.unavailable(avail));
+    async function route() {
+      if (out.scope === "here") {
+        const stop = await findStop(data, loc);
+        let text = null;
+        if (loc.file && typeof data.fileText === "function") { try { text = await data.fileText(loc.file); } catch { text = null; } }
+        const ff = loc.file ? structure.fileFacts(loc.file) : null;
+        const fileMeta = ff ? { language: ff.language, fileLines: ff.lines, stopTitle: stop?.title } : { stopTitle: stop?.title };
+        const build = (max) => herePrompt({ question: q, loc, history, stop, fileText: text, fileMeta, maxChars: max });
+        const dev = build(maxChars - RULES.length);
+        const cloudRoute = async () => build(budgets.cloud);
+        // "Fits" means the whole visible code made it in. Shrunk or dropped code would answer about lines Nano
+        // never saw, so that's the "too long" row; without code text at all (offline, fetch failed) the stop
+        // note and location are all there is, on either path.
+        const covers = text === null || covered(dev.code, loc, text);
+        const fits = fitsDevice(dev.prompt) && covers;
+        const deviceOnly = privateMode || routing.here === "only_on_device";
+        if (looks && !deviceOnly && isOnline) return viaTools(REASONS.look);
+        if (deviceOnly || !isOnline) {
+          const reason = privateMode ? REASONS.private : REASONS.hereDevice;
+          if (avail !== "available") {
+            return privateMode ? fail("device_unavailable", privateUnavailable(avail), reason)
+              : fail(isOnline ? "device_unavailable" : "network", isOnline ? `The on-device model isn't available here (${avail}).`
+                : "You're offline and the on-device model isn't available here.", REASONS.unavailable(avail));
+          }
+          if (!fitsDevice(dev.prompt)) return fail("device_context_too_long", "This is too long to answer on this device.", reason);
+          return deviceThenCloud(dev.prompt, dev.files, reason, [], cloudRoute, true);   // shrunk code is the best a device-only answer can do
         }
-        if (!fitsDevice(dev.prompt)) return fail("device_context_too_long", "This is too long to answer on this device.", reason);
-        return deviceThenCloud(dev.prompt, dev.files, reason, [], cloudRoute, true);   // shrunk code is the best a device-only answer can do
+        if (routing.here === "only_in_cloud" || !fits) {
+          const c = await cloudRoute();
+          return viaCloud(c.prompt, c.files, routing.here === "only_in_cloud" && fits ? REASONS.cloudSetting : REASONS.tooLong, []);
+        }
+        if (avail !== "available") { const c = await cloudRoute(); return viaCloud(c.prompt, c.files, REASONS.unavailable(avail), []); }
+        return deviceThenCloud(dev.prompt, dev.files, REASONS.hereDevice, [], cloudRoute, false);
       }
-      if (routing.here === "only_in_cloud" || !fits) {
-        const c = await cloudRoute();
-        return viaCloud(c.prompt, c.files, routing.here === "only_in_cloud" && fits ? REASONS.cloudSetting : REASONS.tooLong, []);
-      }
-      if (avail !== "available") { const c = await cloudRoute(); return viaCloud(c.prompt, c.files, REASONS.unavailable(avail), []); }
-      return deviceThenCloud(dev.prompt, dev.files, REASONS.hereDevice, [], cloudRoute, false);
-    }
 
-    // scope "repo"
-    const layers = ["structure", "search"];
-    let r = await retrieve(q, loc, { data, structure, search, budgetChars: budgets.device });
-    let prompt = repoPrompt({ question: q, loc, history, context: r.context });
-    if (!fitsDevice(prompt) && r.context) {
-      // The rest of the prompt (question, history, location) took more than its share: retrieve again for what's left.
-      const room = maxChars - RULES.length - (prompt.length - r.context.length);
-      if (room > 200) { r = await retrieve(q, loc, { data, structure, search, budgetChars: room }); prompt = repoPrompt({ question: q, loc, history, context: r.context }); }
-    }
-    const allowed = new Set(r.refs.map(x => normPath(x.file)));
-    const cloudRoute = async () => {
-      const wide = await retrieve(q, loc, { data, structure, search, budgetChars: budgets.cloud });
-      return { prompt: repoPrompt({ question: q, loc, history, context: wide.context }), files: new Set(wide.refs.map(x => normPath(x.file))) };
-    };
-    const deviceOnly = privateMode || routing.repo_retrieved === "only_on_device";
-    if (deviceOnly || !isOnline) {
-      const reason = privateMode ? REASONS.private : !isOnline ? REASONS.offline : REASONS.repoDevice;
-      if (avail !== "available") return fail(privateMode ? "device_unavailable" : isOnline ? "device_unavailable" : "network",
-        privateMode ? privateUnavailable(avail) : isOnline ? "The on-device model isn't available here." : "You're offline and the on-device model isn't available here.", reason);
-      if (privateMode && r.needsTools) {
-        return done({ answer: `I can't answer that privately: ${r.reason} Turn off private mode to let the cloud search the repo.`,
-                      reason, layers, source: null });
+      // scope "repo"
+      const layers = ["structure", "search"];
+      let r = await retrieve(q, loc, { data, structure, search, budgetChars: budgets.device });
+      let prompt = repoPrompt({ question: q, loc, history, context: r.context });
+      if (!fitsDevice(prompt) && r.context) {
+        // The rest of the prompt (question, history, location) took more than its share: retrieve again for what's left.
+        const room = maxChars - RULES.length - (prompt.length - r.context.length);
+        if (room > 200) { r = await retrieve(q, loc, { data, structure, search, budgetChars: room }); prompt = repoPrompt({ question: q, loc, history, context: r.context }); }
       }
-      if (!fitsDevice(prompt)) return fail("device_context_too_long", "This is too long to answer on this device.", reason);
-      return deviceThenCloud(prompt, allowed, reason, layers, cloudRoute, true);
+      const allowed = new Set(r.refs.map(x => normPath(x.file)));
+      const cloudRoute = async () => {
+        const wide = await retrieve(q, loc, { data, structure, search, budgetChars: budgets.cloud });
+        return { prompt: repoPrompt({ question: q, loc, history, context: wide.context }), files: new Set(wide.refs.map(x => normPath(x.file))) };
+      };
+      const deviceOnly = privateMode || routing.repo_retrieved === "only_on_device";
+      if (deviceOnly || !isOnline) {
+        const reason = privateMode ? REASONS.private : !isOnline ? REASONS.offline : REASONS.repoDevice;
+        if (avail !== "available") return fail(privateMode ? "device_unavailable" : isOnline ? "device_unavailable" : "network",
+          privateMode ? privateUnavailable(avail) : isOnline ? "The on-device model isn't available here." : "You're offline and the on-device model isn't available here.", reason);
+        if (privateMode && r.needsTools) {
+          return done({ answer: `I can't answer that privately: ${r.reason} Turn off private mode to let the cloud search the repo.`,
+                        reason, layers, source: null });
+        }
+        if (!fitsDevice(prompt)) return fail("device_context_too_long", "This is too long to answer on this device.", reason);
+        return deviceThenCloud(prompt, allowed, reason, layers, cloudRoute, true);
+      }
+      if (r.needsTools || !fitsDevice(prompt)) return viaTools(REASONS.tools);
+      if (looks) return viaTools(REASONS.look);
+      if (routing.repo_retrieved === "only_in_cloud") { const c = await cloudRoute(); return viaCloud(c.prompt, c.files, REASONS.cloudSetting, layers); }
+      if (avail !== "available") { const c = await cloudRoute(); return viaCloud(c.prompt, c.files, REASONS.unavailable(avail), layers); }
+      return deviceThenCloud(prompt, allowed, REASONS.repoDevice, layers, cloudRoute, false);
     }
-    if (r.needsTools || !fitsDevice(prompt)) return viaTools(REASONS.tools);
-    if (routing.repo_retrieved === "only_in_cloud") { const c = await cloudRoute(); return viaCloud(c.prompt, c.files, REASONS.cloudSetting, layers); }
-    if (avail !== "available") { const c = await cloudRoute(); return viaCloud(c.prompt, c.files, REASONS.unavailable(avail), layers); }
-    return deviceThenCloud(prompt, allowed, REASONS.repoDevice, layers, cloudRoute, false);
   }
 
-  /** Every citation through checkCitation(); on-device answers may only cite files that were in the prompt. */
+  /** Every citation through checkCitation(); on-device answers may only cite files that were in the prompt.
+   *  A module id ("(root)", "doc") isn't a file: a citation of one is dropped, not shown as unverified. */
   async function verify(raw, data, allowedFiles) {
     const out = [];
+    const modules = new Set((data?.index?.modules || []).map(m => normPath(String(m?.module ?? ""))).filter(Boolean));
     for (const c of cleanCitations(raw)) {
       const ref = { file: normPath(c.file), start_line: c.start_line, end_line: c.end_line };
+      const moduleId = ref.file === "(root)" || /^\(.*\)$/.test(ref.file) || modules.has(ref.file);
       let res;
       try { res = await check(ref, data, allowedFiles ? { allowedFiles } : {}); }
       catch (e) { res = { verified: false, problem: `couldn't check: ${String(e?.message || e).slice(0, 120)}` }; }
+      if (moduleId && res?.verified !== true) continue;
       out.push({ ...ref, verified: res?.verified === true, problem: res?.verified === true ? null : (res?.problem || "not verified") });
     }
     return out;

@@ -2,6 +2,7 @@
 // also loads in Node tests, where a CSS import would fail). Colours come from the design tokens in
 // web/src/styles/tokens.css; every text colour here meets WCAG AA (4.5:1) on --surface #161D21:
 //   --text #E6EAE8 14.0:1 · --body #C9D1CD 11.0:1 · --muted #8E9A95 5.9:1 · --accent #5B8CFF 5.4:1
+//   code: --text on --raised and on --page #0F1417 (16.4:1)
 //   --warn #E5A04B 7.7:1 · device teal #5FD0A8 9.0:1 (all still >= 4.8:1 on --raised); white on --accent-fill 4.95:1
 // Phone width: nothing has a fixed width; long paths wrap.
 const CSS = `
@@ -22,7 +23,7 @@ const CSS = `
 .rwc-btn[disabled] { opacity: .5; cursor: default; }
 .rwc-primary { background: var(--accent-fill, #3A6AD9); border-color: var(--accent-fill, #3A6AD9); color: var(--on-accent, #fff); }
 .rwc-primary:hover { background: #2F5BC4; }
-.rwc-btn:focus-visible, .rwc-badge:focus-visible, .rwc a:focus-visible, .rwc-input:focus-visible, .rwc-switch:focus-visible {
+.rwc-btn:focus-visible, .rwc-badge:focus-visible, .rwc a:focus-visible, .rwc-input:focus-visible, .rwc-switch:focus-visible, .rwc-pre:focus-visible {
   outline: 2px solid var(--accent, #5B8CFF); outline-offset: 2px; }
 .rwc-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .rwc-turn { display: grid; gap: 6px; min-width: 0; }
@@ -30,6 +31,14 @@ const CSS = `
   background: var(--raised, #1D262B); color: var(--text, #E6EAE8); overflow-wrap: anywhere; white-space: pre-wrap; }
 .rwc-a { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .rwc-p { margin: 0 0 8px; white-space: pre-wrap; }
+.rwc-list { margin: 0 0 8px; padding-left: 1.4em; display: grid; gap: 4px; white-space: normal; }
+.rwc-list li { overflow-wrap: anywhere; }
+.rwc-code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .85em; padding: 1px 5px; border-radius: 5px;
+  background: var(--raised, #1D262B); color: var(--text, #E6EAE8); overflow-wrap: anywhere; }
+.rwc-pre { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; max-width: 100%; overflow-x: auto; white-space: pre;
+  background: var(--page, #0F1417); color: var(--text, #E6EAE8); border: 1px solid var(--border, #2A353B);
+  font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .82rem; line-height: 1.45; }
+.rwc-pre code { font: inherit; }
 .rwc-pending { margin: 0; color: var(--muted, #8E9A95); font-style: italic; }
 .rwc-error { margin: 0 0 6px; color: var(--warn, #E5A04B); }
 .rwc-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
