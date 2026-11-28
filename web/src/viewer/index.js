@@ -80,7 +80,7 @@ function render() {
     const h2 = main.querySelector("h2");
     if (h2) { h2.setAttribute("tabindex", "-1"); h2.focus({ preventScroll: true }); }
     const crumb = r.sec === "tour" && main.querySelector(".crumbs");   // a tour starts with its map in view
-    if (crumb) crumb.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+    if (crumb) crumb.scrollIntoView({ block: "start" }); else if (!(r.sec === "file" && r.lines)) window.scrollTo(0, 0);
   } else if (S.lastKey === null && r.sec === "tour") {
     const crumb = main.querySelector(".crumbs");
     if (crumb) crumb.scrollIntoView({ block: "start" });
@@ -205,7 +205,15 @@ async function boot() {
   $("brand-repo").textContent = d.repo;
   $("nav").replaceChildren(...SECTIONS.map(([sid, label]) => h("li", null, h("a", { href: "#" + sid, "data-sec": sid, text: label }))));
   onVisible(visible => setLocation({ visible }));
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#file/") && document.body.classList.contains("chat-open") &&
+        window.matchMedia("(max-width: 1180px)").matches) {
+      document.body.classList.remove("chat-open");
+      const toggle = $("chat-toggle");
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    }
+    render();
+  });
   document.addEventListener("keydown", onKey);
   for (const mq of [narrow, phone, reduceMotion]) if (mq.addEventListener) mq.addEventListener("change", render);
   render();

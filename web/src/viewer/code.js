@@ -104,6 +104,10 @@ export function codeView(ref, opts = {}) {
     const fig = codeBlock(lines, ref, opts);
     box.replaceChildren(fig.el);
     if (opts.track !== false && fig.pre) { current = { pre: fig.pre, from: fig.from, to: fig.to }; schedule(); }
+    if (opts.scroll && fig.pre) {
+      const first = fig.pre.querySelector(".cited");
+      if (first) first.scrollIntoView({ block: "center" });
+    }
   }, () => {
     if (!box.isConnected) return;
     box.replaceChildren(codeFallback(ref, S.wt.offline
