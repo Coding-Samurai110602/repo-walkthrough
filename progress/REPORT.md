@@ -1,5 +1,23 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 46: PR #50 merged; session summary (Nov 27, late night)
+
+- **PR #50 merged** (pr-steward, 8c6ff19, 9:20 PM EST). Issues #46, #45 and #49 are closed.
+  CI on main: web `ℹ tests 409 / ℹ pass 385 / ℹ fail 0 / ℹ skipped 24`; rules `ℹ tests 24 / ℹ pass 24`.
+- The steward opened Issue #51 for its lows: (a) removing a failed flow stop's entry depends on the exact
+  text flows.js writes (tests build it by hand); (b) `stats.module_tours` isn't recounted after edits.
+- The steward deleted `abhishek-polish` on GitHub (`gh pr merge` hit the detached HEAD before its delete).
+- Merge log row added; main merged into `abhishek` for #32.
+
+| Item | PR | Result |
+|---|---|---|
+| Issue 46: regex-audit timing under load | #50 | merged; closed |
+| Issue 45: flows lows (dedupe, one normaliser, flow stops editable) | #50 | merged; closed |
+| PR #40's L1–L3 → Issue 49 | #50 | Issue opened, fixed, merged; closed |
+
+- **No deploys and no real AI calls.** `../rw-run` and port 5173 not touched (own dev server on 5174).
+- Left for Abhishek: remove `../rw-polish`; Issue #51; #34 signed-in check; #32/#37 wait for Ashish.
+
 ## Checkpoint 45: PR #50 open (Nov 27, late night)
 
 - Reviewer: no HIGH/MEDIUM. Two LOWs fixed (ccd639b): the full re-search every 8th tick now tries only

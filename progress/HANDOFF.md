@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, late night (REPORT.md checkpoint 41).
+**Last checkpoint:** Fri Nov 27, late night (REPORT.md checkpoint 46).
 
 ## Machine state (local, not in git)
 
@@ -77,10 +77,9 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. All items on Abhishek's work list are done:
-- Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47), 41 home page + polish (PR #48). All merged by the steward.
-Local worktrees of merged branches (safe to remove): ../rw-fixes, ../rw-gen, ../rw-flows, ../rw-viewer, ../rw-home.
-Remote branches to delete by hand (steward deletes refused): abhishek-fixes, abhishek-gen, abhishek-flows, abhishek-viewer-design, abhishek-home-polish.
+Nothing is being built. All items on Abhishek's work lists are done:
+- Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47), 41 home page + polish (PR #48), 46 + 45 + 49 (PR #50, 8c6ff19). All merged by the steward.
+- Abhishek deleted the older merged branches and worktrees. `abhishek-polish` is deleted on GitHub; the local worktree `../rw-polish` (branch `abhishek-polish`) is safe to remove: `git worktree remove ../rw-polish && git branch -D abhishek-polish`.
 
 ## Work list (plan.md section 7)
 
@@ -125,6 +124,9 @@ Remote branches to delete by hand (steward deletes refused): abhishek-fixes, abh
   build test failed on a fresh checkout).
 
 ## Open Issues
+
+- #51 Low findings from PR #50 (flow unsupported-entry format coupling; module_tours not recounted)
+- #34 (signed-in check), #37 and #32 (wait for Ashish), #25 items 1 and 5, #24, #22, #4, #1
 
 - #1 Fixture licenses (decision needed: Abhishek)
 - #4 `checkCitation` returning the normalised path (interface; needs Ashish)
