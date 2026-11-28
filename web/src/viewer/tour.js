@@ -5,6 +5,7 @@ import { h } from "./dom.js";
 import { S, phone, narrow } from "./state.js";
 import { refEl, fileHref, mapHref, moduleHref, flowHref, modTourHref, needPart, partStatus } from "./links.js";
 import { repoModel, moduleFilesModel, mapMode, modeTools, mapLegend, levelList, use3D, graphLinks, drawMap } from "./map.js";
+import { routeOrder } from "./layout.js";
 import { codeView } from "./code.js";
 import { creatorNote } from "./notes.js";
 import { crumbs, sectionHead, empty, viewMissing } from "./views.js";
@@ -180,11 +181,13 @@ function viewTour(ctx, si) {
   ];
   const tools = h("div", { class: "map-tools", style: "margin:12px 0 0" }, modeTools(mm));
   const dotWord = ctx.unit === "file" ? "file" : "module";
-  const legend = mapLegend(true, !(mm.mode === "3d" && !onPhone), { dot: dotWord });
+  const legend = mapLegend(true, !(mm.mode === "graph" && !onPhone), { dot: dotWord });
   const list = levelList(model, ids, { title: ctx.unit === "file" ? "Files and imports as a list" : "Modules and imports as a list", module: ctx.module });
 
-  if (mm.mode === "3d" && !onPhone) {
-    const ctl = use3D({ key: ctx.key + ":" + S.showAllMap + ":" + (mm.flat ? "flat" : "3d"), kind: "tour", flat: mm.flat, model, ids,
+  if (mm.mode === "graph" && !onPhone) {
+    // the stops' nodes in stop order: the graph lays them out along an arc so the route has no loops
+    const path = routeOrder(f.stops.map(on));
+    const ctl = use3D({ key: ctx.key + ":" + S.showAllMap, kind: "tour", depth: mm.depth, model, ids, path,
       links: graphLinks(model, ids, pairs), bg: "#0F1417",
       onNode: id => {
         const k = f.stops.findIndex(x => on(x) === id);

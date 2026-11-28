@@ -3,10 +3,18 @@
 export const MAX_NODES = 150;   // SPEC.md "Viewer v2": a level shows at most 150 nodes, then 2D boxes and the list
 export const MAX_STUBS = 16;    // cross-module stubs drawn per level; the rest are in the list
 
-// Map colours. Import links are a muted teal: 6.21:1 on --page, 5.71:1 on --surface, and clearly
-// apart from the neutral dots, the tour blue and the warning amber.
+// Map colours: one palette for the graph (Flat and 3D) and the 2D boxes (Issue 39). Contrast measured
+// with colour.js against --surface #161D21 / --page #0F1417 (test/viewer/colour.test.js checks them):
+//   node #B4C0BB 9.6:1 (dots, box outlines); link #5CC2B4 8.1:1 (import arrowheads, the bright end of a
+//   line; the dim end #2F6A63 is only the start of the gradient); route #82A8FF 7.3:1; route ahead
+//   #6278B4 3.9:1 (>= 3:1 for graphics); box sub-text #B4BEB9 on box fill #1D262B 8.5:1.
 export const COL = { accent: "#5B8CFF", fill: "#3A6AD9", warn: "#E5A04B",
-                     link: "#4FA39A", particle: "#8FD3C9", routeAhead: "#4E67AA" };   // route ahead: 3.39:1 on --page
+                     node: "#B4C0BB", nodeEmpty: "#66726D",
+                     link: "#5CC2B4", linkDim: "#2F6A63", glow: "#C6F6EF",
+                     route: "#82A8FF", routeDim: "#30508F", routeGlow: "#DCE6FF",
+                     routeAhead: "#6278B4", routeAheadDim: "#2B3760",
+                     boxFill: "#1D262B", boxText: "#E6EAE8", boxSub: "#B4BEB9", stubFill: "#161D21",
+                     visFill: "#22314A" };
 
 export const S = {
   wt: null,            // WalkthroughData
@@ -14,7 +22,8 @@ export const S = {
   owner: "",           // creator's display name, for "Note from <name>"
   savedAt: null,       // offline copy date
   source: "", commit: "", links: false, fetchable: false, moduleIds: [],
-  showAllMap: false, showAllModules: false, lastKey: null, view: "flat",   // 'flat' (default) | '3d' | 'svg'
+  showAllMap: false, showAllModules: false, lastKey: null, view: "graph",   // 'graph' (default) | 'svg' (2D boxes)
+  depth: false,         // the graph's "3D" switch: false = Flat (default)
   sheetCollapsed: false,
   partCache: new Map(), need: new Set(),
   render: () => {},     // set by index.js
