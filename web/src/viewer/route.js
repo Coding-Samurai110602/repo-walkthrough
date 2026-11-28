@@ -64,11 +64,12 @@ export function parseRoute(hash, c) {
   }
   if (head === "file" && rest.length) {
     const last = rest[rest.length - 1];
-    const lm = /^(.+):(\d+)-(\d+)$/.exec(last);
+    const lm = /^(.+):(\d{1,7})-(\d{1,7})$/.exec(last);
     if (lm) {
       const segs = rest.slice(0, -1).concat(lm[1]);
       const a = +lm[2], b = +lm[3];
-      return { sec: "file", nav: "map", segs, lines: { start: Math.min(a, b), end: Math.max(a, b) } };
+      const start = Math.max(1, Math.min(a, b)), end = Math.max(1, Math.max(a, b));
+      return { sec: "file", nav: "map", segs, lines: { start, end } };
     }
     return { sec: "file", nav: "map", segs: rest };
   }

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { getLocation, onLocation, setLocation, replaceLocation } from "../../src/viewer/location.js";
 import { getLocation as fakeGet } from "../../src/fakes/location.js";
 import { parseRoute, locationFor } from "../../src/viewer/route.js";
+import { fileRangeHref } from "../../src/viewer/links.js";
 
 const KEYS = ["commit", "file", "folder", "module", "repo", "symbol", "tour", "view", "visible", "walkthrough"];
 
@@ -86,9 +87,13 @@ test("file route with a line range: #file/<path>:<start>-<end>", () => {
   assert.deepEqual(r.segs, ["src", "api", "command.go"]);
   assert.deepEqual(r.lines, { start: 812, end: 830 });
 
-  // reversed order normalises to start < end
+  // reversed order normalises to start ≤ end
   const rev = parseRoute("#file/src/api/command.go:830-812", ctx);
   assert.deepEqual(rev.lines, { start: 812, end: 830 });
+
+  // :0 clamps to 1
+  const zero = parseRoute("#file/main.go:0-5", ctx);
+  assert.deepEqual(zero.lines, { start: 1, end: 5 });
 
   // single-segment path
   const r2 = parseRoute("#file/main.go:1-10", ctx);
@@ -105,6 +110,24 @@ test("file route with a line range: #file/<path>:<start>-<end>", () => {
   assert.equal(sym.sec, "file");
   assert.deepEqual(sym.segs, ["src", "api", "routes.py", "handle_query"]);
   assert.equal(sym.lines, undefined);
+});
+
+test("fileRangeHref: produces #file/<path>:<start>-<end>, round-trips through parseRoute", () => {
+  assert.equal(fileRangeHref("src/api/command.go", 812, 830), "#file/src/api/command.go:812-830");
+
+  // path with special characters round-trips
+  const href = fileRangeHref("src/my file.go", 1, 10);
+  assert.ok(href.startsWith("#file/"), "must be a file hash");
+  const r = parseRoute(href, ctx);
+  assert.equal(r.sec, "file");
+  assert.deepEqual(r.lines, { start: 1, end: 10 });
+  assert.equal(r.segs.join("/"), "src/my file.go");
+
+  // path with brackets round-trips
+  const href2 = fileRangeHref("src/[id]/route.ts", 5, 15);
+  const r2 = parseRoute(href2, ctx);
+  assert.deepEqual(r2.lines, { start: 5, end: 15 });
+  assert.equal(r2.segs.join("/"), "src/[id]/route.ts");
 });
 
 test("tour locations: kind, module, flow index, title, 1-based stop and count", () => {
