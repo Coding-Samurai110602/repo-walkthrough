@@ -29,7 +29,7 @@ SPEC.md ever disagree, SPEC.md wins, and whoever notices opens an Issue.
 | Layer 3 answerer, publish + rules, library, Hosting, demo walkthroughs | not started | Abhishek |
 | Extension fixes (fix-list items 1–3) | **merged** (PR #6, after it was reopened); signed-in check is manual (Issue #11) | Abhishek |
 | Phase 1 workflow made manual-only | done (Issue #2, by Abhishek) | Abhishek |
-| On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | not started; unblocked (foundation merged as PR #3; start with section 6, steps 1 and 1b) | Ashish |
+| On-device wrapper, Layers 1–2, `retrieve()`, router, chat panel | spike done (Issue #52); on-device wrapper in review (branch `ashish-ondevice`); Layers 1–2, `retrieve()`, router and panel not started | Ashish |
 
 **Blockers:** none. Open decisions: #1 (fixture licenses), #4 (`checkCitation` returning the normalised path).
 
