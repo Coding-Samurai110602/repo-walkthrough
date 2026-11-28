@@ -16,6 +16,7 @@ import { classifyError } from "../ai/quota.js";
 import { usageOf } from "../ai/usage.js";
 import { refProblem } from "../ai/grounding.js";
 import { msToPacificMidnight } from "./pause.js";
+import { moduleCover, tourPlan } from "./workplan.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -34,6 +35,7 @@ const CHUNK_OVERLAP = 40;       // lines of overlap between consecutive chunks
 const DOC_HEAD_LINES = 300;     // first N lines for doc/config summary
 const MAX_MODULE_TOUR_STOPS = 12;
 const NOTE_QUOTE_CHARS = 700;   // child note quoted in parent prompt
+const MAX_CHILDREN_LISTED = 60;   // pipeline.py: a prompt lists at most this many children
 
 // ---------------------------------------------------------------- helpers
 
@@ -354,16 +356,15 @@ async function explainModule(moduleId, map, filledNotes, limiter, model) {
     if (toMod === moduleId) usedBy.set(fromMod, (usedBy.get(fromMod) || 0) + 1);
   }
 
-  // Top folders of the module
-  const topFolders = (m.folders || []).filter(fp => {
-    const fo = map.folders[fp];
-    return fo && (!fo.parent || !(m.folders || []).includes(fo.parent));
-  });
-
-  const folderSummaries = topFolders.map(fp => ({
-    path: fp,
-    plain: filledNotes.folders.get(fp)?.plain || "",
-  }));
+  // Written from the module's own material only (moduleCover, a port of workplan.py module_cover):
+  // folders wholly inside it, and its own files in folders it shares, like the root (Issue 36).
+  const folderSummaries = [];
+  for (const [kind, x] of moduleCover(map, moduleId)) {
+    const n = kind === "folder" ? filledNotes.folders.get(x) : filledNotes.files.get(x);
+    if (n?.plain) folderSummaries.push({ path: kind === "folder" ? `folder ${x || "(root)"}/` : `file ${x}`, plain: n.plain });
+  }
+  if (!folderSummaries.length) return { plain: "", how_it_fits: "", technical: "" };   // nothing in it is explained
+  folderSummaries.splice(MAX_CHILDREN_LISTED);
 
   const modSpec = {
     id: moduleId,
@@ -427,10 +428,8 @@ async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, m
   const m = map.modules[moduleId];
   if (!m) return [];
 
-  // Get tour_order: at most MAX_MODULE_TOUR_STOPS files
-  const tourOrder = (m.tour_order || [])
-    .filter(p => map.files[p] && map.files[p].lines > 0 && map.files[p].explain !== "skip")
-    .slice(0, MAX_MODULE_TOUR_STOPS);
+  // Stop files: tour_order, code first, tests left out when there is other code (tourPlan, Issue 36)
+  const tourOrder = tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS).stops;
 
   if (!tourOrder.length) return [];
 
@@ -669,7 +668,7 @@ export async function generate(map, opts = {}) {
       const note = await explainModule(moduleId, map, filledNotes, limiter, model);
       filledNotes.modules.set(moduleId, note);
       if (note._usage) stats.tokens += (note._usage.input || 0) + (note._usage.output || 0);
-      stats.modules++;
+      if (note.plain) stats.modules++;   // a module with nothing explained in it is skipped, as in Phase 1
     } catch (e) {
       const { kind } = classifyError(e);
       if (kind === "daily_quota") throw e;
@@ -714,7 +713,6 @@ export async function generate(map, opts = {}) {
       ...(filledNotes.folders.get(fp) || { plain: "", technical: "" }),
     }));
 
-    const tourOrder = (m.tour_order || []).filter(p => map.files[p] && map.files[p].lines > 0);
     const cleanStops = tourStops.map(s => {
       const { _filePath, _usage, _source, ...rest } = s;
       return rest;
@@ -726,7 +724,7 @@ export async function generate(map, opts = {}) {
       title: `Tour of ${moduleId}`,
       summary: "",
       stops: cleanStops,
-      also_in_module: tourOrder.slice(MAX_MODULE_TOUR_STOPS),
+      also_in_module: tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS).also,
     } : null;
 
     const modOf = (p) => map.files[p]?.module;
