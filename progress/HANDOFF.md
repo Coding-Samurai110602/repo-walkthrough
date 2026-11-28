@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Sat Nov 28 (REPORT.md checkpoint 54).
+**Last checkpoint:** Sat Nov 28, ~12:50 AM (REPORT.md checkpoint 54; PR #72 description for the hey work).
 
 ## Machine state (local, not in git)
 
@@ -81,7 +81,7 @@ Nothing is being built. All items on Abhishek's work lists are done:
 - Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47), 41 home page + polish (PR #48), 46 + 45 + 49 (PR #50, 8c6ff19). All merged by the steward.
 - Issue 53 (Studio hang with the extension): PR #54, 890d113. Remote `abhishek-zipfix` not deleted (refused for the steward): `git push origin --delete abhishek-zipfix`; local worktree `../rw-zipfix` safe to remove.
 - Cobra items (Issues 56, 57, 58): PR #61, merged by Abhishek (c2d5793); merge log written, main merged into `abhishek`, `../rw-cobra` and the branch removed. Lows in Issue #63.
-- hey items (in progress): worktree `../rw-hey`, branch `abhishek-hey`; REPORT checkpoints go in the PR while another session writes REPORT.md.
+- hey items (Issues 66–70): PR #72, merged by the steward (04966ef); merge log written, main merged into `abhishek`, `../rw-hey` removed. Lows in Issue #73. Checkpoints for this work are in the PR description (another session was writing REPORT.md).
 - Abhishek deleted the older merged branches and worktrees. `abhishek-polish` is deleted on GitHub; the local worktree `../rw-polish` (branch `abhishek-polish`) is safe to remove: `git worktree remove ../rw-polish && git branch -D abhishek-polish`.
 
 ## Work list (plan.md section 7)
@@ -128,6 +128,7 @@ Nothing is being built. All items on Abhishek's work lists are done:
 
 ## Open Issues
 
+- #73 Low findings from PR #72 (readmeHead keeps \r on CRLF; no DOM test for start cards / Written-by)
 - #63 Low findings from PR #61 (oneLine at "e.g.", schema.py directories description, push(...) in viewFolders)
 - #55 Low findings from PR #54 (KB without total, resolveRef ignores abort, refused-origin error best effort)
 - #51 Low findings from PR #50 (flow unsupported-entry format coupling; module_tours not recounted)
