@@ -1,5 +1,20 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 51: cobra items, step 1 (Issue 56, flows for libraries) (Nov 28)
+
+- Issues #56 (flows), #57 (folder notes), #58 (file tree) opened. Worktree `../rw-cobra` on
+  `abhishek-cobra` from origin/main (890d113).
+- **Issue 56:** `flowCandidates(map)` in `web/src/studio/flows.js`: entry points, each module's
+  `entry_files`, then the most-imported code files (ties: more lines), no tests / text / Makefiles,
+  at most 20, paths as in the map. The planner prompt lists them and says to choose `entry_file`
+  only from the list. `keepPlanned` matches a path that isn't in the map by file name (a candidate
+  first, else the only file with that name) and logs it; else it is left out and logged. Notes now
+  say "entry file not in the repo" and "title missing or repeated" separately.
+  - cobra's list starts command.go (imported by 11), cobra.go (2), doc/man_docs.go (1), then the
+    largest code files.
+  - Tests with the cobra fixture and a scripted fake: candidates; basename match / ambiguous / left out;
+    `generate()` on the cobra map gets 1 flow from a guessed `spf13/cobra/command.go`. No real AI calls.
+
 ## Checkpoint 50: PR #54 merged; session summary (Nov 27, 11:52 PM EST)
 
 - **PR #54 merged** (pr-steward, 890d113). Issue #53 closed. CI on main: web `ℹ tests 423 / ℹ pass 399 /
