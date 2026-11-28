@@ -192,6 +192,13 @@ test("offline (navigator.onLine false) fails fast as network without calling the
   }
 });
 
+test("a 401 App Check refusal (Safari, unregistered debug token) gets the App Check message (Issue 52)", async () => {
+  const e401 = Object.assign(new Error("[401 ] Firebase App Check token is invalid."),
+    { name: "FirebaseError", code: "fetch-error", customErrorData: { status: 401, statusText: "", errorDetails: [] } });
+  const { p } = await ask([errorTurn(e401)]);
+  await assert.rejects(p, (e) => e instanceof AnswerError && e.kind === "app_check" && /App Check/.test(e.message));
+});
+
 test("other SDK errors keep their classifyError kind", async () => {
   for (const kind of ["app_check", "server", "not_enabled"]) {
     const { p } = await ask([errorTurn(kind)]);
