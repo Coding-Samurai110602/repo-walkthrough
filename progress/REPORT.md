@@ -1,5 +1,16 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 49: Issue 53 reviewed; PR #54 open (Nov 28)
+
+- Reviewer: no HIGH. Two MEDIUMs fixed (023a624): the extension now sends `{type: "accepted"}` before asking
+  codeload (the 20 s limit no longer includes codeload's cold-archive time) and `{type: "progress"}` every
+  5 s (the 60 s stall timer resets on any message). LOWs fixed: postMessage in a try; a zip with no commit
+  comment falls back to trees; SPEC wording (the zip is read on the page). Other LOWs answered in the PR.
+- Full web suite `ℹ tests 423 / ℹ pass 319 / ℹ fail 0 / ℹ skipped 104`. Production-build browser check
+  re-run on the new code at the mapped hosted origin: zip 0.4 s; silent stub → trees after 21.7 s with the
+  log line; Cancel at 3.0 s, no fallback.
+- **PR #54** opened (Closes #53). Handed to the pr-steward.
+
 ## Checkpoint 48: Issue 53 tested in headless Chrome (Nov 28)
 
 Setup: the real hosted origin. Headless Chrome mapped `repo-walkthrough.web.app` to a local HTTPS
