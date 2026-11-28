@@ -217,7 +217,7 @@ function runScanner(files, opts, signal) {
 }
 
 // ---------------------------------------------------------------- generate (steps 4-5)
-const PHASE_ITEMS = { files: "file", folders: "folder", modules: "module", module_tours: "tour" };
+const PHASE_ITEMS = { files: "file", folders: "folder", modules: "module", module_tours: "tour", flows: "flow" };
 
 /**
  * Run (or re-run) generation over run.map. Every call goes through the call cache, so Resume
@@ -234,7 +234,7 @@ async function generateRun({ offline }) {
   progress.phase("folders", "waiting", { total: folders, done: 0 });
   progress.phase("modules", "waiting", { total: modules, done: 0 });
   progress.phase("module_tours", "waiting", { total: modules, done: 0 });
-  progress.phase("flows", "skipped", { detail: "not in this version" });
+  progress.phase("flows", "waiting");   // the planner decides how many (at most 8)
   progress.phase("assemble", "waiting");
   say("run-status", offline ? "Building what's done from saved notes…" : "Generating…");
 
@@ -271,6 +271,8 @@ async function generateRun({ offline }) {
         if (!evt.cached) progress.log("model_call",
           `#${evt.call_id} ${evt.stage} · ${evt.tokens || "—"} tokens · wait ${evt.gate_wait_s.toFixed(1)} s · ` +
           `${evt.duration_s.toFixed(1)} s${evt.attempts > 1 ? ` · ${evt.attempts} attempts` : ""}`, { source: evt.source });
+      } else if (evt.type === "log" && evt.message) {
+        progress.log("log", String(evt.message));
       } else if (evt.type === "run_paused") {
         progress.log("warn", `run_paused: ${evt.reason}, ${evt.done} done, ${evt.remaining} remaining`);
       }
@@ -287,7 +289,9 @@ async function generateRun({ offline }) {
         progress.item(phase, label, "done");
         progress.log("item", `${PHASE_ITEMS[phase] || phase} ${label}`);
       }
-      progress.phase(phase, total > 0 && done >= total ? "done" : "started", { done, total });
+      // flows: the planner may keep none (or fail); that phase is then finished with 0 items
+      const finishedPhase = total > 0 ? done >= total : phase === "flows" && total === 0;
+      progress.phase(phase, finishedPhase ? "done" : "started", { done, total });
     },
   })]);
   } finally {
