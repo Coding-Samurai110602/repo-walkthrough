@@ -19,6 +19,10 @@ import { tourCtx, viewTourRoute, sheetRoot } from "./tour.js";
 import { masthead, viewOverview, viewFolders, viewMap, viewLevel, viewModules, viewModulePage, viewFile, viewMissing,
          viewTours, viewGlossary, viewFirstSteps } from "./views.js";
 import { loadWalkthrough, saveOfflineCopy, walkthroughMeta, NOT_AVAILABLE } from "../data/index.js";
+import { chatHook } from "./chat-hook.js";
+
+// The chat panel (Issue 22): a lazy chunk, and an empty glob while web/src/chat/ is not there yet.
+const mountChat = chatHook(import.meta.glob("../chat/index.js"));
 
 export { getLocation, onLocation } from "./location.js";
 
@@ -184,6 +188,7 @@ async function boot() {
   }
   const meta = walkthroughMeta(wt);
   S.wt = wt;
+  mountChat($("chat-slot"), wt);   // the chat gets what the viewer loaded: mountChat(slot, { data: wt })
   S.owner = meta.ownerName;
   S.savedAt = meta.savedAt;
   S.data = normaliseIndex(wt.index, S.owner);

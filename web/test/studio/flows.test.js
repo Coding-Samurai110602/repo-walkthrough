@@ -2,6 +2,8 @@
 // the one retry, the quota pause. Scripted fake models only; no real AI calls.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fixtureMap } from "../helpers.js";
+import { flowCandidates, MAX_FLOW_CANDIDATES } from "../../src/studio/flows.js";
 import { makeTracerTools, keepPlanned, jaccard, MAX_FLOWS, MAX_TOOL_ROUNDS, READ_MAX_LINES, TRACER_TOOLS } from "../../src/studio/flows.js";
 import { generate } from "../../src/studio/generate.js";
 import { makeFakeError } from "../../src/fakes/models.js";
@@ -74,7 +76,7 @@ test("keepPlanned: entry file must be in the map, titles unique, at most MAX_FLO
   assert.equal(flows.length, MAX_FLOWS);
   assert.deepEqual(flows[0], { title: "How does a command run?", entry: "main.go" });
   assert.equal(flows[1].entry, "cmd/run.go");
-  assert.deepEqual(notes, ["2 left out: entry file not in the repo or repeated", "3 over the cap of 8 left out"]);
+  assert.deepEqual(notes, ["1 left out: entry file not in the repo", "1 left out: title missing or repeated", "3 over the cap of 8 left out"]);
   assert.equal(jaccard(new Set(["a", "b"]), new Set(["b", "c"])), 1 / 3);
   assert.equal(jaccard(new Set(), new Set()), 0);
 });
@@ -255,4 +257,82 @@ test("generate(): the duplicate check uses files the code resolved, not the mode
   const { index } = await generate(miniMap(), { model: fake, codeFiles, setting: settings });
   assert.deepEqual(index.flows.map(f => f.title), ["How does a command run?"]);
   assert.ok(!index.unsupported.some(u => /ghost/.test(u)), "the duplicate is dropped before its stops are checked");
+});
+
+// ---------------------------------------------------------------- Issue 56: libraries with no entry points
+
+test("flowCandidates on cobra (a library, no entry points): most-imported code first, no tests, paths as in the map", () => {
+  const map = fixtureMap("cobra");
+  assert.deepEqual(map.entry_points, []);
+  const c = flowCandidates(map);
+  assert.ok(c.length > 0 && c.length <= MAX_FLOW_CANDIDATES);
+  assert.deepEqual(c.slice(0, 3).map(x => x.path), ["command.go", "cobra.go", "doc/man_docs.go"]);
+  assert.match(c[0].why, /^imported by 11 files$/);
+  for (const x of c) {
+    assert.ok(Object.hasOwn(map.files, x.path), x.path);
+    assert.ok(!/_test\.go$/.test(x.path), `no tests: ${x.path}`);
+    assert.notEqual(map.files[x.path].language, "text");
+  }
+  assert.ok(!c.some(x => x.path === "Makefile"));
+});
+
+test("keepPlanned: a guessed path is matched by file name (a candidate first), else left out, and each case is logged", () => {
+  const map = fixtureMap("cobra");
+  const candidates = flowCandidates(map);
+  const { flows, notes, logs } = keepPlanned(map, [
+    { title: "How does Execute run a command?", entry_file: "cobra/command.go" },   // cobra's own guess style
+    { title: "How are man pages made?", entry_file: "docs/man_docs.go" },
+    { title: "Invented", entry_file: "cmd/cobra/main.go" },
+  ], MAX_FLOWS, candidates);
+  assert.deepEqual(flows, [{ title: "How does Execute run a command?", entry: "command.go" },
+                           { title: "How are man pages made?", entry: "doc/man_docs.go" }]);
+  assert.deepEqual(notes, ["1 left out: entry file not in the repo"]);
+  assert.equal(logs.length, 3);
+  assert.match(logs[0], /"cobra\/command\.go" is not in the repo; using command\.go \(same file name\)/);
+  assert.match(logs[2], /"cmd\/cobra\/main\.go" is not in the repo; left out/);
+  // a guess never lands on a file a flow can't start at (a test, text): "docs/README.md" is left out
+  const readme = keepPlanned(map, [{ title: "r", entry_file: "docs/README.md" }], MAX_FLOWS, candidates);
+  assert.deepEqual(readme.flows, []);
+  // two files with that name and neither (or both) in the list: ambiguous, left out
+  const code = (path) => ({ path, kind: "code", language: "go" });
+  const two = { files: { "a/x.go": code("a/x.go"), "b/x.go": code("b/x.go") } };
+  const r = keepPlanned(two, [{ title: "t", entry_file: "c/x.go" }]);
+  assert.deepEqual(r.flows, []);
+  assert.match(r.logs[0], /2 files are named x\.go/);
+});
+
+test("generate() on the cobra map: the planner sees the candidate list and cobra gets a flow", async () => {
+  const map = fixtureMap("cobra");
+  const cobraCode = new Map(Object.values(map.files).filter(f => f.lines > 0)
+    .map(f => [f.path, Array.from({ length: f.lines }, (_, i) => `// ${f.path} line ${i + 1}`).join("\n")]));
+  let planPrompt = "";
+  const fake = scripted({
+    plan: { reasoning: "a library: the public API's main path", flows: [{ title: "What happens when a program calls Execute?", entry_file: "spf13/cobra/command.go" }] },
+    drafts: () => ({ summary: "From Execute to the command's Run.", stops: [stop({ file: "command.go" }), stop({ file: "args.go" })] }),
+  });
+  const gen = fake.generateContent.bind(fake);
+  fake.generateContent = (req) => { const t = textOf(req); if (t.startsWith("Here is the map of a repository")) planPrompt = t; return gen(req); };
+  const logs = [];
+  const { index } = await generate(map, { model: fake, codeFiles: cobraCode, setting: settings,
+    onEvent: (e) => { if (e.type === "log") logs.push(e.message); } });
+  assert.match(planPrompt, /Files a flow may start at \(choose entry_file only from this list, copied exactly\):\n- command\.go \(module \(root\); imported by 11 files\)/);
+  assert.equal(index.flows.length, 1);
+  assert.equal(index.flows[0].stops[0].ref.file, "command.go");
+  // Issue 57: every folder's note reaches index.directories (the Folders page), root first
+  assert.equal(index.directories.length, Object.keys(map.folders).length);
+  assert.equal(index.directories.length, 8);
+  assert.deepEqual(index.directories[0], { path: "", purpose: "About it." });
+  assert.ok(index.directories.some(d => d.path === "doc"));
+  assert.ok(!index.unsupported.some(u => /^Flows: .*left out/.test(u)), index.unsupported.join("\n"));
+  assert.ok(logs.some(l => /"spf13\/cobra\/command\.go" is not in the repo; using command\.go \(same file name\)/.test(l)),
+    logs.filter(l => /flow/.test(l)).join("\n"));
+});
+
+test("flowCandidates lists every entry point the prompt names, even past the cap of 20", () => {
+  const files = {};
+  const entry_points = [];
+  for (let i = 0; i < 30; i++) { const p = `cmd/t${i}/main.go`; files[p] = { path: p, kind: "code", language: "go", module: `cmd/t${i}`, lines: 10 }; entry_points.push(p); }
+  files["lib/core.go"] = { path: "lib/core.go", kind: "code", language: "go", module: "lib", lines: 500, imported_by: ["x"] };
+  const c = flowCandidates({ files, entry_points, modules: {} });
+  assert.equal(c.filter(x => x.why === "entry point").length, 30);
 });

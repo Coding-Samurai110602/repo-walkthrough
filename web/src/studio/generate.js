@@ -19,6 +19,7 @@ import { msToPacificMidnight } from "./pause.js";
 import { moduleCover, tourPlan } from "./workplan.js";
 import { runFlows } from "./flows.js";
 import { repoPath } from "./paths.js";
+import { directoryLines } from "../data/directories.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -35,6 +36,8 @@ import {
 const CHUNK_LINES = 500;        // files longer than this are chunked
 const CHUNK_OVERLAP = 40;       // lines of overlap between consecutive chunks
 const DOC_HEAD_LINES = 300;     // first N lines for doc/config summary
+const README_HEAD_LINES = 150;  // first N lines of the README for the overview (Phase 1 assemble_task)
+const README_LINE_CHARS = 400;  // each cut like Phase 1 RepoView.read_lines(max_line_chars=400)
 const MAX_MODULE_TOUR_STOPS = 12;
 const NOTE_QUOTE_CHARS = 700;   // child note quoted in parent prompt
 const MAX_CHILDREN_LISTED = 60;   // pipeline.py: a prompt lists at most this many children
@@ -545,7 +548,19 @@ async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, m
 
 // ---------------------------------------------------------------- phase: assemble
 
-async function assembleWalkthrough(map, filledNotes, limiter, model) {
+/** map.readme is the README's path; the assemble prompt needs its text: the first 150 lines, each cut
+ *  to 400 characters, as Phase 1 walkthrough/pipeline.py assemble_task did. "" when there is none. */
+export function readmeHead(map, codeFiles) {
+  const text = map.readme ? getCodeText(codeFiles, map.readme, 1, README_HEAD_LINES) : null;
+  if (!text) return "";
+  return text.split("\n").map(l => {
+    if (l.length <= README_LINE_CHARS) return l;
+    const cps = Array.from(l);   // code points, as Python counts them
+    return cps.length <= README_LINE_CHARS ? l : cps.slice(0, README_LINE_CHARS).join("") + " …[line cut]";
+  }).join("\n");
+}
+
+async function assembleWalkthrough(map, filledNotes, limiter, model, codeFiles) {
   const moduleNotes = [...filledNotes.modules.entries()].map(([id, n]) => ({
     module: id, plain: n.plain || "", how_it_fits: n.how_it_fits || "", technical: n.technical || "",
   }));
@@ -556,7 +571,7 @@ async function assembleWalkthrough(map, filledNotes, limiter, model) {
   const ctx = {
     repo: map.root_name || "(repo)",
     tree: map.tree || "",
-    readme: map.readme || "",
+    readme: readmeHead(map, codeFiles),
     folderNotes,
     moduleNotes,
   };
@@ -781,7 +796,7 @@ export async function generate(map, opts = {}) {
   let glossaryData = [], firstStepsData = [];
 
   try {
-    const { data, usage } = await assembleWalkthrough(map, filledNotes, limiter, model);
+    const { data, usage } = await assembleWalkthrough(map, filledNotes, limiter, model, codeFiles);
     overviewData = data.overview || overviewData;
     glossaryData = (data.glossary || []).slice(0, 12).map(g => ({
       term: g.term, meaning: g.definition || g.meaning || "", ref: null,
@@ -873,7 +888,8 @@ export async function generate(map, opts = {}) {
       stack: overviewData.stack || [],
       how_to_run: overviewData.how_to_run || [],
     },
-    directories: [],  // populated from folders by the viewer
+    // One line per folder from the folder notes (Issue 57); the viewer used to get nothing here.
+    directories: directoryLines(Object.values(map.folders).map(f => ({ path: f.path, plain: filledNotes.folders.get(f.path)?.plain }))),
     glossary: glossaryData,
     first_steps: firstStepsData,
     modules: moduleSummaries,

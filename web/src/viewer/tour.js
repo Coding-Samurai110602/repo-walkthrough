@@ -9,6 +9,7 @@ import { routeOrder } from "./layout.js";
 import { codeView } from "./code.js";
 import { creatorNote } from "./notes.js";
 import { crumbs, sectionHead, empty, viewMissing } from "./views.js";
+import { ROOT_MODULE, moduleLabel, tourTitle } from "./labels.js";
 
 export const sheetRoot = () => document.getElementById("sheet-root");
 
@@ -138,8 +139,8 @@ function bottomSheet(ctx, si, current) {
 /** Returns {el, what} where `what` feeds the ReaderLocation. */
 export function viewTourRoute(r) {
   const ctx = tourCtx(r);
-  if (ctx.loading) return { el: h("section", null, crumbs([{ label: "Tours", href: "#tours", sec: true }, { label: r.module }]),
-    sectionHead("Tour of " + r.module), partStatus(ctx.loading, r.module)) };
+  if (ctx.loading) return { el: h("section", null, crumbs([{ label: "Tours", href: "#tours", sec: true }, { label: moduleLabel(r.module), sec: r.module === ROOT_MODULE }]),
+    sectionHead(tourTitle(null, r.module)), partStatus(ctx.loading, r.module)) };
   if (!ctx.tour) return { el: viewMissing({ what: "tour", module: r.module, back: r.module ? moduleHref(r.module) : "#tours" }) };
   const si = Math.max(0, Math.min(r.stop, ctx.tour.stops.length - 1));
   const stop = ctx.tour.stops[si];
@@ -173,9 +174,9 @@ function viewTour(ctx, si) {
   const onPhone = phone.matches;
   const head = [
     crumbs(ctx.unit === "file"
-      ? [{ label: "Map", href: "#map", sec: true }, { label: ctx.module, href: mapHref(ctx.module) }, { label: "Tour", sec: true }]
+      ? [{ label: "Map", href: "#map", sec: true }, { label: moduleLabel(ctx.module), href: mapHref(ctx.module), sec: ctx.module === ROOT_MODULE }, { label: "Tour", sec: true }]
       : [{ label: "Tours", href: "#tours", sec: true }, { label: f.title, sec: true }]),
-    h("h2", { text: f.title }),
+    h("h2", { text: ctx.unit === "file" ? tourTitle(f.title, ctx.module) : f.title }),
     f.summary ? h("p", { style: "max-width:72ch", text: f.summary }) : null,
     ctx.model.trimmed ? h("p", { class: "stat", text: `The map shows the tour's files and their neighbours (${model.nodes.length} of ${model.nodes.length + ctx.model.trimmed} files).` }) : null,
   ];

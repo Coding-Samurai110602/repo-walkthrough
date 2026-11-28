@@ -3,6 +3,7 @@ import { h, encPath, str } from "./dom.js";
 import { S } from "./state.js";
 import { safePath } from "../data/load.js";
 import { normalisePart } from "./normalise.js";
+import { moduleLabel } from "./labels.js";
 
 export { safePath };
 
@@ -58,10 +59,11 @@ export function needPart(m) {
   return rec;
 }
 export function partStatus(c, m) {
-  if (c.state === "loading") return h("p", { class: "code-status", role: "status", text: "Loading the notes for " + m + "…" });
+  const name = moduleLabel(m);   // display only; the cache stays keyed by the module id
+  if (c.state === "loading") return h("p", { class: "code-status", role: "status", text: "Loading the notes for " + name + "…" });
   return h("div", { class: "quiet", role: "note" },
-    h("p", { text: c.state === "missing" ? "This walkthrough has no notes for " + m + "."
-      : c.offline ? "The notes for " + m + " aren't in the offline copy. Reconnect to read them."
-      : "The notes for " + m + " could not be loaded. Check the connection and try again." }),
+    h("p", { text: c.state === "missing" ? "This walkthrough has no notes for " + name + "."
+      : c.offline ? "The notes for " + name + " aren't in the offline copy. Reconnect to read them."
+      : "The notes for " + name + " could not be loaded. Check the connection and try again." }),
     c.state === "error" ? h("button", { type: "button", class: "btn sm", onclick: () => { S.partCache.delete(m); S.render(); }, text: "Try again" }) : null);
 }
