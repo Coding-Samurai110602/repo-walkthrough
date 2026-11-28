@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Sat Nov 28, ~2:00 AM (REPORT.md checkpoint 55; PRs #71, #59, #60 merged).
+**Last checkpoint:** Sat Nov 28, ~2:30 AM (REPORT.md checkpoint 56; PR #76 merged; ashish-chat push blocked).
 
 ## Machine state (local, not in git)
 
@@ -103,14 +103,25 @@ Nothing is being built. All items on Abhishek's work lists are done:
 
 **Plus:** README Phase 2 + LICENSE ✓ (PR #38, 197e0b6)
 
+## Blocked action (manual step needed)
+
+`cd /Users/abhishekrajupalathoti/Documents/hackathon/rw-chat && git push origin ashish-chat`
+
+Merge commit `3b59b97` is ready there (no conflicts; full suite 633/529/0, chat+ondevice 101/101, build 2/2). After the push, do:
+1. `gh pr comment 75 --body "..."` (see REPORT.md checkpoint 56 for the pre-written body)
+2. `gh pr ready 75`
+3. Run the steward on #75 (or reopen this session and I'll do it; for rule 6, Abhishek authorised the merge commit in the original message).
+
 ## Open PRs
 
+- #75 (ashish-chat, DRAFT): Ashish's router + chat panel. Blocked on the push above.
 - #32 (from `abhishek`): now only bookkeeping (plan.md, HANDOFF, REPORT); its SPEC.md
   changes reached main earlier. Up to date with main (4f6d82f). Waits for Ashish, then
   steward re-check. Closes #12, #15, #27.
 
 ## Merged in this run
 
+- #76 Viewer file-range route (pr-steward, 628b978, Nov 28 ~2:20 AM). Closes #74.
 - #71 classifyError (pr-steward, 61e499d, Nov 28 ~2 AM). Closes #65. Ashish approved.
 - #59 On-device wrapper (pr-steward, 52522ce, Nov 28 1:37 AM). Closes none; Ashish's PR.
 - #60 Retrieval Layers 1–2 (pr-steward, 789f004, Nov 28 1:47 AM). Closes none; Ashish's PR.
@@ -136,6 +147,7 @@ Nothing is being built. All items on Abhishek's work lists are done:
 
 ## Open Issues
 
+- #74 Viewer file-range route: **CLOSED** (PR #76 merged).
 - #73 Low findings from PR #72 (readmeHead keeps \r on CRLF; no DOM test for start cards / Written-by)
 - #63 Low findings from PR #61 (oneLine at "e.g.", schema.py directories description, push(...) in viewFolders)
 - #55 Low findings from PR #54 (KB without total, resolveRef ignores abort, refused-origin error best effort)
