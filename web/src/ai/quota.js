@@ -5,6 +5,11 @@
 // throws "api-not-enabled" ("Local LanguageModel API not available") or "unsupported".
 // daily_quota is a heuristic (the docs don't document per-day identifiers): a 429 whose
 // QuotaFailure has a quotaId containing "PerDay". The message text alone is not enough.
+// Nano throws QuotaExceededError (DOMException code 22) both for a prompt over its input limit ("The
+// input is too large.") and for an answer that ran past its output limit ("The response exceeded output
+// limits and was truncated."); only the message tells them apart (Issue 52, findings 2 and 3).
+// App Check failures come back as 403, or as 401 "Firebase App Check token is invalid." when the
+// browser's debug token isn't registered (Safari in Issue 52).
 
 /**
  * @param {unknown} e
@@ -37,9 +42,10 @@ export function classifyError(e) {
     return out(quotaIds.some(q => /PerDay/i.test(q)) ? "daily_quota" : "rate_limit");
   if (err.code === "api-not-enabled" && /Local LanguageModel/i.test(msg)) return out("device_unavailable");
   if (err.code === "unsupported" || err.name === "NotSupportedError") return out("device_unavailable");
-  if (err.name === "QuotaExceededError") return out("device_context_too_long");
+  if (err.name === "QuotaExceededError")
+    return out(/output limit|truncated/i.test(msg) ? "device_output_limit" : "device_context_too_long");
   if (err.code === "api-not-enabled") return out("not_enabled");
-  if (status === 403 && /app.?check/i.test(msg)) return out("app_check");
+  if ((status === 401 || status === 403) && /app.?check/i.test(msg)) return out("app_check");
   if (status !== null && status >= 500) return out("server");
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
   if (offline || err.name === "TypeError" || (err.code === "error" && /Error fetching from/.test(msg))) return out("network");

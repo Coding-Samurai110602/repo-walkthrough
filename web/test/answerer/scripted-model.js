@@ -10,7 +10,7 @@ const USAGE = { promptTokenCount: 100, candidatesTokenCount: 20, totalTokenCount
 export function callsTurn(calls, o = {}) { return { calls, ...o }; }
 /** A model turn with text (usually the JSON answer). */
 export function textTurn(text, o = {}) { return { text: typeof text === "string" ? text : JSON.stringify(text), ...o }; }
-/** A model turn that throws a classifyError kind. */
+/** A model turn that throws a classifyError kind, or the given error object as it is. */
 export function errorTurn(kind) { return { error: kind }; }
 
 function response(step, source) {
@@ -46,7 +46,7 @@ export function scriptedModel(script, o = {}) {
       if (o.delayMs) await new Promise(r => setTimeout(r, o.delayMs));
       const step = steps.length ? steps.shift() : o.repeat;
       if (!step) throw new Error("scripted model: script exhausted");
-      if (step.error) throw makeFakeError(step.error);
+      if (step.error) throw typeof step.error === "string" ? makeFakeError(step.error) : step.error;
       return { response: response(step, o.source ?? "in_cloud") };
     },
   };
