@@ -1,5 +1,20 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 43: polish PR, step 2 (Issue 45) (Nov 27, late night)
+
+- **Issue 45, all three lows fixed** on `abhishek-polish` (de11a40):
+  1. The duplicate check builds a traced flow's file set from refs the code filled (`symbolRef`), the
+     same as kept flows. New test: a padded copy of a flow (2 real files + 2 missing) was kept before
+     (Jaccard 2/4 = 0.5) and is now dropped as a duplicate. It fails on the old code.
+  2. One path normaliser, `web/src/studio/paths.js` `repoPath`, used by the tracer tools and `symbolRef`
+     (`/./src/a.js` → `src/a.js` in both). A loop, not a regex; tested, including a linear-time check.
+  3. Flow stops are editable in the Studio: `edits.flowOrder` (kept apart from module orders), notes
+     `flowstop:<flow>:<stop>`, `applyEdits` reorders flows, drops a removed failed stop's unsupported
+     entry, and recounts `stats.flows`. The editor has a Flows section using the same stop list code as
+     module tours. Driven in headless Chrome on a temporary harness (port 5174; harness deleted).
+- Full web suite: `ℹ tests 408 / ℹ pass 304 / ℹ fail 0 / ℹ skipped 104` (skips: local oracle fixtures).
+- Issue #49 opened for #40's L1–L3 (`gh issue create` worked this time).
+
 ## Checkpoint 42: polish PR, step 1 (Issue 46) (Nov 27, late night)
 
 - Caught up: PR #48 merged (checkpoint 41); Abhishek deleted the merged branches and old worktrees.
