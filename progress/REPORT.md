@@ -1,5 +1,20 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 50: PR #54 merged; session summary (Nov 27, 11:52 PM EST)
+
+- **PR #54 merged** (pr-steward, 890d113). Issue #53 closed. CI on main: web `ℹ tests 423 / ℹ pass 399 /
+  ℹ fail 0 / ℹ skipped 24`; rules `ℹ tests 24 / ℹ pass 24`.
+- `gh pr merge --delete-branch` was refused for the steward; it merged without it. Remote `abhishek-zipfix`
+  is left for Abhishek. Lows → Issue #55.
+- Merge log row added; main merged into `abhishek`.
+- **Cause:** the Studio sent `{downloadZip: true}` and waited for `{chunk}/{done}/{error}`; the extension
+  handles only `{type: "downloadZip"}`, ignored anything else silently, and replies with `type` messages.
+  No timeout on the Studio side. Origins, permissions and the codeload fetch were fine.
+- **For Abhishek:** reload the unpacked extension (chrome://extensions → reload) and redeploy Hosting.
+  Reloading alone already stops the hang on the currently deployed Studio (it falls back to trees + raw);
+  the redeploy brings the zip route back.
+- No deploys, no real AI calls; `../rw-run` and 5173 not touched (own servers on 4173 and 5174, stopped).
+
 ## Checkpoint 49: Issue 53 reviewed; PR #54 open (Nov 28)
 
 - Reviewer: no HIGH. Two MEDIUMs fixed (023a624): the extension now sends `{type: "accepted"}` before asking
