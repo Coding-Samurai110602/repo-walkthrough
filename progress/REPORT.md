@@ -1,5 +1,28 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 48: Issue 53 tested in headless Chrome (Nov 28)
+
+Setup: the real hosted origin. Headless Chrome mapped `repo-walkthrough.web.app` to a local HTTPS
+server (`--host-resolver-rules`, a throwaway self-signed cert, `--ignore-certificate-errors`), so the
+page's origin was exactly `https://repo-walkthrough.web.app` and the **unmodified** extension
+(`extension/`, ID mfbppkifhhnmgaidcbgncfdohnehhfcb) accepted it. Nothing touched `../rw-run` or 5173.
+
+- **Production build** (`vite build` + `vite preview` over HTTPS on 4173). The Studio page loaded at the
+  hosted origin. Generate needs a real Google sign-in, which headless Chrome can't do, so `acquire()`
+  (built from the same source as a separate module, served beside the build) was called from the page:
+  1. zip route, cobra main: `route zip`, commit adbc8813901b, 66 files, 1.1 s, no log lines.
+  2. a stub extension that never answers: fell back after 23 s (20 s wait + trees + raw), 66 files,
+     log "extension did not answer, using trees + raw".
+  3. Cancel 3 s into the wait: AbortError at 3.0 s, no fallback.
+  - Reproduced the bug: main's Studio code + main's extension was still waiting after 30 s. Main's
+    Studio code + this branch's extension fell back to trees + raw at once (1.5 s).
+- **Full Studio UI** (dev server over HTTPS on 5174 at the same mapped origin, `?fake=models`, no AI):
+  - with the extension: "fetched 66 files … via the zip route", route badge "zip via extension", ~1 s.
+  - with a silent stub carrying the production key (same ID): after 20 s "extension did not answer,
+    using trees + raw", then "via the trees route", badge "trees + raw".
+  - Cancel 3 s into the wait: "Cancelled.", Generate enabled again, and no fallback ran in the next 20 s.
+- Not tested: the deployed site itself (no deploy), and a signed-in production run end to end.
+
 ## Checkpoint 47: Issue 53 (Studio hangs with the extension): cause and fix (Nov 28)
 
 - Issue #53 opened (bug, abhishek). Worktree `../rw-zipfix` on `abhishek-zipfix` from origin/main (8c6ff19).
