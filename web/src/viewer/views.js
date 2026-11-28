@@ -9,6 +9,7 @@ import { codeView } from "./code.js";
 import { creatorNote } from "./notes.js";
 import { treeRows } from "./tree.js";
 import { directoryLines } from "../data/directories.js";
+import { ROOT_MODULE, moduleLabel, modelName, starterItems, tourTitle } from "./labels.js";
 
 const UNRES = { external: "a package from outside the repo", system: "the standard library or a system header",
                 unresolved: "looks local, but no file matched", dynamic: "computed at runtime" };
@@ -79,7 +80,7 @@ export function crumbs(items) {
 }
 /** Map › module › folder › … for a path inside module m whose top folder is `root` */
 function pathCrumbs(m, root, folder) {
-  const out = [{ label: "Map", href: "#map", sec: true }, { label: m, href: mapHref(m) }];
+  const out = [{ label: "Map", href: "#map", sec: true }, { label: moduleLabel(m), href: mapHref(m), sec: m === ROOT_MODULE }];
   if (folder == null || folder === root) return out;
   const start = root === "" ? 0 : root.length + 1;
   if (root !== "" && !folder.startsWith(root + "/")) { out.push({ label: folder, href: mapHref(m, folder) }); return out; }
@@ -93,8 +94,8 @@ function pathCrumbs(m, root, folder) {
 
 export function viewOverview() {
   const o = S.data.overview, st = S.data.stats;
-  const firstMod = S.data.modules.find(m => m.tour_stops);
-  const firstTour = S.data.flows.length ? flowHref(S.data.flows[0].index, 0) : firstMod ? modTourHref(firstMod.module, 0) : null;
+  const first = starterItems(S.data.flows, S.data.modules, 1)[0];
+  const firstTour = !first ? null : first.kind === "flow" ? flowHref(first.flow.index, 0) : modTourHref(first.module.module, 0);
   const n = k => (st && st[k] != null ? st[k] : null);
   const statLine = [
     n("files_explained") != null ? plural(n("files_explained"), "file") + " explained" : null,
@@ -113,7 +114,7 @@ export function viewOverview() {
       o.how_to_run.length ? h("ol", { class: "cmds" }, o.how_to_run.map(c => h("li", null, h("code", { text: c }))))
                           : empty("The repository does not say how to run it."),
       statLine ? [h("p", { class: "label", text: "Coverage" }), h("p", { class: "stat", style: "margin:0", text: statLine })] : null,
-      S.data.model ? h("p", { class: "stat", style: "margin:6px 0 0", text: "Written by " + S.data.model + " in the cloud, once, by the creator." }) : null),
+      S.data.model ? h("p", { class: "stat", style: "margin:6px 0 0", text: "Written by " + modelName(S.data.model) + " in the cloud, once, by the creator." }) : null),
     h("div", { class: "btnrow" },
       firstTour ? h("a", { class: "btn primary", href: firstTour, text: "Start the first tour →" }) : null,
       h("a", { class: "btn", href: "#map", text: "Explore the map" })),
@@ -121,18 +122,18 @@ export function viewOverview() {
 }
 
 // "Where to start": the walkthrough's tours as cards under the overview, so the page leads somewhere
-// instead of ending in empty space (Issue 39, layout). Flows first, then module tours by size.
+// instead of ending in empty space (Issue 39, layout). Flows first, then module tours of modules with
+// code by size; modules with no code only when there is nothing else (labels.js starterItems).
+// Flow and module-tour titles share one font.
 function startHere() {
-  const items = [
-    ...S.data.flows.map(f => ({ title: f.title, stat: plural(f.stops.length, "stop") + " · across modules", text: f.summary, href: flowHref(f.index, 0) })),
-    ...S.data.modules.filter(m => m.tour_stops).sort((a, b) => (b.code_lines || 0) - (a.code_lines || 0))
-      .map(m => ({ title: "Tour of " + m.module, mono: true, stat: `${plural(m.tour_stops, "stop")} · ${plural(m.file_count, "file")}`, text: m.plain, href: modTourHref(m.module, 0) })),
-  ].slice(0, 6);
+  const items = starterItems(S.data.flows, S.data.modules).map(({ kind, flow: f, module: m }) => kind === "flow"
+    ? { title: f.title, stat: plural(f.stops.length, "stop") + " · across modules", text: f.summary, href: flowHref(f.index, 0) }
+    : { title: tourTitle(null, m.module), stat: `${plural(m.tour_stops, "stop")} · ${plural(m.file_count, "file")}`, text: m.plain, href: modTourHref(m.module, 0) });
   if (!items.length) return null;
   return h("section", { class: "start", "aria-labelledby": "start-title" },
     h("h3", { id: "start-title", text: "Where to start" }),
     h("ul", { class: "start-grid" }, items.map(it => h("li", { class: "card" },
-      h("a", { class: "start-link" + (it.mono ? " mono" : ""), href: it.href, text: it.title }),
+      h("a", { class: "start-link", href: it.href, text: it.title }),
       h("p", { class: "stat", text: it.stat }),
       it.text ? h("p", { class: "start-text", text: it.text }) : null))));
 }
@@ -221,8 +222,8 @@ export function viewLevel(r) {
   const m = r.module, sum = moduleSummary(m);
   const c = needPart(m);
   if (c.state !== "ready") {
-    return h("section", null, crumbs([{ label: "Map", href: "#map", sec: true }, { label: m }]),
-      sectionHead(m), sum && sum.plain ? h("p", { class: "lede", text: sum.plain }) : null, partStatus(c, m));
+    return h("section", null, crumbs([{ label: "Map", href: "#map", sec: true }, { label: moduleLabel(m), sec: m === ROOT_MODULE }]),
+      sectionHead(moduleLabel(m)), sum && sum.plain ? h("p", { class: "lede", text: sum.plain }) : null, partStatus(c, m));
   }
   const part = c.data, root = moduleRoot(part, m);
   const at = r.folder == null ? root : r.folder;
@@ -248,11 +249,11 @@ export function viewLevel(r) {
           "View on GitHub", h("span", { class: "ext", "aria-hidden": "true", text: "↗" }))) : null);
   return h("section", null,
     crumbs(pathCrumbs(m, root, isModuleLevel ? null : at)),
-    sectionHead(isModuleLevel ? m : at + "/", isModuleLevel ? "Folders and files in this module. Arrows are imports between them, added up to this level."
+    sectionHead(isModuleLevel ? moduleLabel(m) : at + "/", isModuleLevel ? "Folders and files in this module. Arrows are imports between them, added up to this level."
                                                             : "Folders and files in this folder. Arrows are imports between them, added up to this level."),
     head,
     ids.length ? mapBlock({
-      key: "lvl:" + m + ":" + at, model, ids, label: `Map of ${isModuleLevel ? m : at} with ${plural(realCount, "item")}`,
+      key: "lvl:" + m + ":" + at, model, ids, label: `Map of ${isModuleLevel ? moduleLabel(m) : at} with ${plural(realCount, "item")}`,
       count: `${plural(realCount, "item")} · ${plural(model.edges.filter(e => e.kind === "import").length, "import link")}`,
       dot: "folder or file", hint: "Point at a dot for details; click a folder to open it, or a file to read it. The list below has the same links.",
       onNode: id => { const n = model.nodes.find(x => x.id === id); if (n && n.href) location.hash = n.href; },
@@ -272,7 +273,7 @@ export function viewModules() {
     sectionHead("Modules", "What each part of the codebase is for. Open one for its folders, files and tour."),
     toggle,
     list.length ? list.map(m => h("article", { class: "card" },
-      h("div", { class: "mod-head" }, h("h3", null, h("a", { href: moduleHref(m.module), text: m.module })),
+      h("div", { class: "mod-head" }, h("h3", null, h("a", { href: moduleHref(m.module), text: moduleLabel(m.module) })),
         h("span", { class: "stat", text: `${plural(m.file_count, "file")} · ${m.code_lines} lines of code${m.isolated ? " · no imports in or out" : ""}` }),
         m.note ? h("span", { class: "tag cn", text: "creator note" }) : null),
       m.plain ? h("p", { style: "margin-top:10px", text: m.plain }) : null,
@@ -289,7 +290,7 @@ export function viewModulePage(m) {
   const edges = S.data.graph.edges;
   const uses = [...new Set(edges.filter(e => e.from === m && e.to !== m).map(e => e.to))];
   const usedBy = [...new Set(edges.filter(e => e.to === m && e.from !== m).map(e => e.from))];
-  const modLinks = ids => ids.map((id, i) => [i ? ", " : "", h("a", { href: moduleHref(id), class: "mono", text: id })]);
+  const modLinks = ids => ids.map((id, i) => [i ? ", " : "", h("a", { href: moduleHref(id), class: id === ROOT_MODULE ? null : "mono", text: moduleLabel(id) })]);
   let files = null;
   if (c.state === "ready") {
     const part = c.data, root = moduleRoot(part, m), tourFiles = new Set(part.tour ? part.tour.stops.map(x => x.ref && x.ref.file) : []);
@@ -305,8 +306,8 @@ export function viewModulePage(m) {
     ];
   }
   return h("section", null,
-    crumbs([{ label: "Map", href: "#map", sec: true }, { label: m, href: mapHref(m) }, { label: "About", sec: true }]),
-    sectionHead(m),
+    crumbs([{ label: "Map", href: "#map", sec: true }, { label: moduleLabel(m), href: mapHref(m), sec: m === ROOT_MODULE }, { label: "About", sec: true }]),
+    sectionHead(moduleLabel(m)),
     h("div", { class: "card" },
       sum ? h("p", { class: "meta", text: `${plural(sum.file_count, "file")} · ${sum.code_lines} lines of code${sum.isolated ? " · no imports in or out" : ""}` }) : null,
       sum && sum.plain ? h("p", { class: "lede", text: sum.plain }) : empty("No summary was written for this module."),
@@ -421,7 +422,7 @@ export function viewMissing(r) {
   const what = r.what || "page";
   return h("section", null,
     sectionHead("Not found"),
-    h("p", { class: "quiet", role: "note", text: `This walkthrough has no ${what}${r.path ? ' "' + r.path + '"' : r.module ? " in " + r.module : ""}.` }),
+    h("p", { class: "quiet", role: "note", text: `This walkthrough has no ${what}${r.path ? ' "' + r.path + '"' : r.module ? " in " + moduleLabel(r.module) : ""}.` }),
     h("p", null, h("a", { class: "btn", href: r.back || "#map", text: r.back ? "Back" : "Go to the map" })));
 }
 
@@ -443,8 +444,8 @@ export function viewTours() {
     flowCards || empty("No cross-module flows in this walkthrough."),
     h("h3", { style: "margin-top:24px", text: "Module tours" }),
     modTours.length ? h("ul", { class: "modtours" }, modTours.map(m => h("li", null,
-      h("span", null, h("span", { class: "path", text: m.module }), h("span", { class: "stat", text: " · " + plural(m.tour_stops, "stop") })),
-      h("a", { class: "btn sm", href: modTourHref(m.module, 0), "aria-label": "Take the tour of " + m.module, text: "Take the tour →" }))))
+      h("span", null, h("span", { class: m.module === ROOT_MODULE ? null : "path", text: moduleLabel(m.module) }), h("span", { class: "stat", text: " · " + plural(m.tour_stops, "stop") })),
+      h("a", { class: "btn sm", href: modTourHref(m.module, 0), "aria-label": "Take the tour of " + moduleLabel(m.module), text: "Take the tour →" }))))
       : empty("No module tours in this walkthrough."));
 }
 
