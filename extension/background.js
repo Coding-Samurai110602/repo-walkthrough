@@ -104,21 +104,37 @@ function originAllowed(origin) {
   return !!cfg.allowLocalhost && /^http:\/\/localhost(:\d{1,5})?$/.test(origin);   // dev build only
 }
 
+// The port protocol (web/src/acquire/index.js is the other side; SPEC.md "Repo acquisition"):
+//   page -> {type: "downloadZip", owner, repo, ref, kind}
+//   worker -> {type: "start", url, declared}, {type: "chunk", seq, b64}..., {type: "done", bytes, chunks, ms}
+//             or {type: "error", message}
+// Every request gets an answer: a refusal or failure is an "error" message, never silence (Issue 53).
+// An error also carries `error` (the same text) because the Studio build before Issue 53 looked for
+// that key: with it, an old Studio falls back to trees + raw instead of waiting.
+const errorMsg = (message) => ({ type: "error", message, error: message });
+
 chrome.runtime.onConnectExternal.addListener(port => {
-  // externally_connectable already limits who can connect; check the origin again here.
-  if (!originAllowed(port.sender?.origin || "")) { port.disconnect(); return; }
+  // externally_connectable already limits who can connect; check the origin again here, and say why.
+  if (!originAllowed(port.sender?.origin || "")) {
+    try { port.postMessage(errorMsg("refused: this page's origin may not ask for zips")); } catch { /* gone */ }
+    port.disconnect();
+    return;
+  }
   let busy = false, connected = true;     // one download per port at a time
   const aborter = new AbortController();  // a page that goes away stops its download
   port.onDisconnect.addListener(() => { connected = false; aborter.abort(); });
   const post = (m) => { if (connected) try { port.postMessage(m); } catch { connected = false; } };
   port.onMessage.addListener(async msg => {
-    if (msg?.type !== "downloadZip") return;
-    const { owner, repo, ref, kind } = msg;
-    if (!validOwnerRepo(owner, repo) || !validRef(ref) || !["branch", "tag", "commit", "unknown"].includes(kind)) {
-      post({ type: "error", message: "refused: invalid owner, repo or ref" });
+    if (msg?.type !== "downloadZip") {
+      post(errorMsg("refused: unknown request (expected type \"downloadZip\")"));
       return;
     }
-    if (busy) { post({ type: "error", message: "a download is already running" }); return; }
+    const { owner, repo, ref, kind } = msg;
+    if (!validOwnerRepo(owner, repo) || !validRef(ref) || !["branch", "tag", "commit", "unknown"].includes(kind)) {
+      post(errorMsg("refused: invalid owner, repo or ref"));
+      return;
+    }
+    if (busy) { post(errorMsg("a download is already running")); return; }
     busy = true;
     const url = `https://codeload.github.com/${owner}/${repo}/legacy.zip/${refPath(ref, kind)}`;
     const t0 = Date.now();
@@ -150,7 +166,7 @@ chrome.runtime.onConnectExternal.addListener(port => {
       flush();
       post({ type: "done", bytes: total, chunks: seq, ms: Date.now() - t0 });
     } catch (e) {
-      post({ type: "error", message: String(e.message || e) });
+      post(errorMsg(String(e?.message || e)));
     } finally {
       busy = false;
     }

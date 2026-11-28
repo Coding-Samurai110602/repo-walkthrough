@@ -158,6 +158,7 @@ async function startRun() {
     const acquired = await acquire({
       owner, repo, ref: resolved.ref, kind: zipKind(resolved.kind), commit: resolved.commit,
       extId: EXTENSION_ID, signal: abort.signal,
+      onLog: (m) => progress.log("log", m),
       onProgress: (done, total) => progress.phase("fetch", "started",
         { detail: total && done !== total ? `${done} of ${total} files` : `${Math.round(done / 1024)} KB` }),
     });
