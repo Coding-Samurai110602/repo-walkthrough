@@ -1,5 +1,21 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 58: Issue 77 built, reviewed, pushed (Nov 28)
+
+- `abhishek-fullfile` f3d5c42: the file page offers "Show the full file (N lines)" under the code when the window
+  leaves lines out. It redraws from the text `fileText` already fetched at the commit (no second request), same
+  highlighting, line numbers and cited marks; caps 2 MB and 20,000 lines (size message + GitHub link); full files
+  over 150,000 characters are shown plain; colours cached per range; "Show fewer lines"; focus kept; open state
+  per commit+path, so a `#file/<path>:<a>-<b>` link scrolls to its lines in the full file. Private / failed /
+  not in the offline copy keep today's fallback. SPEC Viewer v2 "Pages" now says this.
+- Reviewer: no HIGH; MEDIUMs fixed (whole-file colouring could stall: 150k cap + cache + stale-row guard; line cap;
+  scroll tracking no longer scans every row); lows fixed (windowOf moved to fullfile.js and tested, aria label,
+  no page jump on close, key by commit, surrogate count, no 2 MB join).
+- Full web suite `ℹ tests 652 / ℹ pass 548 / ℹ fail 0 / ℹ skipped 104`. Screenshots at 1280 (dev server 5177,
+  cJSON walkthrough from the fixture map + fake model; raw files from GitHub at the fixture commit, one served as
+  3 MB and one as 404 by interception): preview 1–80 of 3206 → all 3206 lines coloured; `#file/cJSON.c:2900-2910`
+  scrolled and marked in the full file; 2.9 MB note; 404 fallback; short file has no button; private: no request.
+
 ## Checkpoint 57: file page shows part of a file, step 1 (Issue 77) (Nov 28)
 
 - Live report: leveldb `#file/util/coding_test.cc` shows "Lines 1–80 of 193". Issue #77 opened with the cause.
