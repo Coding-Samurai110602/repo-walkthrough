@@ -3,6 +3,16 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 39: viewer design pass in PR #47 (Nov 27, night)
+
+- **PR #47** (`abhishek-viewer-design` → `main`, worktree `../rw-viewer`): Issue 39, every point. The new dependency is `shiki` 4.6.0, pinned and bundled; it uses the token API, so there is no innerHTML. `#chat-slot` and ReaderLocation are unchanged.
+  `npm test`: `ℹ tests 401 / ℹ pass 376 / ℹ fail 1 / ℹ skipped 24`; the one failure is the regex-audit flake, 4/4 alone.
+  Reviewer: no high or medium findings; 2 lows fixed, 1 note for Ashish (the dock is hidden with CSS, not `hidden`).
+- Screenshots at 1280/1920 (cobra + sample) and 390, in the session scratchpad `shots/` (c1, a1, a4, a5, b1, d1, d2, a8, a9, b2, c2, c3).
+- Not fully checked: cobra's (root) module map at 1280 is tight; reduced motion and offline were checked in code only.
+
+**Next:** steward on #47 after CI; then the session summary.
+
 ## Checkpoint 38: main merged into `abhishek` (#32); spike patch put back (Nov 27, night)
 
 - **Main (709bc16) merged into `abhishek`** (d88a196, pushed). #32 is up to date with main again. It still waits for Ashish (SPEC.md), as does #37.
