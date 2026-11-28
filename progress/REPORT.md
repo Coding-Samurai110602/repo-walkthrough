@@ -1,5 +1,17 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 44: polish PR, step 3 (Issue 49, #40's L1–L3) (Nov 27, late night)
+
+- **Issue 49 opened** for #40's lows; all three fixed in `extension/content.js` on `abhishek-polish`:
+  - L1: resize calls `schedulePlace()`, so `settle` is never the Event.
+  - L2: `cancelPlace()` clears the 150 ms and settle timers when `render()` removes the button.
+  - L3: a fallback spot is re-counted each 800 ms tick and moves if more controls sit under it; every
+    8th tick (about 6 s) the full search runs again in case a clear spot opened.
+- Headless Chrome on the cobra page at 1280 px, with a wall of fake controls down the right edge:
+  - a control lands on the fallback spot: old code stays (y 96), new code moves (y 96 → 192);
+  - the wall goes: new code moves back to the first clear spot (y 96), covering nothing.
+  - Issue 34 re-check on the new code (400/800/1024/1280, late ⋯ after load and after resize): 0/8 covered.
+
 ## Checkpoint 43: polish PR, step 2 (Issue 45) (Nov 27, late night)
 
 - **Issue 45, all three lows fixed** on `abhishek-polish` (de11a40):
