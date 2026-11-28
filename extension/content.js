@@ -197,19 +197,13 @@
   }
   function place() {
     if (!host.isConnected) return;
-    const w = 28, h = 40, right = document.documentElement.clientWidth;   // clientWidth excludes the scrollbar
-    const x0 = right - w;
-    // A grid every 6 px over the button's whole area (plus a 4 px margin), so a control that only
-    // clips a corner still counts.
-    const pts = (top) => {
-      const out = [];
-      for (let x = x0 - 4; x <= right - 1; x += 6) for (let y = top - 4; y <= top + h + 4; y += 6) out.push([x, y]);
-      return out;
-    };
+    const h = 40;
+    // The grid (pts, below) covers the button's whole area, so a control that only clips a corner counts.
     // Top right first, as asked; then down the right edge; else the spot covering the fewest points.
     let top = null;
     for (let t = 96; t <= window.innerHeight - h - 16 && top === null; t += 8)
       if (!pts(t).some(([x, y]) => blocked(x, y))) top = t;   // stops at the first blocked point
+    const clear = top !== null;
     if (top === null) {   // nowhere free: the spot covering the fewest points
       let best = { top: 96, hits: Infinity };
       for (let t = 96; t <= window.innerHeight - h - 16; t += 24) {
@@ -219,13 +213,34 @@
       top = best.top;
     }
     wrap.style.top = `${top}px`;
+    placedTop = top; placedClear = clear;
     menu.classList.toggle("up", top > window.innerHeight / 2);
   }
-  let placeTimer = 0;
-  const schedulePlace = () => { clearTimeout(placeTimer); placeTimer = setTimeout(place, 150); };
+  // GitHub finishes its own layout after load and after a width change (its header wraps, the ⋯
+  // overflow menus appear), so one measurement 150 ms after the event can land on a control that
+  // arrives later (Issue 34). So: measure again as the layout settles, and on the navigation timer
+  // re-check that the spot is still clear (a cheap test of the button's own spot only).
+  let placedTop = null, placedClear = false;
+  const pts = (top) => {   // a grid every 6 px over the button's area (plus a 4 px margin)
+    const w = 28, h = 40, right = document.documentElement.clientWidth;   // clientWidth excludes the scrollbar
+    const out = [];
+    for (let x = right - w - 4; x <= right - 1; x += 6) for (let y = top - 4; y <= top + h + 4; y += 6) out.push([x, y]);
+    return out;
+  };
+  let placeTimer = 0, settleTimers = [];
+  function schedulePlace(settle = true) {
+    clearTimeout(placeTimer); placeTimer = setTimeout(place, 150);
+    if (!settle) return;
+    for (const t of settleTimers) clearTimeout(t);
+    settleTimers = [600, 1500, 3000].map(ms => setTimeout(() => { if (menu.hidden) place(); }, ms));
+  }
+  function recheck() {
+    if (!host.isConnected || !menu.hidden || document.visibilityState !== "visible") return;
+    if (placedTop === null || (placedClear && pts(placedTop).some(([x, y]) => blocked(x, y)))) place();
+  }
   window.addEventListener("resize", schedulePlace);
   // Controls can scroll under a fixed button (sticky headers): re-check after scrolling stops.
-  window.addEventListener("scroll", () => { if (menu.hidden) schedulePlace(); }, { passive: true });
+  window.addEventListener("scroll", () => { if (menu.hidden) schedulePlace(false); }, { passive: true });
 
   // ---------- menu behaviour ----------
   function setOpen(open) {
@@ -297,6 +312,6 @@
   // and re-place the button after each navigation, when the layout may have changed.
   document.addEventListener("turbo:load", () => { lastPath = ""; update(); });
   window.addEventListener("popstate", update);
-  setInterval(update, 800);
+  setInterval(() => { update(); recheck(); }, 800);
   update();
 })();
