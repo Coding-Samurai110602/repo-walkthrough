@@ -1,5 +1,14 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 59: PR #78 merged; session summary (Nov 28)
+
+- PR #78 (Closes #77) merged by the steward as 1348c79. CI on the head and on main after the merge:
+  `ℹ tests 652 / ℹ pass 628 / ℹ fail 0 / ℹ skipped 24`, rules 24/24. Lows → Issue #79.
+- Bookkeeping: merge-log row, main merged into `abhishek`, `../rw-fullfile` and its branch removed (remote
+  branch deleted by the builder: the steward's `--delete-branch` failed on its detached HEAD).
+- **Redeploy needed:** the change is in the viewer bundle, so Hosting must be redeployed for it to show on the live
+  site. No data change: existing walkthroughs (leveldb included) get the button without regenerating.
+
 ## Checkpoint 58: Issue 77 built, reviewed, pushed (Nov 28)
 
 - `abhishek-fullfile` f3d5c42: the file page offers "Show the full file (N lines)" under the code when the window

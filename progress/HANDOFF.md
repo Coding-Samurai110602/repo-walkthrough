@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Sat Nov 28, ~2:30 AM (REPORT.md checkpoint 56; PR #76 merged; ashish-chat push blocked).
+**Last checkpoint:** Sat Nov 28, 2:30 PM (REPORT.md checkpoint 59).
 
 ## Machine state (local, not in git)
 
@@ -85,6 +85,7 @@ Nothing is being built. All items on Abhishek's work lists are done:
 - Abhishek deleted the older merged branches and worktrees. `abhishek-polish` is deleted on GitHub; the local worktree `../rw-polish` (branch `abhishek-polish`) is safe to remove: `git worktree remove ../rw-polish && git branch -D abhishek-polish`.
 - classifyError (Issue 65): PR #71, merged by pr-steward (61e499d); merge log written, main merged into `abhishek`. Ashish approved. Lows: app.?check on 401 (non-blocking).
 - Ashish's PRs #59 (on-device wrapper, 52522ce) and #60 (retrieval Layers 1–2, 789f004) merged by pr-steward; merge log written, main merged into `abhishek`. Ashish can now open the router/chat panel PR.
+- Issue 77 (file page showed only 80 lines): PR #78, 1348c79. Needs a Hosting redeploy.
 
 ## Work list (plan.md section 7)
 
@@ -147,6 +148,7 @@ Merge commit `3b59b97` is ready there (no conflicts; full suite 633/529/0, chat+
 
 ## Open Issues
 
+- #79 Low findings from PR #78 (no DOM test for the full-file toggle; utf8Bytes on every partial draw; thousands separator)
 - #74 Viewer file-range route: **CLOSED** (PR #76 merged).
 - #73 Low findings from PR #72 (readmeHead keeps \r on CRLF; no DOM test for start cards / Written-by)
 - #63 Low findings from PR #61 (oneLine at "e.g.", schema.py directories description, push(...) in viewFolders)
