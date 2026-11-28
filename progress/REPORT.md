@@ -3,6 +3,36 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 40: PR #47 merged; session summary (Nov 27, night)
+
+- **PR #47 merged** (pr-steward, 4f6d82f, 8:11 PM). Issue 39 is closed.
+  CI on main: `ℹ tests 401 / ℹ pass 377 / ℹ fail 0 / ℹ skipped 24`; rules 24/24.
+- Main merged into `abhishek` again for #32.
+
+**This session (Abhishek's list, in order):**
+
+| Item | PR | Result |
+|---|---|---|
+| Issue 33: timeout shown as "Cancelled." | #40 | merged 9bce9e7; closed |
+| Issue 34: extension button covering GitHub's ⋯ | #40 | fix merged; Issue open for the signed-in check |
+| Issue 36: (root) summary + test-first tours | #42 | merged c2bb645; closed |
+| Issue 39: viewer design pass | #47 | merged 4f6d82f; closed |
+| Issue 25 item 4: flows phase | #44 | merged 709bc16 (+ Issue 43); Issue 25 open for items 1 and 5 |
+| Merge main into `abhishek` (#32) | — | done; #32 and #37 wait for Ashish |
+
+- **Issue 34 test:** headless Chrome, signed out, at 400/800/1024/1280 px, after a width change and after a reload.
+  - Old and new code both leave every control clear; GitHub doesn't show the ⋯ signed out.
+  - With a simulated late ⋯ under the button: old code covered 8/8 cases, new code 0/8.
+- **Issue 39 screenshots:** at 1280/1920 on the published cobra walkthrough and on the dev sample, from a dev server on port 5174. `../rw-run` (port 5173) was not touched.
+- **No deploys and no real AI calls.**
+
+**For Abhishek:**
+1. Delete the merged remote branches (the steward's deletes were refused): `git push origin --delete abhishek-fixes abhishek-gen abhishek-flows abhishek-viewer-design`.
+2. Check Issue 34 while signed in to GitHub (Issue 11).
+3. Re-generate cobra once to see the Issue 36 fix and the new flows. The published walkthrough predates them, so its (root) card still describes doc.
+4. #40's low notes L1–L3 have no Issue: the steward's `gh issue create` was refused. They are in the merge-log row for #40.
+5. Open Issues from this session's reviews: #45 (flows lows), plus #25 items 1 and 5.
+
 ## Checkpoint 39: viewer design pass in PR #47 (Nov 27, night)
 
 - **PR #47** (`abhishek-viewer-design` → `main`, worktree `../rw-viewer`): Issue 39, every point. The new dependency is `shiki` 4.6.0, pinned and bundled; it uses the token API, so there is no innerHTML. `#chat-slot` and ReaderLocation are unchanged.
