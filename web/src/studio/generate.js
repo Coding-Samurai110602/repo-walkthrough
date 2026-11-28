@@ -19,6 +19,7 @@ import { msToPacificMidnight } from "./pause.js";
 import { moduleCover, tourPlan } from "./workplan.js";
 import { runFlows } from "./flows.js";
 import { repoPath } from "./paths.js";
+import { directoryLines } from "../data/directories.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -873,7 +874,8 @@ export async function generate(map, opts = {}) {
       stack: overviewData.stack || [],
       how_to_run: overviewData.how_to_run || [],
     },
-    directories: [],  // populated from folders by the viewer
+    // One line per folder from the folder notes (Issue 57); the viewer used to get nothing here.
+    directories: directoryLines(Object.values(map.folders).map(f => ({ path: f.path, plain: filledNotes.folders.get(f.path)?.plain }))),
     glossary: glossaryData,
     first_steps: firstStepsData,
     modules: moduleSummaries,

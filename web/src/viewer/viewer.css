@@ -127,6 +127,12 @@ pre.tree {
   font-family: var(--mono); font-size: .82rem; background: var(--code-bg); border: 1px solid var(--border);
   border-radius: 10px; padding: 12px 14px; max-height: 420px; overflow: auto; margin: 10px 0 0; color: var(--code-text);
 }
+.tree-box { margin-top: 12px; }
+pre.tree { line-height: 1.5; tab-size: 4; }
+pre.tree .tree-guide { color: var(--muted); }
+pre.tree .tree-dir { color: var(--link); font-weight: 600; }
+pre.tree .tree-file { color: var(--code-text); }
+pre.tree .tree-more { color: var(--muted); font-style: italic; }
 details > summary { cursor: pointer; color: var(--body); }
 
 /* ---- map ---- */
