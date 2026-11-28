@@ -50,7 +50,7 @@ export function moduleCover(map, mid) {
 }
 
 // Test files by name, across the scanner's languages. Each pattern is anchored and linear.
-const TEST_DIR_RE = /(?:^|\/)(?:tests?|__tests__|spec|specs|testdata|testing|test_data|fixtures)\//i;
+const TEST_DIR_RE = /(?:^|\/)(?:tests?|__tests__|spec|testdata|test_data|fixtures)\//i;
 const TEST_NAME_RES = [
   /_test\.[A-Za-z0-9]+$/,                               // Go, Python, Ruby, C, Elixir (foo_test.go, foo_test.exs)
   /(?:^|\/)test_[^/]*\.py$/,                            // pytest
@@ -67,9 +67,9 @@ export function isTestFile(path) {
 }
 
 /**
- * The module tour's stop files and the rest ("also in this module"), as tour_plan() in
+ * The module tour's stop files and the rest ("also in this module"), after tour_plan() in
  * walkthrough/workplan.py: the module's tour_order, explained files only, code explained in full
- * if there is any. New (Issue 36): test files go last, and are left out of the stops whenever the
+ * if there is any. Unlike Phase 1, "also" leaves out empty (0-line) files, as the Studio did before. New (Issue 36): test files go last, and are left out of the stops whenever the
  * module has other code to show; a module of only tests still gets a tour of its tests.
  * @param {object} map repo map v2
  * @param {string} mid module id

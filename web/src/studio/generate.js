@@ -34,8 +34,8 @@ const CHUNK_LINES = 500;        // files longer than this are chunked
 const CHUNK_OVERLAP = 40;       // lines of overlap between consecutive chunks
 const DOC_HEAD_LINES = 300;     // first N lines for doc/config summary
 const MAX_MODULE_TOUR_STOPS = 12;
-const NOTE_QUOTE_CHARS = 700;
-const MAX_CHILDREN_LISTED = 60;   // pipeline.py: a prompt lists at most this many children   // child note quoted in parent prompt
+const NOTE_QUOTE_CHARS = 700;   // child note quoted in parent prompt
+const MAX_CHILDREN_LISTED = 60;   // pipeline.py: a prompt lists at most this many children
 
 // ---------------------------------------------------------------- helpers
 
@@ -668,7 +668,7 @@ export async function generate(map, opts = {}) {
       const note = await explainModule(moduleId, map, filledNotes, limiter, model);
       filledNotes.modules.set(moduleId, note);
       if (note._usage) stats.tokens += (note._usage.input || 0) + (note._usage.output || 0);
-      stats.modules++;
+      if (note.plain) stats.modules++;   // a module with nothing explained in it is skipped, as in Phase 1
     } catch (e) {
       const { kind } = classifyError(e);
       if (kind === "daily_quota") throw e;
