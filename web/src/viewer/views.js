@@ -7,6 +7,8 @@ import { ghButton, refEl, mapHref, fileHref, moduleHref, flowHref, modTourHref, 
 import { repoModel, moduleRoot, isFolderIn, levelModel, mapBlock } from "./map.js";
 import { codeView } from "./code.js";
 import { creatorNote } from "./notes.js";
+import { treeRows } from "./tree.js";
+import { directoryLines } from "../data/directories.js";
 
 const UNRES = { external: "a package from outside the repo", system: "the standard library or a system header",
                 unresolved: "looks local, but no file matched", dynamic: "computed at runtime" };
@@ -136,14 +138,44 @@ function startHere() {
 }
 
 export function viewFolders() {
-  const dirs = S.data.directories;
-  const pathEl = p => S.moduleIds.includes(p) ? h("a", { class: "path", href: mapHref(p), text: p }) : h("span", { text: p });
+  // index.directories; a walkthrough published before Issue 57 has none, so its lines are rebuilt
+  // from the folder notes in the parts (each part loads once and is cached).
+  let dirs = S.data.directories, loading = false;
+  if (!dirs.length && S.data.parts.length) {
+    const folders = [];
+    for (const p of S.data.parts) {
+      const c = needPart(p.module);
+      if (c.state === "ready") folders.push(...c.data.folders);
+      else if (c.state === "loading") loading = true;
+    }
+    dirs = directoryLines(folders);
+  }
+  const rootMod = S.moduleIds.includes("(root)") ? "(root)" : null;
+  const pathEl = p => {
+    const label = p === "" ? "(root folder)" : p;
+    const mod = p === "" ? rootMod : S.moduleIds.includes(p) ? p : null;
+    return mod ? h("a", { class: "path", href: mapHref(mod), text: label }) : h("span", { text: label });
+  };
   return h("section", null,
     sectionHead("Folders", "What lives where, one line per folder."),
     h("div", { class: "card" },
       dirs.length ? h("dl", { class: "rows" }, dirs.map(x => [h("dt", { class: "path" }, pathEl(x.path)), h("dd", { text: x.purpose })]))
-                  : empty("No folder notes."),
-      S.data.tree ? h("details", { style: "margin-top:12px" }, h("summary", { text: "Full file tree" }), h("pre", { class: "tree", text: S.data.tree })) : null));
+        : loading ? h("p", { class: "code-status", role: "status", text: "Loading the folder notes…" })
+        : empty("No folder notes."),
+      S.data.tree ? h("details", { class: "tree-box" }, h("summary", { text: "Full file tree" }), fileTree(S.data.tree, S.data.repo)) : null));
+}
+
+/** The file tree as tree(1) draws it, in text nodes only; folders bold with a trailing "/". */
+function fileTree(text, repo) {
+  const rows = treeRows(text);
+  const nDirs = rows.filter(r => r.dir).length, nFiles = rows.filter(r => !r.dir && !r.more).length;
+  const pre = h("pre", { class: "tree", "aria-label": `File tree of ${repo}: ${plural(nDirs, "folder")}, ${plural(nFiles, "file")} shown` },
+    h("span", { class: "tree-dir", text: repo + "/" }), "\n");
+  for (const r of rows) {
+    if (r.guide) pre.append(h("span", { class: "tree-guide", "aria-hidden": "true", text: r.guide }));
+    pre.append(h("span", { class: r.more ? "tree-more" : r.dir ? "tree-dir" : "tree-file", text: r.name }), "\n");
+  }
+  return pre;
 }
 
 // ---------- Map: the repo level. Drawn from the index's module graph only: no part is loaded. ----------

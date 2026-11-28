@@ -314,6 +314,11 @@ test("generate() on the cobra map: the planner sees the candidate list and cobra
   assert.match(planPrompt, /Files a flow may start at \(choose entry_file only from this list, copied exactly\):\n- command\.go \(module \(root\); imported by 11 files\)/);
   assert.equal(index.flows.length, 1);
   assert.equal(index.flows[0].stops[0].ref.file, "command.go");
+  // Issue 57: every folder's note reaches index.directories (the Folders page), root first
+  assert.equal(index.directories.length, Object.keys(map.folders).length);
+  assert.equal(index.directories.length, 8);
+  assert.deepEqual(index.directories[0], { path: "", purpose: "About it." });
+  assert.ok(index.directories.some(d => d.path === "doc"));
   assert.ok(!index.unsupported.some(u => /^Flows: .*left out/.test(u)), index.unsupported.join("\n"));
   assert.ok(logs.some(l => /"spf13\/cobra\/command\.go" is not in the repo; using command\.go \(same file name\)/.test(l)),
     logs.filter(l => /flow/.test(l)).join("\n"));
