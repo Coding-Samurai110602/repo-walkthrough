@@ -3,7 +3,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { fakeModel, makeFakeError } from "../../src/fakes/models.js";
-import { generate } from "../../src/studio/generate.js";
+import { generate, readmeHead } from "../../src/studio/generate.js";
 import { readabilityProblems, BANNED_JARGON } from "../../src/ai/prompts.js";
 import { refProblem } from "../../src/ai/grounding.js";
 import { classifyError } from "../../src/ai/quota.js";
@@ -432,4 +432,52 @@ describe("refProblem (from grounding.js)", () => {
     const problem = refProblem({ file: "a.py", start_line: 1, end_line: 5 }, lines);
     assert.equal(problem, null, "should return null for a valid ref");
   });
+});
+
+// Issue: the overview said "The repository does not say how to run it" because the assemble prompt got
+// map.readme (the README's path) instead of its text. Phase 1 passed the first 150 lines.
+describe("assemble prompt gets the README's text", () => {
+  const assemblePromptOf = model => model.calls
+    .map(c => c?.contents?.[0]?.parts?.[0]?.text || "")
+    .find(t => t.includes("The README (may be empty):"));
+
+  test("the first 150 lines of the README, not its path", async () => {
+    const readmeLines = ["# hey", "", "## Installation", "", "    go install github.com/rakyll/hey@latest", "", "## Usage", "",
+      "    hey -n 200 -c 50 https://example.com/"];
+    for (let i = readmeLines.length + 1; i <= 200; i++) readmeLines.push(`line ${i}`);
+    const map = minimalMap({ readme: "README.md" });
+    const model = makeStudioModel();
+    const codeFiles = new Map([["main.js", "function main() {}\n".repeat(10)], ["README.md", readmeLines.join("\n")]]);
+    await generate(map, { model, codeFiles });
+    const prompt = assemblePromptOf(model);
+    assert.ok(prompt, "expected an assemble call");
+    const after = prompt.split("The README (may be empty):")[1];
+    assert.ok(after.includes("go install github.com/rakyll/hey@latest"), "README install text in the prompt");
+    assert.ok(after.includes("hey -n 200 -c 50"), "README usage text in the prompt");
+    assert.ok(after.includes("line 150"), "line 150 included");
+    assert.ok(!after.includes("line 151"), "line 151 left out");
+    assert.ok(!/^README\.md$/m.test(after), "not the README's path");
+  });
+
+  test("no README: the prompt says so", async () => {
+    const model = makeStudioModel();
+    await generate(minimalMap(), { model, codeFiles: new Map([["main.js", "function main() {}\n"]]) });
+    assert.ok(assemblePromptOf(model).includes("(no README)"));
+  });
+
+  test("README listed but its text missing: treated as no README", async () => {
+    const model = makeStudioModel();
+    await generate(minimalMap({ readme: "README.md" }), { model, codeFiles: new Map([["main.js", "function main() {}\n"]]) });
+    assert.ok(assemblePromptOf(model).includes("(no README)"));
+  });
+});
+
+test("readmeHead cuts long README lines at 400 characters, like Phase 1", () => {
+  const long = "x".repeat(5000);
+  const out = readmeHead({ readme: "README.md" }, new Map([["README.md", "# t\n" + long + "\nend"]]));
+  const lines = out.split("\n");
+  assert.equal(lines[0], "# t");
+  assert.equal(lines[1], "x".repeat(400) + " …[line cut]");
+  assert.equal(lines[2], "end");
+  assert.equal(readmeHead({ readme: null }, new Map()), "");
 });
