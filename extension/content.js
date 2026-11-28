@@ -204,23 +204,24 @@
     for (let t = 96; t <= window.innerHeight - h - 16 && top === null; t += 8)
       if (!pts(t).some(([x, y]) => blocked(x, y))) top = t;   // stops at the first blocked point
     const clear = top !== null;
+    let hits = 0;
     if (top === null) {   // nowhere free: the spot covering the fewest points
       let best = { top: 96, hits: Infinity };
       for (let t = 96; t <= window.innerHeight - h - 16; t += 24) {
-        const hits = pts(t).filter(([x, y]) => blocked(x, y)).length;
-        if (hits < best.hits) best = { top: t, hits };
+        const n = pts(t).filter(([x, y]) => blocked(x, y)).length;
+        if (n < best.hits) best = { top: t, hits: n };
       }
-      top = best.top;
+      top = best.top; hits = best.hits;
     }
     wrap.style.top = `${top}px`;
-    placedTop = top; placedClear = clear;
+    placedTop = top; placedClear = clear; placedHits = hits;
     menu.classList.toggle("up", top > window.innerHeight / 2);
   }
   // GitHub finishes its own layout after load and after a width change (its header wraps, the ⋯
   // overflow menus appear), so one measurement 150 ms after the event can land on a control that
   // arrives later (Issue 34). So: measure again as the layout settles, and on the navigation timer
   // re-check that the spot is still clear (a cheap test of the button's own spot only).
-  let placedTop = null, placedClear = false;
+  let placedTop = null, placedClear = false, placedHits = 0;
   const pts = (top) => {   // a grid every 6 px over the button's area (plus a 4 px margin)
     const w = 28, h = 40, right = document.documentElement.clientWidth;   // clientWidth excludes the scrollbar
     const out = [];
@@ -234,13 +235,31 @@
     for (const t of settleTimers) clearTimeout(t);
     settleTimers = [600, 1500, 3000].map(ms => setTimeout(() => { if (menu.hidden) place(); }, ms));
   }
-  // Only a spot that was clear is re-checked; a "fewest hits" fallback moves again on the next resize,
-  // navigation or scroll (re-running the full search every 800 ms would cost too much).
+  // When the button is hidden, pending placements are dropped (Issue 49, L2).
+  function cancelPlace() {
+    clearTimeout(placeTimer);
+    for (const t of settleTimers) clearTimeout(t);
+    settleTimers = [];
+  }
+  // A clear spot is re-checked on every tick (one grid at the button's own spot). A "fewest hits"
+  // fallback spot is re-counted on every tick too, and moves if more controls now sit under it; and
+  // every 8th tick (about 6 s) the full search runs again, in case a clear spot has opened (Issue 49,
+  // L3). The full search on every 800 ms tick would cost too much.
+  let fallbackTicks = 0;
   function recheck() {
     if (!host.isConnected || !menu.hidden || document.visibilityState !== "visible") return;
-    if (placedTop === null || (placedClear && pts(placedTop).some(([x, y]) => blocked(x, y)))) place();
+    if (placedTop === null) { place(); return; }
+    if (placedClear) {
+      if (pts(placedTop).some(([x, y]) => blocked(x, y))) place();
+      return;
+    }
+    if (++fallbackTicks >= 8 || pts(placedTop).filter(([x, y]) => blocked(x, y)).length > placedHits) {
+      fallbackTicks = 0;
+      place();
+    }
   }
-  window.addEventListener("resize", schedulePlace);
+  // A listener gets the Event as its first argument; settle must stay a boolean (Issue 49, L1).
+  window.addEventListener("resize", () => schedulePlace());
   // Controls can scroll under a fixed button (sticky headers): re-check after scrolling stops.
   window.addEventListener("scroll", () => { if (menu.hidden) schedulePlace(false); }, { passive: true });
 
@@ -287,7 +306,7 @@
   function render() {
     const show = !!current && !hiddenForTab && !alwaysHidden;
     if (show && !host.isConnected) { document.documentElement.append(host); schedulePlace(); }
-    if (!show && host.isConnected) host.remove();
+    if (!show && host.isConnected) { cancelPlace(); host.remove(); }
     useBtn.disabled = !current?.ref;
     if (current?.ref) sub.textContent = `${current.owner}/${current.repo} @ ${current.ref === "HEAD" ? "default branch" : current.ref}`;
     else if (current?.error) sub.textContent = `${current.owner}/${current.repo}: ${current.error}`;
