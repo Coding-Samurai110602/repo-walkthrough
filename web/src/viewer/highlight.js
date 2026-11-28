@@ -1,6 +1,6 @@
 // Syntax highlighting for the code panel: VS Code's Dark+ colours, from Shiki (shiki 4.6.0, pinned in
 // web/package.json, bundled by Vite: no CDN). Everything is loaded lazily: the Shiki core, the
-// JavaScript regex engine and the Dark+ theme on the first code panel, then one grammar per language
+// Oniguruma regex engine (wasm) and the Dark+ theme on the first code panel, then one grammar per language
 // as files need it. A language we don't map, a grammar that fails to load (offline, say) or a slow
 // file simply stays plain text.
 //

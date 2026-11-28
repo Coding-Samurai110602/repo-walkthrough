@@ -411,7 +411,7 @@ ul.links a { font-family: var(--mono); font-size: .88rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-body, body.chat-open .chat-body { transition: none; }
-  .g3-dot { transition: none; }
+  .g3-dot, .switch-thumb { transition: none; }
 }
 
 @media (max-width: 1060px) {
