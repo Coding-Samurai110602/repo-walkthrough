@@ -575,7 +575,7 @@ existing views.
 | `modules` | each from its top folders' summaries and the scanner's module edges | 1 per module |
 | `module_tours` | every module with at least one explained file: stops are the first `MAX_MODULE_TOUR_STOPS` = 12 files of `tour_order`, written from their file notes. The model picks each stop's symbol by name; code fills the ref. Then a check per stop and one retry for failed stops. | 1 to write, 1 per stop to check, 1 to retry |
 | `flows` | tracer agents with tools, as now. Planned up to `MAX_FLOWS` = 8. Code drops a traced flow whose stop files overlap an earlier flow's by more than half (Jaccard over 0.5), and logs it as a duplicate. | as now |
-| `assemble` | overview, folder guide, glossary and first steps from the module summaries | 1 |
+| `assemble` | overview, glossary and first steps from the module summaries. The folder guide (`index.directories`) is cut by code from the folder notes: the first sentence of each, at most 200 folders, shallowest first (Issue 57) | 1 |
 
 `plan` and `flows` run alongside `files`. The order `files → folders → modules
 → assemble` holds, and a module's tour starts once its files are done.
@@ -671,7 +671,7 @@ first model call.
   | `guide: <module id>` | module tours |
   | `tracer: <title>` | traces a flow |
   | `checker: <tour title>` | checks tour stops |
-  | `assembler` | the overview, folder guide, glossary and first steps |
+  | `assembler` | the overview, glossary and first steps |
 
   `step` adds `chunk`, `merge`, `writeup` and `retry`, and an optional `part`
   field gives `"k/n"` for chunks.
