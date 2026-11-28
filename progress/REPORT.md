@@ -1,5 +1,26 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 52: cobra items, steps 2 and 3 (Issues 57, 58) (Nov 28)
+
+- **Issue 57, cause:** the folder notes were generated and stored in each part (`part.folders[].plain`),
+  but `generate.js` wrote `index.directories: []` with the comment "populated from folders by the
+  viewer", and the viewer never did: the Folders page reads only `index.directories`.
+  - Fix: `web/src/data/directories.js` `directoryLines()` (first sentence of each folder note, root
+    first, then by path; by code, no model call). `generate()` fills `index.directories`; the viewer,
+    when `directories` is empty (walkthroughs published before this fix, like the cobra one), rebuilds
+    the lines from the parts' folder notes. The root folder shows as "(root folder)" and links to (root).
+- **Issue 58:** `web/src/viewer/tree.js` `treeRows()` turns the scanner's tree text into rows with
+  ├── └── │ guides (one pass, handles the "... N more entries" line and odd indents); views.js draws
+  them as text spans only (guides muted and aria-hidden, folders teal and bold with "/", repo name first).
+- Tests: `test/data/directories.test.js`, `test/viewer/tree.test.js` (incl. cobra's tree), and the
+  cobra `generate()` test now checks 8 directories. Full web suite `ℹ tests 433 / ℹ pass 329 / ℹ fail 0 /
+  ℹ skipped 104` (skips: local oracle zips).
+- Screenshots at 1280 (dev server on 5174): headless Chrome can't load the published cobra walkthrough
+  (App Check rejects headless Chrome, even on the real hosted site), so a cobra walkthrough was built from
+  the fixture map with a fake model and served to the viewer by request interception, once with
+  `directories` filled (new) and once empty (as published). Both show all 8 folders with one line each;
+  the tree draws with connectors. The real published walkthrough itself was not viewed.
+
 ## Checkpoint 51: cobra items, step 1 (Issue 56, flows for libraries) (Nov 28)
 
 - Issues #56 (flows), #57 (folder notes), #58 (file tree) opened. Worktree `../rw-cobra` on
