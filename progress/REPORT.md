@@ -1,5 +1,13 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 45: PR #50 open (Nov 27, late night)
+
+- Reviewer: no HIGH/MEDIUM. Two LOWs fixed (ccd639b): the full re-search every 8th tick now tries only
+  clear spots; a repeated failed flow stop removes its own unsupported entry (matched by rank). One LOW
+  answered, not changed: `stats.module_tours` isn't recounted after edits (existing behaviour).
+- Full web suite: `ℹ tests 409 / ℹ pass 385 / ℹ fail 0 / ℹ skipped 24`. L3 browser check re-run: same result.
+- **PR #50** opened (`abhishek-polish` → main; Closes #46, #45, #49). Handed to the pr-steward.
+
 ## Checkpoint 44: polish PR, step 3 (Issue 49, #40's L1–L3) (Nov 27, late night)
 
 - **Issue 49 opened** for #40's lows; all three fixed in `extension/content.js` on `abhishek-polish`:
