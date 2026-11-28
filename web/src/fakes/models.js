@@ -24,6 +24,7 @@ export function makeFakeError(kind) {
     case "network": return Object.assign(new Error("Error fetching from https://firebasevertexai.googleapis.com/v1beta/...: Failed to fetch"), { name: "FirebaseError", code: "error" });
     case "device_unavailable": return Object.assign(new Error("Local LanguageModel API not available in this environment."), { name: "FirebaseError", code: "api-not-enabled" });
     case "device_context_too_long": return Object.assign(new Error("The input is too large."), { name: "QuotaExceededError" });
+    case "device_output_limit": return Object.assign(new Error("The response exceeded output limits and was truncated."), { name: "QuotaExceededError" });
     case "aborted": return Object.assign(new Error("The operation was aborted."), { name: "AbortError" });
     default: return new Error(`fake error: ${kind}`);
   }

@@ -8,7 +8,7 @@ import { sampleWalkthrough, fixtureWalkthrough } from "./helpers.js";
 
 test("classifyError maps every fake error kind back to itself", () => {
   for (const kind of ["daily_quota", "rate_limit", "app_check", "server", "not_enabled", "network",
-                      "device_unavailable", "device_context_too_long", "aborted"]) {
+                      "device_unavailable", "device_context_too_long", "device_output_limit", "aborted"]) {
     assert.equal(classifyError(makeFakeError(kind)).kind, kind, kind);
   }
   const d = classifyError(makeFakeError("daily_quota"));
@@ -32,6 +32,35 @@ test("the SDK's request timeout is a slow server, not a cancel or being offline"
 test("a mid-stream failure rejects response even if nobody reads the stream", async () => {
   const s = await fakeModel({ error: "device_context_too_long", errorAt: "stream", source: "on_device" }).generateContentStream("q");
   await assert.rejects(s.response, e => classifyError(e).kind === "device_context_too_long");
+});
+
+// Chrome's built-in AI throws DOMExceptions; code 22 is QUOTA_EXCEEDED_ERR. Messages are the ones seen
+// in Issue 52 (Chrome 158, Nano on an M3 Pro).
+const domQuota = (message) => Object.assign(new Error(message), { name: "QuotaExceededError", code: 22 });
+const fetchErr = (status, message) =>
+  Object.assign(new Error(message), { name: "FirebaseError", code: "fetch-error", customErrorData: { status, statusText: "", errorDetails: [] } });
+
+test("Nano's output limit is device_output_limit; its input limit stays device_context_too_long (Issue 52)", () => {
+  assert.equal(classifyError(domQuota("The response exceeded output limits and was truncated.")).kind, "device_output_limit");
+  assert.equal(classifyError(domQuota("The input is too large.")).kind, "device_context_too_long");
+  assert.equal(classifyError(domQuota("")).kind, "device_context_too_long", "an unknown QuotaExceededError keeps the old kind");
+  assert.equal(classifyError(makeFakeError("device_output_limit")).message, "The response exceeded output limits and was truncated.");
+});
+
+test("a mid-stream output-limit failure from the fake model classifies as device_output_limit", async () => {
+  const s = await fakeModel({ error: "device_output_limit", errorAt: "stream", source: "on_device" }).generateContentStream("q");
+  await assert.rejects(s.response, e => classifyError(e).kind === "device_output_limit");
+});
+
+test("App Check refusals are app_check as 401 (Safari, unregistered debug token) and as 403 (Issue 52)", () => {
+  const a = classifyError(fetchErr(401, "[401 ] Firebase App Check token is invalid."));
+  assert.equal(a.kind, "app_check");
+  assert.equal(a.status, 401);
+  assert.equal(classifyError(fetchErr(403, "[403 ] App Check token is invalid.")).kind, "app_check");
+  assert.equal(classifyError(makeFakeError("app_check")).status, 403);
+  assert.equal(classifyError(fetchErr(401, "[401 ] Request had invalid authentication credentials.")).kind, "other",
+    "a 401 that isn't about App Check is not app_check");
+  assert.equal(classifyError(fetchErr(400, "[400 ] App Check is mentioned but this is a bad request")).kind, "other");
 });
 
 test("classifyError copes with non-errors", () => {
