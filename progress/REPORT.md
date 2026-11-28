@@ -1,5 +1,23 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 53: review fixes committed; disk-full recovery (Nov 28)
+
+- The disk filled mid-session (ENOSPC on the temp volume). Checked after: both feature commits intact,
+  the review fixes complete (every file parses, none cut short), `web/node_modules` complete, REPORT
+  51–52 pushed. `abhishek-cobra` had not been pushed yet; it is now (d565ab3, matches origin).
+- Reviewer: no HIGH. Fixed: the folder fallback loads every part on its own only for 8 parts or fewer
+  (else a "Show folder notes" button) and says which modules failed, with Try again; `directories`
+  capped at 200 (shallowest kept); SPEC names who writes the folder guide; the candidate list keeps every
+  entry point; basename match only among code files that can start a flow; a truncated tree keeps ├──;
+  tree rows capped at 2000; surrogate-safe one-line notes; `role="group"` on the tree.
+  Not changed (in the PR): NOTES_VERSION not bumped (the cache key already hashes the request);
+  space-led names / odd indents (same as the scanner's text); "e.g." ends a one-line note early.
+- Full web suite `ℹ tests 436 / ℹ pass 332 / ℹ fail 0 / ℹ skipped 104`. Browser re-check at 1280 (dev
+  server on 5174, fixture data by interception): published-style data shows all 8 folders; a broken
+  part shows "Some module notes could not be loaded (site)…" with Try again and the other folders; the
+  tree draws with connectors, text spans only.
+- Couldn't delete scratchpad files (rm refused): headless Chrome profiles `prof-old`, `prof-bad`, `prof-t`.
+
 ## Checkpoint 52: cobra items, steps 2 and 3 (Issues 57, 58) (Nov 28)
 
 - **Issue 57, cause:** the folder notes were generated and stored in each part (`part.folders[].plain`),
