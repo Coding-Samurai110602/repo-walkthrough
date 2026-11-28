@@ -18,6 +18,7 @@ import { refProblem } from "../ai/grounding.js";
 import { msToPacificMidnight } from "./pause.js";
 import { moduleCover, tourPlan } from "./workplan.js";
 import { runFlows } from "./flows.js";
+import { repoPath } from "./paths.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -80,8 +81,7 @@ function findSymbol(symbols, name) {
  * @returns {{ ref: object|null, sym: object|null, problem: string|null }}
  */
 function symbolRef(mapFiles, filePath, symbolName, startLine, endLine) {
-  const normPath = (p) => String(p || "").trim().replace(/^\/+|^\.\//, "");
-  const p = normPath(filePath);
+  const p = repoPath(filePath);
   // Own keys only: a model-chosen path like "constructor" must not resolve to Object.prototype.
   const f = Object.hasOwn(mapFiles, p) ? mapFiles[p] : null;
   if (!f || !Number.isInteger(f.lines)) return { ref: null, sym: null, problem: `${filePath} is not a file in the repo` };

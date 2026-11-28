@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   emptyEdits, moveStop, removeStop, resetStops, setNote, applyEdits, currentOrder,
   stopKey, fileKey, moduleKey, toDraft, fromDraft,
+  currentFlowOrder, moveFlowStop, removeFlowStop, resetFlowStops, flowStopKey,
 } from "../../src/studio/edits.js";
 import { instrumentModel, NotGeneratedError, missingItems } from "../../src/studio/call-cache.js";
 import { pauseMessage, msToPacificMidnight, formatWait } from "../../src/studio/pause.js";
@@ -123,5 +124,55 @@ describe("pause notice", () => {
     assert.equal(pauseMessage(214, 380, now),
       "Gemini's free daily quota for this project is used up. 214 of 380 items are done and saved. The quota resets at midnight Pacific (in 12 h 12 min).");
     assert.equal(formatWait(5 * 60_000), "5 min");
+  });
+});
+
+describe("flow edits (Issue 45 item 3)", () => {
+  const fstop = (t, file, check = "passed", reason = null) =>
+    ({ title: t, explanation: "e", technical: "", ref: { file, start_line: 1, end_line: 2 }, symbol: null, module: "m", check, check_reason: reason });
+  function withFlows() {
+    const r = result();
+    r.index.flows = [
+      { kind: "flow", title: "How does X run?", summary: "", stops: [fstop("A", "a.js"), fstop("B", "b.js", "failed", "not in code"), fstop("C", "c.js")] },
+      { kind: "flow", title: "Second", summary: "", stops: [fstop("D", "d.js")] },
+    ];
+    // stop 3 in the message: an earlier stop's reference failed and was dropped, so n is not its position
+    r.index.unsupported.push("Flow 'How does X run?', stop 3 (b.js:1-2): not in code");
+    r.index.stats = { flows: 2, unsupported_stops: 2 };
+    return r;
+  }
+  test("move, remove, reset, kept apart from module orders", () => {
+    let e = emptyEdits();
+    e = moveFlowStop(e, 0, 3, 2, 0);
+    assert.deepEqual(currentFlowOrder(e, 0, 3), [2, 0, 1]);
+    assert.deepEqual(currentOrder(e, "0", 3), [0, 1, 2], "a module called '0' is not the first flow");
+    e = removeFlowStop(e, 0, 3, 1);
+    assert.deepEqual(currentFlowOrder(e, 0, 3), [2, 1]);
+    e = resetFlowStops(e, 0);
+    assert.deepEqual(currentFlowOrder(e, 0, 3), [0, 1, 2]);
+  });
+  test("applyEdits reorders flow stops, writes notes, drops a removed failed stop's entry, counts emptied flows", () => {
+    const r = withFlows();
+    let e = emptyEdits();
+    e = removeFlowStop(e, 0, 3, 1);                       // B, the failed one
+    e = moveFlowStop(e, 0, 3, 1, 0);                      // C first
+    e = setNote(e, flowStopKey(0, 2), "Look here.");
+    e = removeFlowStop(e, 1, 1, 0);                       // empties "Second"
+    const out = applyEdits(r, e, { author: "Ada", at: "2026-11-27T00:00:00Z" });
+    assert.deepEqual(out.index.flows[0].stops.map(s => s.title), ["C", "A"]);
+    assert.deepEqual(out.index.flows[0].stops[0].note, { text: "Look here.", author: "Ada", at: "2026-11-27T00:00:00Z" });
+    assert.equal(out.index.flows[0].stops[1].note, undefined);
+    assert.equal(out.index.flows[1].stops.length, 0, "an emptied flow keeps its place");
+    assert.equal(out.index.stats.flows, 1);
+    assert.deepEqual(out.index.unsupported, ["m: C — not found"]);
+    assert.equal(out.index.stats.unsupported_stops, 1);
+    assert.equal(r.index.flows[0].stops.length, 3, "input untouched");
+  });
+  test("drafts keep flow orders; old drafts without them still load", () => {
+    const e = moveFlowStop(emptyEdits(), 0, 3, 0, 2);
+    const back = fromDraft(structuredClone(toDraft("k", {}, withFlows(), e)));
+    assert.deepEqual(currentFlowOrder(back.edits, 0, 3), [1, 2, 0]);
+    const old = fromDraft({ index: {}, parts: [], edits: { order: {}, notes: {} } });
+    assert.deepEqual(old.edits.flowOrder, {});
   });
 });
