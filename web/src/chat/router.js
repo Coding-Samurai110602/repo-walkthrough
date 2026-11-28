@@ -56,9 +56,9 @@ const REPO_WORDS = /\b(?:where else|whole repo|entire (?:repo|codebase|project)|
  *  (Layer 3), not only what's on screen or in the notes. Bounded: every gap is at most 200 non-"?" chars. */
 export const LOOK_WORDS = new RegExp([
   String.raw`\bwhere (?:exactly|precisely|in the code)\b`,
-  String.raw`\bwhere\b[^?]{0,200}\b(?:happen(?:s|ing|ed)?|tak(?:en|es)|come(?:s)? from|enter(?:s|ed)?|start(?:s|ed)?|begin(?:s)?|end(?:s)? up|go(?:es)?|flow(?:s|ing)?|handled|read|parsed|processed|called|used|set|stored|sent|passed|created|initiali[sz]ed)\b`,
+  String.raw`\bwhere\b[^?]{0,200}\b(?:happen(?:s|ing|ed)?|tak(?:en|es)|come(?:s)? from|enter(?:s|ed)?|start(?:s|ed)?|begin(?:s)?|end(?:s)? up|flow(?:s|ing)?|handled|parsed|processed|sent|passed)\b`,
   String.raw`\bhow\b[^?]{0,200}\bflow(?:s|ing)?\b`, String.raw`\bflow(?:s)? (?:of|through|from)\b`,
-  String.raw`\bwalk (?:me )?through\b`, String.raw`\btrac(?:e|ing)\b`, String.raw`\bstep[- ]by[- ]step\b`, String.raw`\bstop[- ]by[- ]stop\b`,
+  String.raw`\bwalk (?:me )?through\b`, String.raw`\btrace (?:it|this|that|the|how|where|what|back)\b`, String.raw`\bstep[- ]by[- ]step\b`, String.raw`\bstop[- ]by[- ]stop\b`,
   String.raw`\bfrom (?:the )?(?:start|beginning)\b`, String.raw`\bend[- ]to[- ]end\b`, String.raw`\bwhat happens (?:next|after|then|to)\b`,
 ].join("|"), "i");
 /** An answer that says the material it had doesn't show the answer: worth one retry with Layer 3. */
@@ -66,7 +66,7 @@ export const MISSING_WORDS = new RegExp([
   String.raw`\bmaterial\b[^.?!]{0,80}\b(?:does(?: not|n't)|did(?: not|n't)|doesn't|cannot|can't|isn't|is not)\b[^.?!]{0,40}\b(?:show|include|contain|say|cover|mention|explain|tell|have|enough)`,
   String.raw`\b(?:not|isn't|aren't|is not|are not)\s+(?:shown |included |given |visible |present |found )?in the (?:material|code (?:shown|on screen|provided|given)|provided (?:code|material)|context)\b`,
   String.raw`\b(?:the )?(?:code|context|notes?) (?:shown|on screen|provided|given|here)\b[^.?!]{0,40}\b(?:does(?: not|n't)|doesn't) (?:show|include|contain|say|cover)`,
-  String.raw`\bnot enough (?:information|material|context)\b`, String.raw`\bno information (?:about|on)\b`,
+  String.raw`\b(?:I|we) (?:don't|do not|can't|cannot) (?:have|see) enough (?:information|material|context)\b`,
 ].join("|"), "i");
 const HERE_WORDS = /\b(?:this|these|here|above|below|on screen|line \d+|lines \d+|this (?:function|method|class|file|stop|code|line|block|loop))\b/i;
 
@@ -219,7 +219,7 @@ export function createRouter(deps = {}) {
     if (first.error || scopeDeviceOnly || !isOnline || first.layers.includes("tools") || !MISSING_WORDS.test(first.answer)) return first;
     const kept = { ...first, citations: [...first.citations], layers: [...first.layers] };
     const second = await viaTools(REASONS.retried, first.layers);
-    if (second.error && second.error.kind !== "aborted") return Object.assign(out, kept, { ms: Date.now() - t0 });
+    if (second.error) return Object.assign(out, kept, { ms: Date.now() - t0 });   // Stop too: keep what was shown
     return second;
 
     async function route() {

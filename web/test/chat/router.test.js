@@ -563,6 +563,7 @@ test("the default ask loads without Firebase or Chrome and reports not loaded", 
 // ---------------- chat fixes from live testing (hey walkthrough) ----------------
 import { answerWithTools as realAnswerWithTools } from "../../src/answerer/index.js";
 import { readAnswer, liveAnswer, findAnswerObject } from "../../src/chat/answer.js";
+import { parseBlocks } from "../../src/chat/format.js";
 import { LOOK_WORDS, MISSING_WORDS } from "../../src/chat/router.js";
 import { repoPrompt, ROOT_WORDS } from "../../src/chat/prompt.js";
 
@@ -711,4 +712,35 @@ test("fix 4: (root) is described as the top level in the prompt, and a module id
 test("fix 3: the prompt asks for lists on their own lines and code in backticks", () => {
   assert.match(RULES, /each item on its own line starting with "- "/);
   assert.match(RULES, /`backticks`/);
+});
+
+test("review fixes: an answer that quotes JSON keeps its prose; Stop during the retry keeps the first answer; narrower words", async () => {
+  const quoting = 'It returns `{"answer": "ok", "citations": []}` to the caller, built in reply.js:10-20.';
+  assert.equal(readAnswer(JSON.stringify({ answer: quoting, citations: [] })).answer, quoting);
+  assert.equal(readAnswer(quoting).answer, quoting);
+  const p = make({ device: fakeDevice({ answer: quoting }) });
+  assert.equal((await p.ask("What does this return?", HERE)).answer, quoting);
+  assert.equal(readAnswer('So it starts in main. {"answer": "So it st').answer, "So it starts in main.", "prose, then cut-off JSON");
+
+  const refusal = "The material does not show this.";
+  const ctl = new AbortController();
+  const s = make({ device: fakeDevice({ answer: refusal }), tools: async () => { ctl.abort(); throw new AnswerError("aborted", "Stopped."); } });
+  const r = await s.ask("What does this function do?", HERE, { signal: ctl.signal });
+  assert.equal(r.error, null);
+  assert.equal(r.answer, refusal);
+  assert.equal(r.reason, REASONS.hereDevice);
+
+  for (const q of ["What does this stack trace mean?", "Where is this variable set?", "What is the tracing module for?"]) assert.ok(!LOOK_WORDS.test(q), q);
+  assert.ok(!MISSING_WORDS.test("It returns 400 when there is not enough information in the request."));
+  assert.ok(MISSING_WORDS.test("I don't have enough information to say where this is called."));
+});
+
+test("review fixes: the chat's new patterns stay fast on 400 KB hostile inputs", () => {
+  const inputs = ["where ".repeat(70000), "material doesn't ".repeat(25000), "{".repeat(400000), '{"answer": "'.repeat(33000),
+                  "```" + " ".repeat(400000), "- ".repeat(200000), ": - a".repeat(80000), "`".repeat(400000), "1. ".repeat(130000)];
+  for (const s of inputs) {
+    const t0 = Date.now();
+    LOOK_WORDS.test(s); MISSING_WORDS.test(s); readAnswer(s); liveAnswer(s); parseBlocks(s);
+    assert.ok(Date.now() - t0 < 1500, `${s.slice(0, 12)}… took ${Date.now() - t0} ms`);
+  }
 });

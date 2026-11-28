@@ -1,7 +1,8 @@
 // web/src/chat/format.js — a small, safe Markdown-like renderer for chat answers (SPEC.md "Chat panel").
 // Model text is never HTML (AGENTS.md section 0): it is parsed here into blocks and inline runs, and the
 // panel builds them with DOM calls and textContent only. Nothing the model writes becomes a tag, an
-// attribute or a link; "<b>" in an answer shows as the four characters "<b>".
+// link, and no attribute other than a fenced block's language label (matched to [\w+#.-]{0,20}, so inert);
+// "<b>" in an answer shows as the four characters "<b>".
 //
 // Supported, because answers use them (found testing the live chat): paragraphs (blank lines), line
 // breaks, "- " / "* " / "• " bullet lists, "1. " / "1) " numbered lists, ``` fenced code blocks, `inline
