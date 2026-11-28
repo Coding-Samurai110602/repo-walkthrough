@@ -1,5 +1,37 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 56: Merge main→ashish-chat (blocked); Issue #74 / PR #76 merged; bookkeeping (Nov 28)
+
+**PR #76 merged** (628b978, Viewer: `#file/<path>:<start>-<end>` route). Closes #74. Merge-log row appended to plan.md section 12. Main merged into `abhishek`. Worktrees rw-quota, rw-main2, rw-filerange removed. Remote branch `abhishek-file-range` deleted.
+
+**Still needed from Abhishek (manual step):**
+
+1. `cd /Users/abhishekrajupalathoti/Documents/hackathon/rw-chat && git push origin ashish-chat`
+   - Merge commit `3b59b97` is ready there: "Merge origin/main into ashish-chat (brings in #59, #60, #71 formally)". No conflicts; full suite 633/529/0 passed. chat+ondevice 101/101. Build 2/2. Push was refused by Claude Code permission sandbox every time.
+2. After the push: `gh pr comment 75 --body "$(cat .github/pr-t4-body.md)"` — (I've pre-written the comment below; paste it or run the gh command)
+3. Then: `gh pr ready 75`
+4. Then run the steward on #75 (or reopen this session and I will do it).
+
+**Pre-written PR #75 comment** (paste body manually or store in a file):
+> Merge of origin/main into ashish-chat completed on Abhishek's instruction (Abhishek's authorisation message: "Ashish is asleep… as project owner I authorise the following one-off exception…").
+> 
+> No conflict files. The only commits unique to main (52522ce and 789f004) were the merge commits for #59 and #60 — their actual code was already in ashish-chat via direct branch merges, so the working tree was identical. The merge commit (3b59b97) formally ties origin/main into the history.
+> 
+> Tests after merge (in rw-chat worktree, origin/ashish-chat + 3b59b97):
+> - Full web suite: ℹ tests 633 / ℹ pass 529 / ℹ fail 0 / ℹ skipped 104
+> - `node --test 'test/chat/*.test.js' 'test/ondevice/*.test.js'`: ℹ tests 101 / ℹ pass 101 / ℹ fail 0
+> - `node --test 'test/build.test.js'`: ℹ tests 2 / ℹ pass 2 / ℹ fail 0
+
+**Post-merge main (after PR #76 landed):** ℹ tests 564 (CI run 46120572182, success). Redeploy needed.
+
+**What else is waiting and on whom:**
+  - Steward on #75 after it's marked ready (Abhishek or loop with permission to push/gh-ready).
+  - Redeploy Hosting: Abhishek (#76 + prior fixes are on main, not deployed).
+  - Issue #73 lows (CRLF readmeHead, DOM test for start cards): open, Abhishek when convenient.
+  - `git push origin --delete abhishek-zipfix` (remote not deleted after #54).
+  - Extension reload: Abhishek (chrome://extensions → reload; PR #54 changed protocol).
+  - Scratchpad cleanup: headless Chrome profiles `prof-old`, `prof-bad`, `prof-t` (rm refused).
+
 ## Checkpoint 55: PRs #71, #59, #60 merged; session summary (Nov 28)
 
 - **PR #71** (classifyError: device_output_limit and 401 App Check; Closes #65) merged by pr-steward, commit 61e499d. Ashish had approved on the PR. CI and local tests pass. Post-merge main: ℹ tests 454 / ℹ pass 430 / ℹ fail 0 / ℹ skipped 24.
