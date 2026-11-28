@@ -681,7 +681,7 @@ first model call.
 
 - **Routes** (hash, so the browser's back button works):
   - `#map`, `#map/<module>`, `#map/<module>/<folder path>`;
-  - `#file/<path>`, `#file/<path>/<symbol>`;
+  - `#file/<path>`, `#file/<path>/<symbol>`, `#file/<path>:<start>-<end>` (line range: opens the code at those lines, highlighted);
   - `#module/<id>`;
   - `#tour/flow/<i>/<k>`, `#tour/module/<id>/<k>`.
 
