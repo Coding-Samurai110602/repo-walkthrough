@@ -157,16 +157,16 @@ function ensureLang(hl, id) {
 }
 
 export const THEME = "dark-plus";
-const MAX_CHARS = 400_000;          // bigger files stay plain: highlighting them would stall the page
+export const MAX_CHARS = 400_000;          // bigger files stay plain: highlighting them would stall the page
 /** Highlight lines [from, to] (1-based) of a file. Tokenises from line 1 (or 400 lines before `from`
  *  in a long file) so block comments and strings that open earlier are coloured right.
  *  Resolves to { first, lines: [span descriptors per line] } or null (no grammar, failed, too big). */
-export async function highlightLines(lines, { language, path, from, to, backgrounds }) {
+export async function highlightLines(lines, { language, path, from, to, backgrounds, maxChars = MAX_CHARS }) {
   const id = shikiLang(language, path);
   if (!id || !Array.isArray(lines) || !lines.length) return null;
   const start = Math.max(1, from - 400), end = Math.min(lines.length, to);
   const text = lines.slice(start - 1, end).join("\n");
-  if (text.length > MAX_CHARS) return null;
+  if (text.length > Math.min(MAX_CHARS, maxChars)) return null;
   try {
     const hl = await highlighter();
     await ensureLang(hl, id);

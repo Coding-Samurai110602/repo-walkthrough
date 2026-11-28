@@ -7,7 +7,8 @@
 import { h } from "./dom.js";
 import { S } from "./state.js";
 import { ghButton, refText, safePath } from "./links.js";
-import { highlightLines, warmHighlighting } from "./highlight.js";
+import { highlightLines, warmHighlighting, shikiLang } from "./highlight.js";
+import { fullFileOffer, sizeText, windowOf, textChars, FULL_FILE_MAX_BYTES, FULL_FILE_MAX_LINES, FULL_COLOUR_MAX_CHARS } from "./fullfile.js";
 import { over } from "./colour.js";
 import { detect } from "../scanner/detect.js";
 
@@ -62,13 +63,13 @@ function measure() {
   raf = 0;
   if (!current || !current.pre.isConnected) { if (current) { current = null; listener(null); } return; }
   const { pre, from, to } = current;
-  const rows = pre.querySelectorAll(".ln-row");
-  if (!rows.length) return listener(null);
+  const row0 = pre.querySelector(".ln-row");                 // one row is enough (a full file has thousands)
+  if (!row0) return listener(null);
   const r = pre.getBoundingClientRect();
   const vh = window.innerHeight || document.documentElement.clientHeight;
   let top = Math.max(r.top, 0), bottom = Math.min(r.bottom, vh);
   if (bottom <= top) { top = r.top; bottom = r.bottom; }          // off screen: report what the panel itself shows
-  const first = rows[0].getBoundingClientRect();
+  const first = row0.getBoundingClientRect();
   const rowH = first.height || 20;
   const n = to - from + 1;
   const a = Math.min(n - 1, Math.max(0, Math.floor((top - first.top) / rowH)));
@@ -85,7 +86,26 @@ function codeFallback(ref, why) {
   return h("div", { class: "quiet fallback" }, h("span", { text: why }), ghButton(ref, true));
 }
 
-/** opts.plain: show the lines without marking them as cited (a file's first lines). opts.track: report visible lines. */
+// Files the reader opened in full on the file page (Issue 77). Kept across re-renders (a part loading
+// redraws the page) for the whole visit; the key is commit + path, so a #file/<path>:<range> link to a file
+// already open in full shows the whole file and scrolls to the range.
+const fullFiles = new Set();
+const fullKey = path => S.commit + ":" + path;
+
+// Syntax colours per drawn range, so a redraw (a part loading) doesn't tokenise the same lines again.
+const hlCache = new Map();
+function coloursFor(lines, key, args) {
+  if (!hlCache.has(key)) {
+    if (hlCache.size >= 24) hlCache.delete(hlCache.keys().next().value);
+    const p = highlightLines(lines, args);
+    p.then(r => { if (!r) hlCache.delete(key); }, () => hlCache.delete(key));
+    hlCache.set(key, p);
+  }
+  return hlCache.get(key);
+}
+
+/** opts.plain: show the lines without marking them as cited (a file's first lines). opts.track: report visible lines.
+ *  opts.fullFile: offer "Show the full file" under a window that leaves lines out (the file page). */
 export function codeView(ref, opts = {}) {
   const box = h("div", { class: "code-slot" });
   if (!S.fetchable && !S.wt.offline) {
@@ -101,13 +121,24 @@ export function codeView(ref, opts = {}) {
   box.appendChild(h("p", { class: "code-status", role: "status", text: "Loading " + ref.file + "…" }));
   loadFile(ref.file).then(lines => {
     if (!box.isConnected) return;
-    const fig = codeBlock(lines, ref, opts);
-    box.replaceChildren(fig.el);
-    if (opts.track !== false && fig.pre) { current = { pre: fig.pre, from: fig.from, to: fig.to }; schedule(); }
-    if (opts.scroll && fig.pre) {
-      const first = fig.pre.querySelector(".cited");
-      if (first) first.scrollIntoView({ block: "center" });
-    }
+    const draw = (scroll) => {
+      const win = windowOf(lines.length, ref, opts);      // today's window, to know what it leaves out
+      const offer = opts.fullFile && win ? fullFileOffer(lines, win.from, win.to) : null;
+      const full = !!(offer && offer.partial && !offer.tooBig && fullFiles.has(fullKey(ref.file)));
+      const fig = codeBlock(lines, ref, full ? { ...opts, full: true } : opts);
+      box.replaceChildren(fig.el, offer && offer.partial ? fullFileControls(ref, offer, full, lines, () => {
+        if (full) fullFiles.delete(fullKey(ref.file)); else fullFiles.add(fullKey(ref.file));
+        draw(full ? null : "cited");      // the panel's height is fixed, so closing needs no page scroll
+        const again = box.querySelector(".code-more button");   // the button was redrawn: keep keyboard focus on it
+        if (again) again.focus({ preventScroll: true });
+      }) : null);
+      if (opts.track !== false && fig.pre) { current = { pre: fig.pre, from: fig.from, to: fig.to }; schedule(); }
+      if (scroll && fig.pre) {
+        const first = fig.pre.querySelector(".cited");
+        if (first) first.scrollIntoView({ block: "center" });
+      }
+    };
+    draw(opts.scroll ? "cited" : null);
   }, () => {
     if (!box.isConnected) return;
     box.replaceChildren(codeFallback(ref, S.wt.offline
@@ -117,15 +148,26 @@ export function codeView(ref, opts = {}) {
   return box;
 }
 
+/** Under a window that leaves lines out: "Show the full file", or the size note past the cap; "Show fewer
+ *  lines" once open. The file is the text already fetched at the commit, so no second request. */
+function fullFileControls(ref, offer, full, lines, toggle) {
+  if (offer.tooBig) return h("p", { class: "quiet code-more", role: "note",
+    text: offer.total > FULL_FILE_MAX_LINES
+      ? `The full file has ${offer.total.toLocaleString("en-US")} lines, more than the ${FULL_FILE_MAX_LINES.toLocaleString("en-US")} shown here. View it on GitHub to read the rest.`
+      : `The full file is ${sizeText(offer.bytes)}, more than the ${sizeText(FULL_FILE_MAX_BYTES)} shown here. View it on GitHub to read the rest.` });
+  const plainNote = full && shikiLang(languageOf(ref.file), ref.file) && textChars(lines) > FULL_COLOUR_MAX_CHARS
+    ? h("span", { class: "stat", text: " Too long to colour, so shown plain." }) : null;
+  // The label says what the button does; focus moves to the redrawn button, so the new label is read out.
+  return h("p", { class: "code-more" },
+    h("button", { type: "button", class: "btn sm", onclick: toggle,
+      text: full ? "Show fewer lines" : `Show the full file (${offer.total} lines)` }), plainNote);
+}
+
 function codeBlock(lines, ref, opts) {
-  const CTX = opts.plain ? 0 : 3, CAP = 160;
   const total = lines.length;
-  let start = ref.start || 1, end = ref.end || Math.min(total, start + 40);
-  if (start > total) return { el: codeFallback(ref, `The cited lines start past the end of the file (${total} lines at this commit).`) };
-  end = Math.min(end, total);
-  const capped = end - start + 1 > CAP;
-  const shownEnd = capped ? start + CAP - 1 : end;
-  const from = Math.max(1, start - CTX), to = Math.min(total, shownEnd + (capped ? 0 : CTX));
+  const w = windowOf(total, ref, opts);
+  if (!w) return { el: codeFallback(ref, `The cited lines start past the end of the file (${total} lines at this commit).`) };
+  const { start, end, capped, CAP, from, to } = w;
   const code = h("code");
   const rows = [];
   for (let i = from; i <= to; i++) {
@@ -134,8 +176,9 @@ function codeBlock(lines, ref, opts) {
     rows.push(text);
     code.appendChild(h("span", { class: "ln-row" + (cited ? " cited" : "") }, h("span", { class: "ln", text: String(i) }), text));
   }
-  highlightLines(lines, { language: languageOf(ref.file), path: ref.file, from, to, backgrounds: CODE_BACKGROUNDS }).then(hl => {
-    if (!hl) return;
+  coloursFor(lines, `${S.commit}:${ref.file}:${from}-${to}`, { language: languageOf(ref.file), path: ref.file, from, to,
+    backgrounds: CODE_BACKGROUNDS, ...(opts.full ? { maxChars: FULL_COLOUR_MAX_CHARS } : {}) }).then(hl => {
+    if (!hl || !code.isConnected) return;                 // the reader moved on: leave the old rows alone
     hl.lines.forEach((spans, k) => {
       const node = rows[k];
       if (!node || !node.parentNode || !spans.length) return;
@@ -154,10 +197,11 @@ function codeBlock(lines, ref, opts) {
     code.classList.add("hl");
   });
   const ghRef = opts.plain ? { file: ref.file, start: 0, end: 0 } : ref;
-  const pre = h("pre", { tabindex: "0", "aria-label": opts.plain ? `Code from ${ref.file}, lines ${from} to ${to}` : "Code from " + refText(ref) }, code);
+  const pre = h("pre", { tabindex: "0", "aria-label": opts.full ? `Code from ${ref.file}, all ${total} lines` + (opts.plain || !ref.start ? "" : ", cited " + refText(ref))
+    : opts.plain ? `Code from ${ref.file}, lines ${from} to ${to}` : "Code from " + refText(ref) }, code);
   const el = h("figure", { class: "code" }, pre,
     h("figcaption", null,
-      h("span", null, opts.plain ? `Lines ${from}–${to} of ${total}. ` : capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
+      h("span", null, opts.full ? `All ${total} lines. ` : opts.plain ? `Lines ${from}–${to} of ${total}. ` : capped ? `Showing the first ${CAP} of ${end - start + 1} cited lines. ` : null,
         "At commit ", h("span", { class: "mono", text: S.commit.slice(0, 7) }), ".", S.wt.offline ? " From the offline copy." : null),
       ghButton(ghRef, true)));
   return { el, pre, from, to };
