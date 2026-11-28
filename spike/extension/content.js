@@ -40,7 +40,7 @@
   }
   function isRepoPage() {
     const m = document.querySelector('meta[name="route-pattern"]');
-    return !!m && /^\/:user_id\/:repository(?:\/|\(|$)/.test(m.content || "");
+    return !!m && /^\/(?::user_id|\$owner)\/(?::repository|\$repo)(?:\/|\(|$)/.test(m.content || "");
   }
   function refFromPage(rest) {
     for (const s of document.querySelectorAll('script[type="application/json"][data-target="react-app.embeddedData"]')) {

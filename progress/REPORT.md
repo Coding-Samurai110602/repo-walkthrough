@@ -3,6 +3,18 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 34: Issue 36 fixed, PR #42 open (Nov 27, night)
+
+- **PR #42** (`abhishek-gen` → `main`, worktree `../rw-gen`). Two causes:
+  1. `explainModule()` wrote "(root)" from the root folder's note, which rolls up doc/, site/ and .github/. Phase 1's `module_cover()` was never ported; it is now `moduleCover()` in `web/src/studio/workplan.js`.
+  2. Tour stops came straight from the scanner's `tour_order`, which puts files nothing imports (tests) first. The new `tourPlan()` leaves tests out of the stops when a module has other code. The scanner itself is unchanged.
+- `SCANNER_REQUIRE_ZIPS=1 npm test`: `ℹ tests 373 / ℹ pass 349 / ℹ fail 0 / ℹ skipped 24`. The new end-to-end test fails on main's generate.js. Across the 21 fixtures: 0 cover leaks, and only test-only modules still open on a test.
+- Reviewer: no high or medium findings. 3 low notes fixed.
+- Not done: a real re-generation of cobra (no AI calls in the loop). Abhishek can re-check after the merge.
+- Steward running on #40.
+
+**Next:** #39 viewer design pass (local worktree `../rw-viewer`, branch `abhishek-viewer-design`; pushed after #40 merges, to keep 2 open sub-branches).
+
 ## Checkpoint 33: Issues 33 + 34 fixed, PR #40 open (Nov 27, night)
 
 New work list from Abhishek, in order: 33+34, 36, 39 (viewer design pass), 25 item 4 (flows), then a main merge into `abhishek` for #32.
