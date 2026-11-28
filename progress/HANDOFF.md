@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, evening (REPORT.md checkpoint 30).
+**Last checkpoint:** Fri Nov 27, night (REPORT.md checkpoint 40).
 
 ## Machine state (local, not in git)
 
@@ -77,7 +77,9 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. Work items 1–10 merged. Next: item 11 (Hosting config), item 12 (Demo walkthroughs).
+Nothing is being built. Nov 27 night list done: Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47). All merged by the steward.
+Local worktrees of merged branches (safe to remove): ../rw-fixes, ../rw-gen, ../rw-flows, ../rw-viewer.
+Remote branches to delete by hand (steward deletes refused): abhishek-fixes, abhishek-gen, abhishek-flows, abhishek-viewer-design.
 
 ## Work list (plan.md section 7)
 
@@ -89,16 +91,18 @@ Nothing is being built. Work items 1–10 merged. Next: item 11 (Hosting config)
 6. Layer 3 answerer ✓ (PR #28)
 7. Data loading + viewer port with ReaderLocation ✓ (PR #23)
 8. Studio UI ✓ (PR #26)
-9. Publish + rules ✓ (PR #35, e2e tests done; pending merge) ← IN REVIEW
-10. Library page ✓ (PR #30 merged by Abhishek, aab05a8)
-11. Hosting
-12. Demo walkthroughs
+9. Publish + rules ✓ (PR #35, 4c2ffac)
+10. Library page ✓ (PR #30, aab05a8)
+11. Hosting (config ✓; Abhishek runs `firebase deploy`)
+12. Demo walkthroughs (Abhishek: generate + publish 2–3 real walkthroughs after deploy)
+
+**Plus:** README Phase 2 + LICENSE ✓ (PR #38, 197e0b6)
 
 ## Open PRs
 
-- #32 Docs + bookkeeping (from `abhishek`): waits for Ashish's approval (SPEC.md),
-  then steward re-check. Needs a main merge (now behind aab05a8+4c2ffac).
-  Closes #12, #15, #27.
+- #32 (from `abhishek`): now only bookkeeping (plan.md, HANDOFF, REPORT); its SPEC.md
+  changes reached main earlier. Up to date with main (4f6d82f). Waits for Ashish, then
+  steward re-check. Closes #12, #15, #27.
 
 ## Merged in this run
 

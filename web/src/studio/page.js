@@ -74,6 +74,7 @@ function drawAuth() {
   if (user) say("auth-status", `Signed in as ${user.displayName || user.email || "you"}.`);
   else say("auth-status", devNoAuth ? "Not signed in. Dev fake model: you can generate; publishing needs a real sign-in."
     : "Sign in with Google to generate and publish walkthroughs.");
+  say("who", user ? (user.displayName || user.email || "Signed in") : "");
   show("sign-in", !user);
   show("sign-out", !!user);
   $("generate").disabled = busy || !(user || devNoAuth);

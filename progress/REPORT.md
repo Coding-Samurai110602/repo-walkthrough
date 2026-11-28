@@ -3,6 +3,140 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 40: PR #47 merged; session summary (Nov 27, night)
+
+- **PR #47 merged** (pr-steward, 4f6d82f, 8:11 PM). Issue 39 is closed.
+  CI on main: `ℹ tests 401 / ℹ pass 377 / ℹ fail 0 / ℹ skipped 24`; rules 24/24.
+- Main merged into `abhishek` again for #32.
+
+**This session (Abhishek's list, in order):**
+
+| Item | PR | Result |
+|---|---|---|
+| Issue 33: timeout shown as "Cancelled." | #40 | merged 9bce9e7; closed |
+| Issue 34: extension button covering GitHub's ⋯ | #40 | fix merged; Issue open for the signed-in check |
+| Issue 36: (root) summary + test-first tours | #42 | merged c2bb645; closed |
+| Issue 39: viewer design pass | #47 | merged 4f6d82f; closed |
+| Issue 25 item 4: flows phase | #44 | merged 709bc16 (+ Issue 43); Issue 25 open for items 1 and 5 |
+| Merge main into `abhishek` (#32) | — | done; #32 and #37 wait for Ashish |
+
+- **Issue 34 test:** headless Chrome, signed out, at 400/800/1024/1280 px, after a width change and after a reload.
+  - Old and new code both leave every control clear; GitHub doesn't show the ⋯ signed out.
+  - With a simulated late ⋯ under the button: old code covered 8/8 cases, new code 0/8.
+- **Issue 39 screenshots:** at 1280/1920 on the published cobra walkthrough and on the dev sample, from a dev server on port 5174. `../rw-run` (port 5173) was not touched.
+- **No deploys and no real AI calls.**
+
+**For Abhishek:**
+1. Delete the merged remote branches (the steward's deletes were refused): `git push origin --delete abhishek-fixes abhishek-gen abhishek-flows abhishek-viewer-design`.
+2. Check Issue 34 while signed in to GitHub (Issue 11).
+3. Re-generate cobra once to see the Issue 36 fix and the new flows. The published walkthrough predates them, so its (root) card still describes doc.
+4. #40's low notes L1–L3 have no Issue: the steward's `gh issue create` was refused. They are in the merge-log row for #40.
+5. Open Issues from this session's reviews: #45 (flows lows), plus #25 items 1 and 5.
+
+## Checkpoint 39: viewer design pass in PR #47 (Nov 27, night)
+
+- **PR #47** (`abhishek-viewer-design` → `main`, worktree `../rw-viewer`): Issue 39, every point. The new dependency is `shiki` 4.6.0, pinned and bundled; it uses the token API, so there is no innerHTML. `#chat-slot` and ReaderLocation are unchanged.
+  `npm test`: `ℹ tests 401 / ℹ pass 376 / ℹ fail 1 / ℹ skipped 24`; the one failure is the regex-audit flake, 4/4 alone.
+  Reviewer: no high or medium findings; 2 lows fixed, 1 note for Ashish (the dock is hidden with CSS, not `hidden`).
+- Screenshots at 1280/1920 (cobra + sample) and 390, in the session scratchpad `shots/` (c1, a1, a4, a5, b1, d1, d2, a8, a9, b2, c2, c3).
+- Not fully checked: cobra's (root) module map at 1280 is tight; reduced motion and offline were checked in code only.
+
+**Next:** steward on #47 after CI; then the session summary.
+
+## Checkpoint 38: main merged into `abhishek` (#32); spike patch put back (Nov 27, night)
+
+- **Main (709bc16) merged into `abhishek`** (d88a196, pushed). #32 is up to date with main again. It still waits for Ashish (SPEC.md), as does #37.
+- **My mistake, fixed:** the checkpoint-34 commit (beb657c) used `git commit -am` and swept in Abhishek's uncommitted hand patch in `spike/extension/content.js`. A new commit restores git's original file; the patch is back as a local, uncommitted change, as HANDOFF asks. History is not rewritten. Bookkeeping commits now `git add` their files by name.
+  #32's diff vs main no longer includes the spike file.
+
+## Checkpoint 37: PR #44 merged (Nov 27, night)
+
+- **PR #44 merged** (pr-steward, 709bc16, 7:36 PM). The Studio now has the flows phase. Issue 43 is closed.
+  CI: `ℹ tests 386 / ℹ pass 362 / ℹ fail 0 / ℹ skipped 24`; rules 24/24.
+  The steward opened Issue 45 for 3 lows: the dedupe uses the draft's files, there are two path normalisers, and flow stops can't be edited.
+- **Remote branches still to delete (Abhishek):** `abhishek-fixes`, `abhishek-gen`, `abhishek-flows`; the steward's deletes were refused by permissions. To delete them: `git push origin --delete abhishek-fixes abhishek-gen abhishek-flows`.
+- Merge-log row for #44 added.
+
+**Next:** #39's viewer design pass (agent still working), then merge main into `abhishek` for #32.
+
+## Checkpoint 36: flows phase in PR #44 (Nov 27, night)
+
+- **PR #44** (`abhishek-flows` → `main`): Issue 25 item 4, the flows phase. It also closes Issue 43.
+  Reviewer: no high findings. 1 medium fixed: a model-chosen path like "constructor" resolved through Object.prototype; lookups are now own-key only, with a test. 6 lows fixed.
+  `npm test`: `ℹ tests 386 / ℹ pass 361 / ℹ fail 1 / ℹ skipped 24`; the one failure is the regex-audit flake, 4/4 alone.
+- Known gaps, left on the roadmap: no `tool_call` events (#25 item 5), and flow stops can't be edited in the Studio.
+- Viewer design pass (#39): the viewer-builder agent is still working.
+
+**Next:** steward on #44 after CI; then review #39's result, its screenshots and a PR; then merge main into `abhishek` for #32.
+
+## Checkpoint 35: #40 and #42 merged; flows phase built; viewer design pass in progress (Nov 27, night)
+
+- **PR #40 merged** (pr-steward, 9bce9e7, 7:19 PM). Post-merge main: `ℹ tests 369 / ℹ pass 345 / ℹ fail 0 / ℹ skipped 24`, rules 24/24. Issue 33 closed; Issue 34 stays open for Abhishek's signed-in check.
+- **PR #42 merged** (pr-steward, c2bb645, 7:24 PM). Post-merge main: `ℹ tests 376 / ℹ pass 352 / ℹ fail 0 / ℹ skipped 24`, rules 24/24. Issue 36 closed. The steward opened Issue 43 for 2 lows; both are fixed on `abhishek-flows`.
+- **Permissions refused two steward follow-ups; I'm leaving them for Abhishek and not working around them:**
+  1. Deleting the merged remote branches `abhishek-fixes` and `abhishek-gen`. `gh pr merge --delete-branch` errored on rw-main's detached HEAD, and `gh api -X DELETE` was denied. To do it: `git push origin --delete abhishek-fixes abhishek-gen`.
+  2. Opening an Issue for #40's low notes L1–L3 (extension/content.js); `gh issue create` was denied. The notes are in the plan.md merge-log row for #40.
+- Merge-log rows for #40 and #42 added to plan.md section 12.
+- **Issue 25 item 4 (flows phase):** built on `abhishek-flows` (worktree `../rw-flows`, commit 56ccc5b). It is `web/src/studio/flows.js`, ported from Phase 1: plan, tracer with function calling over 4 read-only tools on the in-memory repo, write-up at the step limit, structure, Jaccard de-dupe, check, one retry. It runs through the Limiter and the reply cache. 8 new tests.
+  `npm test`: `ℹ tests 384 / ℹ pass 359 / ℹ fail 1 / ℹ skipped 24`; the one failure is the known regex-audit flake, 4/4 alone. Reviewer running; PR next.
+  - I did #25 before #39 finished because the viewer agent is still working. The PRs stay separate.
+- **Issue 39 (viewer design pass):** the viewer-builder agent is working in `../rw-viewer` (branch `abhishek-viewer-design`, not pushed yet), with its own dev server on port 5174. Before screenshots are in the scratchpad.
+
+## Checkpoint 34: Issue 36 fixed, PR #42 open (Nov 27, night)
+
+- **PR #42** (`abhishek-gen` → `main`, worktree `../rw-gen`). Two causes:
+  1. `explainModule()` wrote "(root)" from the root folder's note, which rolls up doc/, site/ and .github/. Phase 1's `module_cover()` was never ported; it is now `moduleCover()` in `web/src/studio/workplan.js`.
+  2. Tour stops came straight from the scanner's `tour_order`, which puts files nothing imports (tests) first. The new `tourPlan()` leaves tests out of the stops when a module has other code. The scanner itself is unchanged.
+- `SCANNER_REQUIRE_ZIPS=1 npm test`: `ℹ tests 373 / ℹ pass 349 / ℹ fail 0 / ℹ skipped 24`. The new end-to-end test fails on main's generate.js. Across the 21 fixtures: 0 cover leaks, and only test-only modules still open on a test.
+- Reviewer: no high or medium findings. 3 low notes fixed.
+- Not done: a real re-generation of cobra (no AI calls in the loop). Abhishek can re-check after the merge.
+- Steward running on #40.
+
+**Next:** #39 viewer design pass (local worktree `../rw-viewer`, branch `abhishek-viewer-design`; pushed after #40 merges, to keep 2 open sub-branches).
+
+## Checkpoint 33: Issues 33 + 34 fixed, PR #40 open (Nov 27, night)
+
+New work list from Abhishek, in order: 33+34, 36, 39 (viewer design pass), 25 item 4 (flows), then a main merge into `abhishek` for #32.
+
+- **PR #40** (`abhishek-fixes` → `main`, worktree `../rw-fixes`): Issue 33 (`isUserCancel` in `web/src/studio/outcome.js`; the SDK timeout now shows as an error) and Issue 34 (the extension places its button again as GitHub's layout settles, and re-checks its own spot every 800 ms).
+  `SCANNER_REQUIRE_ZIPS=1 npm test`: `ℹ tests 369 / ℹ pass 345 / ℹ fail 0 / ℹ skipped 24`.
+- Issue 34 in headless Chrome, signed out, on cobra at the dependabot branch, at 400/800/1024/1280 px after a width change and after a reload: nothing covered, for old or new code. Signed out, GitHub doesn't show the "Add file" ⋯. With a simulated late ⋯ under the button, the old code stays covered in 8/8 cases and the new code moves clear in 8/8. The signed-in check is still Abhishek's (Issue 11).
+- Reviewer: no high or medium findings. One low note is answered with a comment.
+
+**Next:** Issue 36 (root module summary + tests in tours) on `abhishek-gen` (worktree `../rw-gen`), then the steward for #40.
+
+## Checkpoint 32: PR #38 merged; session summary (Nov 27, evening)
+
+- **PR #38 merged** (Abhishek, 197e0b6, Nov 27 5:13 PM). Phase 2 README + Apache-2.0 LICENSE.
+  Post-merge main: `ℹ tests 366 / ℹ pass 342 / ℹ fail 0 / ℹ skipped 24`.
+- Merge log updated: row #38 added to plan.md section 12.
+- Main merged into `abhishek` (now has README + LICENSE).
+
+**What Abhishek needs to do to submit:**
+1. `firebase deploy --only hosting,firestore:rules` (from `repo-walkthrough/`).
+2. Generate 2–3 demo walkthroughs through the Studio and publish to Firestore.
+3. Record the demo video (3 min or less, following the judging table in SPEC.md).
+4. Make the GitHub repo public.
+5. Submit on Devpost by Mon Nov 30, noon EST.
+
+**Open for the loop:**
+- PR #32 (docs): waiting for Ashish's approval on SPEC.md. Needs a main merge.
+
+## Checkpoint 31: PR #38 open (README Phase 2 + LICENSE); hosting config verified (Nov 27, evening)
+
+- **Work item 11 (Hosting)**: `firebase.json` already has correct rewrites (`/w/**`→viewer,
+  `sw.js` cache-control). Build verified: all 4 pages (index, studio, library, w) in dist.
+  `npm test`: pass 341 / fail 0 / skipped 24. Loop cannot `firebase deploy`; Abhishek deploys.
+- **Work item 12 (Demo walkthroughs)**: requires real AI calls + deployed app; Abhishek does
+  this manually after deploy.
+- **PR #38** (`abhishek-readme` → `main`): Phase 2 README rewrite + Apache-2.0 LICENSE.
+  Reviewer: no HIGH/MEDIUM. CI running (`extension` pass, `web` pending).
+  Needs steward review; SPEC.md "Interfaces" unchanged so Ashish review not required.
+- **Issue #37** (steward from #35): SPEC.md storm rule and extension placement need Ashish review.
+
+**Next:** wait for PR #38 CI, then steward. After merge: work items 11-12 waiting for Abhishek
+(deploy + demo walkthroughs). PR #32 (docs) still waiting for Ashish.
+
 ## Checkpoint 30: PR #35 merged; main merged into abhishek; work items 9+10 done (Nov 27, evening)
 
 - **PR #35 merged** (pr-steward, 4c2ffac, Nov 27 5:02 PM). Post-merge main:

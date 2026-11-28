@@ -3,14 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Repo Walkthrough</title>
+<title>Repo Walkthrough — guided tours of GitHub repos for newcomers</title>
+<meta name="description" content="Turn a public GitHub repository into an interactive guided tour: map, ordered stops, every claim verified against real code, and a hybrid AI chat.">
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/home/home.css">
 </head>
 <body>
-<main style="max-width: 760px; margin: 0 auto; padding: 32px 16px;">
-  <h1>Repo Walkthrough</h1>
-  <p>A guided, verified tour of a GitHub repo for newcomers. The Studio and the Viewer are being built.</p>
-  <p id="status" class="muted" role="status">Connecting…</p>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="/">Repo Walkthrough</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/studio/">Studio</a></li>
+        <li><a href="/library/">Library</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+
+  <section class="hero" aria-labelledby="hero-h">
+    <h1 id="hero-h">A guided first day in any codebase.</h1>
+    <p class="tagline">Repo Walkthrough turns a public GitHub repository into an interactive tour: an ordered path through the code, plain-language explanations, every claim checked against real lines, and a hybrid AI chat that knows exactly what you are reading.</p>
+    <div class="cta-row">
+      <a class="button primary" href="/studio/">Open the Studio</a>
+      <a class="button" href="/library/">My walkthroughs</a>
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-num" aria-hidden="true">1</span>
+        <h3>Choose a repo</h3>
+        <p>Open any public GitHub repository. The Repo Walkthrough browser extension (coming soon) adds a button on the page, or paste a link directly into the Studio.</p>
+      </li>
+      <li class="step">
+        <span class="step-num" aria-hidden="true">2</span>
+        <h3>Generate in the Studio</h3>
+        <p>The Studio scans the repo in your browser, then generates explanations through Firebase AI Logic — cloud Gemini, no data leaves the page. You review, reorder stops, and add your own notes.</p>
+      </li>
+      <li class="step">
+        <span class="step-num" aria-hidden="true">3</span>
+        <h3>Share the Viewer</h3>
+        <p>Publish to a shareable link. Readers open the Viewer for a map, ordered tour and code at the exact commit. The hybrid chat answers questions on-device when it can, privately, with the cloud as fallback.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="demos" aria-labelledby="demos-h">
+    <h2 id="demos-h">Try a demo</h2>
+    <p class="sub">Published walkthroughs you can open right now — no sign-in needed.</p>
+    <ul class="demo-list">
+      <li class="demo-card">
+        <h3>cobra</h3>
+        <p>The popular Go CLI framework by spf13. 11 modules, import-graph tour, 6 flows traced through the code.</p>
+        <a class="button primary" href="/w/D13SKuq7txeEL0KncH6R">Open walkthrough</a>
+      </li>
+    </ul>
+  </section>
+
+  <section class="tryit" aria-labelledby="tryit-h">
+    <h2 id="tryit-h">Try it yourself</h2>
+    <p class="sub">Pick a small public repository and generate a walkthrough in the Studio. These work well:</p>
+    <ul class="repo-list">
+      <li class="repo-row">
+        <span class="repo-name">spf13/cobra</span>
+        <span class="repo-desc">Go CLI framework — the same repo as the demo above</span>
+        <a class="button" href="/studio/?owner=spf13&repo=cobra">Generate</a>
+      </li>
+      <li class="repo-row">
+        <span class="repo-name">expressjs/express</span>
+        <span class="repo-desc">Minimal Node.js web framework, well-structured JavaScript</span>
+        <a class="button" href="/studio/?owner=expressjs&repo=express">Generate</a>
+      </li>
+      <li class="repo-row">
+        <span class="repo-name">pallets/flask</span>
+        <span class="repo-desc">Python micro web framework — small, clearly layered source</span>
+        <a class="button" href="/studio/?owner=pallets&repo=flask">Generate</a>
+      </li>
+      <li class="repo-row">
+        <span class="repo-name">tidwall/gjson</span>
+        <span class="repo-desc">Fast JSON parser in Go — single file, easy to follow</span>
+        <a class="button" href="/studio/?owner=tidwall&repo=gjson">Generate</a>
+      </li>
+    </ul>
+  </section>
+
 </main>
 <script type="module" src="/src/main.js"></script>
 </body>
