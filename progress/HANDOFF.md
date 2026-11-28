@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, late night (REPORT.md checkpoint 50).
+**Last checkpoint:** Sat Nov 28 (REPORT.md checkpoint 54).
 
 ## Machine state (local, not in git)
 
@@ -80,6 +80,7 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 Nothing is being built. All items on Abhishek's work lists are done:
 - Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47), 41 home page + polish (PR #48), 46 + 45 + 49 (PR #50, 8c6ff19). All merged by the steward.
 - Issue 53 (Studio hang with the extension): PR #54, 890d113. Remote `abhishek-zipfix` not deleted (refused for the steward): `git push origin --delete abhishek-zipfix`; local worktree `../rw-zipfix` safe to remove.
+- Cobra items (Issues 56, 57, 58): PR #61 (head d565ab3), approved by the steward (CI green: 436 tests, 412 pass, 0 fail; rules 24/24), merge refused for the steward. **Abhishek merges it by hand**, then: merge-log row in plan.md section 12, merge main into `abhishek`, delete `abhishek-cobra`, remove `../rw-cobra`. Lows in Issue #63.
 - Abhishek deleted the older merged branches and worktrees. `abhishek-polish` is deleted on GitHub; the local worktree `../rw-polish` (branch `abhishek-polish`) is safe to remove: `git worktree remove ../rw-polish && git branch -D abhishek-polish`.
 
 ## Work list (plan.md section 7)
@@ -126,6 +127,7 @@ Nothing is being built. All items on Abhishek's work lists are done:
 
 ## Open Issues
 
+- #63 Low findings from PR #61 (oneLine at "e.g.", schema.py directories description, push(...) in viewFolders)
 - #55 Low findings from PR #54 (KB without total, resolveRef ignores abort, refused-origin error best effort)
 - #51 Low findings from PR #50 (flow unsupported-entry format coupling; module_tours not recounted)
 - #34 (signed-in check), #37 and #32 (wait for Ashish), #25 items 1 and 5, #24, #22, #4, #1

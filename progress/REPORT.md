@@ -1,5 +1,17 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 54: PR #61 approved, merge left for Abhishek; session summary (Nov 28)
+
+- PR #61 (Closes #56, #57, #58), head d565ab3. Steward: all 8 checks pass, verdict merge. CI on the head:
+  `ℹ tests 436 / ℹ pass 412 / ℹ fail 0 / ℹ skipped 24` with the oracle zips, rules tests 24/24.
+  `gh pr merge 61 --merge --delete-branch` was refused by the permission system; not retried. **Left for
+  Abhishek:** merge #61, then the merge-log row (plan.md section 12), merge main into `abhishek`, delete
+  `abhishek-cobra`, remove `../rw-cobra`, redeploy Hosting, and look at the cobra walkthrough by hand.
+- Lows filed as Issue #63: oneLine cuts at "e.g."; `walkthrough/schema.py` still describes
+  `directories` as top-level folders; `folders.push(...)` in viewFolders would be safer as a loop.
+- Also left from earlier: delete remote `abhishek-zipfix` and `../rw-zipfix`; reload the extension;
+  Issues #51, #55; #34; #32 and #37 wait for Ashish. Scratchpad deletes were refused (about 14 MB).
+
 ## Checkpoint 53: review fixes committed; disk-full recovery (Nov 28)
 
 - The disk filled mid-session (ENOSPC on the temp volume). Checked after: both feature commits intact,
