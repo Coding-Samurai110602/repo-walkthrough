@@ -3,6 +3,12 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 38: main merged into `abhishek` (#32); spike patch put back (Nov 27, night)
+
+- **Main (709bc16) merged into `abhishek`** (d88a196, pushed). #32 is up to date with main again. It still waits for Ashish (SPEC.md), as does #37.
+- **My mistake, fixed:** the checkpoint-34 commit (beb657c) used `git commit -am` and swept in Abhishek's uncommitted hand patch in `spike/extension/content.js`. A new commit restores git's original file; the patch is back as a local, uncommitted change, as HANDOFF asks. History is not rewritten. Bookkeeping commits now `git add` their files by name.
+  #32's diff vs main no longer includes the spike file.
+
 ## Checkpoint 37: PR #44 merged (Nov 27, night)
 
 - **PR #44 merged** (pr-steward, 709bc16, 7:36 PM). The Studio now has the flows phase. Issue 43 is closed.
