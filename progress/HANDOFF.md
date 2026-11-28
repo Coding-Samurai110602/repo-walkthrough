@@ -80,7 +80,8 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 Nothing is being built. All items on Abhishek's work lists are done:
 - Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47), 41 home page + polish (PR #48), 46 + 45 + 49 (PR #50, 8c6ff19). All merged by the steward.
 - Issue 53 (Studio hang with the extension): PR #54, 890d113. Remote `abhishek-zipfix` not deleted (refused for the steward): `git push origin --delete abhishek-zipfix`; local worktree `../rw-zipfix` safe to remove.
-- Cobra items (Issues 56, 57, 58): PR #61 (head d565ab3), approved by the steward (CI green: 436 tests, 412 pass, 0 fail; rules 24/24), merge refused for the steward. **Abhishek merges it by hand**, then: merge-log row in plan.md section 12, merge main into `abhishek`, delete `abhishek-cobra`, remove `../rw-cobra`. Lows in Issue #63.
+- Cobra items (Issues 56, 57, 58): PR #61, merged by Abhishek (c2d5793); merge log written, main merged into `abhishek`, `../rw-cobra` and the branch removed. Lows in Issue #63.
+- hey items (in progress): worktree `../rw-hey`, branch `abhishek-hey`; REPORT checkpoints go in the PR while another session writes REPORT.md.
 - Abhishek deleted the older merged branches and worktrees. `abhishek-polish` is deleted on GitHub; the local worktree `../rw-polish` (branch `abhishek-polish`) is safe to remove: `git worktree remove ../rw-polish && git branch -D abhishek-polish`.
 
 ## Work list (plan.md section 7)
