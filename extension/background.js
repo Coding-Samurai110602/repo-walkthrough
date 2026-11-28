@@ -104,24 +104,47 @@ function originAllowed(origin) {
   return !!cfg.allowLocalhost && /^http:\/\/localhost(:\d{1,5})?$/.test(origin);   // dev build only
 }
 
+// The port protocol (web/src/acquire/index.js is the other side; SPEC.md "Repo acquisition"):
+//   page -> {type: "downloadZip", owner, repo, ref, kind}
+//   worker -> {type: "accepted"} at once, then {type: "start", url, declared}, {type: "chunk", seq, b64}...,
+//             {type: "done", bytes, chunks, ms}, with {type: "progress", bytes} every 5 s meanwhile;
+//             or {type: "error", message}
+// Every request gets an answer: a refusal or failure is an "error" message (Issue 53). "accepted" comes
+// before the codeload request, so the page's 20 s first-reply limit measures the extension, not how long
+// codeload takes to build a cold archive; "progress" keeps a slow download from looking stalled.
+// An error also carries `error` (the same text) because the Studio build before Issue 53 looked for
+// that key: with it, an old Studio falls back to trees + raw instead of waiting.
+const errorMsg = (message) => ({ type: "error", message, error: message });
+
 chrome.runtime.onConnectExternal.addListener(port => {
-  // externally_connectable already limits who can connect; check the origin again here.
-  if (!originAllowed(port.sender?.origin || "")) { port.disconnect(); return; }
+  // externally_connectable already limits who can connect; check the origin again here, and say why
+  // (best effort: the page falls back on the disconnect either way).
+  if (!originAllowed(port.sender?.origin || "")) {
+    try { port.postMessage(errorMsg("refused: this page's origin may not ask for zips")); } catch { /* gone */ }
+    port.disconnect();
+    return;
+  }
   let busy = false, connected = true;     // one download per port at a time
   const aborter = new AbortController();  // a page that goes away stops its download
   port.onDisconnect.addListener(() => { connected = false; aborter.abort(); });
   const post = (m) => { if (connected) try { port.postMessage(m); } catch { connected = false; } };
   port.onMessage.addListener(async msg => {
-    if (msg?.type !== "downloadZip") return;
-    const { owner, repo, ref, kind } = msg;
-    if (!validOwnerRepo(owner, repo) || !validRef(ref) || !["branch", "tag", "commit", "unknown"].includes(kind)) {
-      post({ type: "error", message: "refused: invalid owner, repo or ref" });
+    if (msg?.type !== "downloadZip") {
+      post(errorMsg("refused: unknown request (expected type \"downloadZip\")"));
       return;
     }
-    if (busy) { post({ type: "error", message: "a download is already running" }); return; }
+    const { owner, repo, ref, kind } = msg;
+    if (!validOwnerRepo(owner, repo) || !validRef(ref) || !["branch", "tag", "commit", "unknown"].includes(kind)) {
+      post(errorMsg("refused: invalid owner, repo or ref"));
+      return;
+    }
+    if (busy) { post(errorMsg("a download is already running")); return; }
     busy = true;
     const url = `https://codeload.github.com/${owner}/${repo}/legacy.zip/${refPath(ref, kind)}`;
     const t0 = Date.now();
+    let total = 0;
+    post({ type: "accepted" });
+    const beat = setInterval(() => post({ type: "progress", bytes: total }), 5000);
     try {
       // codeload answers directly; any redirect is refused, and the final URL must still be codeload.
       const r = await fetch(url, { credentials: "omit", redirect: "error", signal: aborter.signal });
@@ -131,7 +154,7 @@ chrome.runtime.onConnectExternal.addListener(port => {
       if (declared > MAX_ZIP_BYTES) throw new Error(`zip is ${declared} bytes, over the limit`);
       post({ type: "start", url, declared });
       const reader = r.body.getReader();
-      let total = 0, seq = 0, buf = [], bufLen = 0;
+      let seq = 0, buf = [], bufLen = 0;
       const flush = () => {
         if (!bufLen) return;
         const out = new Uint8Array(bufLen); let o = 0;
@@ -150,8 +173,9 @@ chrome.runtime.onConnectExternal.addListener(port => {
       flush();
       post({ type: "done", bytes: total, chunks: seq, ms: Date.now() - t0 });
     } catch (e) {
-      post({ type: "error", message: String(e.message || e) });
+      post(errorMsg(String(e?.message || e)));
     } finally {
+      clearInterval(beat);
       busy = false;
     }
   });
