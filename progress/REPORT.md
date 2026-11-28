@@ -3,6 +3,17 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 33: Issues 33 + 34 fixed, PR #40 open (Nov 27, night)
+
+New work list from Abhishek, in order: 33+34, 36, 39 (viewer design pass), 25 item 4 (flows), then a main merge into `abhishek` for #32.
+
+- **PR #40** (`abhishek-fixes` → `main`, worktree `../rw-fixes`): Issue 33 (`isUserCancel` in `web/src/studio/outcome.js`; the SDK timeout now shows as an error) and Issue 34 (the extension places its button again as GitHub's layout settles, and re-checks its own spot every 800 ms).
+  `SCANNER_REQUIRE_ZIPS=1 npm test`: `ℹ tests 369 / ℹ pass 345 / ℹ fail 0 / ℹ skipped 24`.
+- Issue 34 in headless Chrome, signed out, on cobra at the dependabot branch, at 400/800/1024/1280 px after a width change and after a reload: nothing covered, for old or new code. Signed out, GitHub doesn't show the "Add file" ⋯. With a simulated late ⋯ under the button, the old code stays covered in 8/8 cases and the new code moves clear in 8/8. The signed-in check is still Abhishek's (Issue 11).
+- Reviewer: no high or medium findings. One low note is answered with a comment.
+
+**Next:** Issue 36 (root module summary + tests in tours) on `abhishek-gen` (worktree `../rw-gen`), then the steward for #40.
+
 ## Checkpoint 32: PR #38 merged; session summary (Nov 27, evening)
 
 - **PR #38 merged** (Abhishek, 197e0b6, Nov 27 5:13 PM). Phase 2 README + Apache-2.0 LICENSE.
