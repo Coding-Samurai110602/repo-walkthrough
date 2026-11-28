@@ -238,3 +238,21 @@ test("a retry that fails keeps the checked first trace", async () => {
   assert.equal(index.flows[0].stops[0].check, "failed");
   assert.ok(index.unsupported.some(u => /the retry failed; kept the first trace/.test(u)));
 });
+
+test("generate(): the duplicate check uses files the code resolved, not the model's unchecked paths (Issue 45)", async () => {
+  const fake = scripted({
+    plan: { reasoning: "r", flows: [
+      { title: "How does a command run?", entry_file: "main.go" },
+      { title: "Same path, padded", entry_file: "main.go" },
+    ] },
+    drafts: (title) => title === "How does a command run?"
+      ? { summary: "s", stops: [stop({ file: "main.go", symbol: "main" }), stop({ file: "cmd/run.go", symbol: "Run" })] }
+      // The same two files (one written "/./main.go") plus two that aren't in the repo. Counting the
+      // unchecked paths gives 2/4 = 0.5, not a duplicate; counting the resolved files gives 1.
+      : { summary: "s", stops: [stop({ file: "/./main.go", symbol: "main" }), stop({ file: "cmd/run.go", symbol: "Run" }),
+                                stop({ file: "ghost1.go", symbol: "x" }), stop({ file: "ghost2.go", symbol: "y" })] },
+  });
+  const { index } = await generate(miniMap(), { model: fake, codeFiles, setting: settings });
+  assert.deepEqual(index.flows.map(f => f.title), ["How does a command run?"]);
+  assert.ok(!index.unsupported.some(u => /ghost/.test(u)), "the duplicate is dropped before its stops are checked");
+});

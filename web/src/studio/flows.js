@@ -21,6 +21,7 @@
 // Tools never throw: every result is a string the model can act on. Nothing is executed, and grep
 // is a plain-text search (no model-written regex runs in the page).
 import { classifyError } from "../ai/quota.js";
+import { repoPath } from "./paths.js";
 import { usageOf } from "../ai/usage.js";
 import { FlowPlanSchema, FlowDraftSchema } from "../ai/schemas.js";
 import { mapSummary, flowPlanPrompt, TRACER_RULES, tracerTask, writeupPrompt, toFlowPrompt, fixFlowPrompt } from "../ai/prompts.js";
@@ -55,7 +56,6 @@ export const TRACER_TOOLS = [{
 }];
 
 const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const normPath = (p) => str(p).trim().replace(/^\.\//, "").replace(/^\/+/, "").replace(/\/+$/, "");
 const int = (v, d) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : d);
 const show = (s) => JSON.stringify(str(s).slice(0, 120));
 
@@ -73,7 +73,7 @@ export function makeTracerTools(map, codeFiles) {
   const seen = new Set();
   const tools = {
     list_dir({ path = "" } = {}) {
-      const dir = normPath(path);
+      const dir = repoPath(path);
       const prefix = dir ? dir + "/" : "";
       const entries = new Set();
       for (const p of Object.keys(files)) {
@@ -85,7 +85,7 @@ export function makeTracerTools(map, codeFiles) {
       return [...entries].sort().join("\n");
     },
     read_file({ path, start_line = 1, end_line = 0 } = {}) {
-      const p = normPath(path);
+      const p = repoPath(path);
       if (!files[p]) return `Error: ${show(path)} is not a file in the repo map. Use list_dir to find real files.`;
       const text = textOf(p);
       if (text == null) return `Error: ${show(p)} has no text to read (binary or not kept).`;
@@ -109,7 +109,7 @@ export function makeTracerTools(map, codeFiles) {
       const needle = str(text);
       if (!needle.trim()) return "Error: give a piece of text to search for.";
       if (needle.length > 200) return "Error: the text is too long; search for a name or a short phrase.";
-      const dir = normPath(path_prefix);
+      const dir = repoPath(path_prefix);
       const prefix = dir ? dir + "/" : "";
       const hits = [];
       for (const [p, f] of Object.entries(files)) {
@@ -126,7 +126,7 @@ export function makeTracerTools(map, codeFiles) {
       return hits.join("\n") + (hits.length >= GREP_MAX_HITS ? `\n… stopped at ${GREP_MAX_HITS} matches; narrow it with path_prefix.` : "");
     },
     file_info({ path } = {}) {
-      const f = files[normPath(path)];
+      const f = files[repoPath(path)];
       if (!f) return `Error: ${show(path)} is not in the repo map.`;
       const syms = f.symbols || [];
       const shown = syms.slice(0, MAX_SYMBOLS_SHOWN).map(s =>
@@ -177,7 +177,7 @@ export function jaccard(a, b) {
 export function keepPlanned(map, planned, max = MAX_FLOWS) {
   const flows = [], titles = new Set();
   for (const f of Array.isArray(planned) ? planned : []) {
-    const entry = normPath(f?.entry_file), title = str(f?.title).trim();
+    const entry = repoPath(f?.entry_file), title = str(f?.title).trim();
     if (title && map.files && Object.hasOwn(map.files, entry) && !titles.has(title)) { titles.add(title); flows.push({ title, entry }); }
   }
   const notIn = (Array.isArray(planned) ? planned.length : 0) - flows.length;
@@ -309,7 +309,10 @@ export async function runFlows(map, codeFiles, deps) {
       const { data, usage } = await callStructured(limiter, model, toFlowPrompt(f.title, t.trace), FlowDraftSchema);
       tokens += (usage?.input || 0) + (usage?.output || 0);
       if (!Array.isArray(data?.stops) || !data.stops.length) return { ...f, dropped: "could not structure the trace" };
-      return { ...f, task, trace: t.trace, draft: data, files: new Set(data.stops.map(s => normPath(s.file))) };
+      // The duplicate check compares files as the code resolved them, the same as kept flows' ref.file
+      // (Issue 45 item 1): a stop whose reference can't be filled doesn't count.
+      const files = new Set(data.stops.map(s => symbolRef(map.files, s.file, s.symbol, s.start_line, s.end_line).ref?.file).filter(Boolean));
+      return { ...f, task, trace: t.trace, draft: data, files };
     } catch (e) {
       quota(e);
       return { ...f, dropped: `dropped, ${why(e)}` };
@@ -324,7 +327,7 @@ export async function runFlows(map, codeFiles, deps) {
       symbol: sym?.name || null, module: map.files[ref.file]?.module || "", check: "unchecked", check_reason: null,
     } : null;
     // The code's ref when there is one (as Phase 1's ref_text); else the model's, cut short.
-    const shown = ref ? `${ref.file}:${ref.start_line}-${ref.end_line}` : `${normPath(s.file)}:${s.start_line}-${s.end_line}`.slice(0, 200);
+    const shown = ref ? `${ref.file}:${ref.start_line}-${ref.end_line}` : `${repoPath(s.file)}:${s.start_line}-${s.end_line}`.slice(0, 200);
     return { stop, problem, shown };
   });
   const checkAll = async (entries) => {
