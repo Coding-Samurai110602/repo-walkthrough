@@ -1,7 +1,7 @@
 // The file tree drawn like tree(1) (Issue 58).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { treeRows } from "../../src/viewer/tree.js";
+import { treeRows, MAX_TREE_ROWS } from "../../src/viewer/tree.js";
 import { fixtureMap } from "../helpers.js";
 
 const draw = (text) => treeRows(text).map(r => r.guide + r.name).join("\n");
@@ -17,9 +17,9 @@ test("a last folder's children get blank guides, not │", () => {
   assert.equal(draw(["x.go", "z/", "  y/", "    w.go"].join("\n")), ["├── x.go", "└── z/", "    └── y/", "        └── w.go"].join("\n"));
 });
 
-test("the '... N more entries' line has no connector, and the entry before it closes its branch", () => {
+test("the '... N more entries' line has no connector; branches open at the cut keep ├── (siblings were cut)", () => {
   const rows = treeRows(["a/", "  b.go", "... 12 more entries"].join("\n"));
-  assert.deepEqual(rows.map(r => r.guide + r.name), ["└── a/", "    └── b.go", "... 12 more entries"]);
+  assert.deepEqual(rows.map(r => r.guide + r.name), ["├── a/", "│   ├── b.go", "... 12 more entries"]);
   assert.equal(rows[2].more, true);
 });
 
@@ -38,4 +38,12 @@ test("cobra's tree: every line kept, names unchanged, 8 folders", () => {
   assert.equal(rows.filter(r => r.dir).length, 7, "7 folders below the root (8 with the root)");
   assert.equal(rows.at(-1).guide, "└── ");
   assert.ok(rows.every(r => /^((│   |    )*(├── |└── ))?$/.test(r.guide)));
+});
+
+test("rows are capped (hand-made data only; the scanner cuts at 300)", () => {
+  const text = Array.from({ length: MAX_TREE_ROWS + 500 }, (_, i) => `f${i}.go`).join("\n");
+  const rows = treeRows(text);
+  assert.equal(rows.length, MAX_TREE_ROWS + 1);
+  assert.equal(rows.at(-1).name, "... 500 more entries");
+  assert.equal(rows.at(-2).guide, "├── ");
 });

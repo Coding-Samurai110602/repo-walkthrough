@@ -413,9 +413,9 @@ to output, data from ingestion to storage.
 Propose one flow per genuinely distinct path that crosses modules, at most ${maxFlows}. Scale to the
 entry points: a small tool may have one, a large service several. Never pad. If several entry
 points (say a REST API and a CLI) hand off to the same function, that is one path: pick one entry
-point for it. Each flow must start at a file from the repo map${candidates.length ? ", one from the list above" : ""}. A library with no
+point for it. Each flow must start at a file from the repo map${candidates.length ? `, one from the list above. A library with no
 main program still has paths worth a tour: a public call from the API a user calls, through the
-modules that do the work.
+modules that do the work` : ""}.
 
 Phrase each flow as the question a newcomer would ask.`;
 }

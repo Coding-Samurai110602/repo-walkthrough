@@ -172,7 +172,9 @@ export function jaccard(a, b) {
 }
 
 export const MAX_FLOW_CANDIDATES = 20;
+const MAX_ENTRY_CANDIDATES = 40;
 const NOT_A_START = new Set(["text", "makefile"]);
+const canStart = (f) => !!f && f.kind === "code" && !!f.language && !NOT_A_START.has(f.language) && !isTestFile(f.path);
 
 /**
  * Files the flow planner may start a flow at (Issue 56), paths exactly as in the map: the scanner's
@@ -184,15 +186,16 @@ const NOT_A_START = new Set(["text", "makefile"]);
 export function flowCandidates(map, cap = MAX_FLOW_CANDIDATES) {
   const files = map.files || {};
   const out = [], seen = new Set();
-  const add = (path, why) => {
-    if (out.length >= cap || seen.has(path) || !Object.hasOwn(files, path)) return;
+  const add = (path, why, limit = cap) => {
+    if (out.length >= limit || seen.has(path) || !Object.hasOwn(files, path)) return;
     seen.add(path);
     out.push({ path, module: files[path].module || "", why });
   };
-  for (const p of map.entry_points || []) add(p, "entry point");
+  // every entry point the prompt names is on the list (up to MAX_ENTRY_CANDIDATES), then the rest up to cap
+  for (const p of map.entry_points || []) add(p, "entry point", Math.max(cap, MAX_ENTRY_CANDIDATES));
   for (const m of Object.values(map.modules || {})) for (const p of m.entry_files || []) add(p, `entry file of ${m.id}`);
   const code = Object.values(files)
-    .filter(f => f.kind === "code" && f.language && !NOT_A_START.has(f.language) && !isTestFile(f.path))
+    .filter(canStart)
     .map(f => ({ path: f.path, n: (f.imported_by || []).length, lines: f.lines || 0 }))
     .sort((a, b) => b.n - a.n || b.lines - a.lines || (a.path < b.path ? -1 : 1));
   for (const f of code) add(f.path, f.n ? `imported by ${f.n} file${f.n === 1 ? "" : "s"}` : `${f.lines} lines`);
@@ -211,7 +214,8 @@ export function keepPlanned(map, planned, max = MAX_FLOWS, candidates = []) {
   const files = map.files || {};
   const flows = [], titles = new Set(), logs = [];
   let missing = 0, repeated = 0;
-  const byName = (name) => Object.keys(files).filter(p => baseName(p) === name);
+  // only files a flow could start at (the candidates' filter), so a guess never lands on a test or a README
+  const byName = (name) => Object.keys(files).filter(p => baseName(p) === name && canStart(files[p]));
   for (const f of Array.isArray(planned) ? planned : []) {
     let entry = repoPath(f?.entry_file);
     const title = str(f?.title).trim();

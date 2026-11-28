@@ -28,6 +28,7 @@ export const S = {
   partCache: new Map(), need: new Set(),
   render: () => {},     // set by index.js
   saving: null,         // {done, total} while the offline copy is being written, "done" after
+  folderNotesAsked: false,   // Folders page: the reader asked to build the list from every part (Issue 57)
 };
 
 const mq = q => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(q) : { matches: false, addEventListener() {} });

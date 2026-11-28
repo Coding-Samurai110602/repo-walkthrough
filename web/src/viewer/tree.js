@@ -7,8 +7,14 @@
  * @returns {{guide: string, name: string, dir: boolean, more: boolean}[]}
  *   guide: the connector text before the name ("│   ├── "); more: the "... N more entries" line
  */
+export const MAX_TREE_ROWS = 2000;
+
 export function treeRows(text) {
-  const lines = String(text || "").split("\n").filter(l => l.trim() !== "");
+  let lines = String(text || "").split("\n").filter(l => l.trim() !== "");
+  if (lines.length > MAX_TREE_ROWS + 1) {   // the scanner cuts at 300; only hand-made data is longer
+    const cut = lines.length - MAX_TREE_ROWS;
+    lines = [...lines.slice(0, MAX_TREE_ROWS), `... ${cut} more entries`];
+  }
   // depth from the indent, never more than one level below the previous line
   const items = [];
   let prev = -1;
@@ -26,7 +32,8 @@ export function treeRows(text) {
   const seen = [];
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.more) { seen.length = 0; continue; }
+    // entries were cut after the ones above: every branch still open there continues (├──)
+    if (it.more) { seen.length = 0; for (let d = 0; d <= 64; d++) seen[d] = true; continue; }
     last[i] = !seen[it.depth];
     seen[it.depth] = true;
     seen.length = it.depth + 1;

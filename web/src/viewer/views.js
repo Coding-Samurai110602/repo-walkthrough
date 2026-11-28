@@ -137,18 +137,35 @@ function startHere() {
       it.text ? h("p", { class: "start-text", text: it.text }) : null))));
 }
 
+export const FOLDER_FALLBACK_AUTO_PARTS = 8;
+
 export function viewFolders() {
   // index.directories; a walkthrough published before Issue 57 has none, so its lines are rebuilt
-  // from the folder notes in the parts (each part loads once and is cached).
-  let dirs = S.data.directories, loading = false;
-  if (!dirs.length && S.data.parts.length) {
-    const folders = [];
-    for (const p of S.data.parts) {
-      const c = needPart(p.module);
-      if (c.state === "ready") folders.push(...c.data.folders);
-      else if (c.state === "loading") loading = true;
+  // from the folder notes in the parts (each part loads once and is cached). That loads every part,
+  // so it happens by itself only for a small walkthrough; a bigger one asks first.
+  let dirs = S.data.directories, status = null;
+  const parts = S.data.parts;
+  if (!dirs.length && parts.length) {
+    if (parts.length <= FOLDER_FALLBACK_AUTO_PARTS || S.folderNotesAsked) {
+      const folders = [], failed = [];
+      let loading = 0, offline = false;
+      for (const p of parts) {
+        const c = needPart(p.module);
+        if (c.state === "ready") folders.push(...c.data.folders);
+        else if (c.state === "loading") loading++;
+        else if (c.state === "error") { failed.push(p.module); offline = offline || !!c.offline; }
+      }
+      dirs = directoryLines(folders);
+      if (loading) status = h("p", { class: "code-status", role: "status", text: `Loading the folder notes (${parts.length - loading} of ${parts.length} modules)…` });
+      else if (failed.length) status = h("div", { class: "quiet", role: "note" },
+        h("p", { text: (offline ? "Some module notes aren't in the offline copy" : "Some module notes could not be loaded")
+          + ` (${failed.join(", ")}), so their folders are missing here.` }),
+        h("button", { type: "button", class: "btn sm", text: "Try again",
+          onclick: () => { for (const m of failed) S.partCache.delete(m); S.render(); } }));
+    } else {
+      status = h("p", null, h("button", { type: "button", class: "btn", text: `Show folder notes (loads the notes of ${parts.length} modules)`,
+        onclick: () => { S.folderNotesAsked = true; S.render(); } }));
     }
-    dirs = directoryLines(folders);
   }
   const rootMod = S.moduleIds.includes("(root)") ? "(root)" : null;
   const pathEl = p => {
@@ -159,9 +176,9 @@ export function viewFolders() {
   return h("section", null,
     sectionHead("Folders", "What lives where, one line per folder."),
     h("div", { class: "card" },
+      status,
       dirs.length ? h("dl", { class: "rows" }, dirs.map(x => [h("dt", { class: "path" }, pathEl(x.path)), h("dd", { text: x.purpose })]))
-        : loading ? h("p", { class: "code-status", role: "status", text: "Loading the folder notes…" })
-        : empty("No folder notes."),
+        : status ? null : empty("No folder notes."),
       S.data.tree ? h("details", { class: "tree-box" }, h("summary", { text: "Full file tree" }), fileTree(S.data.tree, S.data.repo)) : null));
 }
 
@@ -169,7 +186,7 @@ export function viewFolders() {
 function fileTree(text, repo) {
   const rows = treeRows(text);
   const nDirs = rows.filter(r => r.dir).length, nFiles = rows.filter(r => !r.dir && !r.more).length;
-  const pre = h("pre", { class: "tree", "aria-label": `File tree of ${repo}: ${plural(nDirs, "folder")}, ${plural(nFiles, "file")} shown` },
+  const pre = h("pre", { class: "tree", role: "group", "aria-label": `File tree of ${repo}: ${plural(nDirs, "folder")}, ${plural(nFiles, "file")} shown` },
     h("span", { class: "tree-dir", text: repo + "/" }), "\n");
   for (const r of rows) {
     if (r.guide) pre.append(h("span", { class: "tree-guide", "aria-hidden": "true", text: r.guide }));

@@ -290,8 +290,12 @@ test("keepPlanned: a guessed path is matched by file name (a candidate first), e
   assert.equal(logs.length, 3);
   assert.match(logs[0], /"cobra\/command\.go" is not in the repo; using command\.go \(same file name\)/);
   assert.match(logs[2], /"cmd\/cobra\/main\.go" is not in the repo; left out/);
+  // a guess never lands on a file a flow can't start at (a test, text): "docs/README.md" is left out
+  const readme = keepPlanned(map, [{ title: "r", entry_file: "docs/README.md" }], MAX_FLOWS, candidates);
+  assert.deepEqual(readme.flows, []);
   // two files with that name and neither (or both) in the list: ambiguous, left out
-  const two = { files: { "a/x.go": {}, "b/x.go": {} } };
+  const code = (path) => ({ path, kind: "code", language: "go" });
+  const two = { files: { "a/x.go": code("a/x.go"), "b/x.go": code("b/x.go") } };
   const r = keepPlanned(two, [{ title: "t", entry_file: "c/x.go" }]);
   assert.deepEqual(r.flows, []);
   assert.match(r.logs[0], /2 files are named x\.go/);
@@ -322,4 +326,13 @@ test("generate() on the cobra map: the planner sees the candidate list and cobra
   assert.ok(!index.unsupported.some(u => /^Flows: .*left out/.test(u)), index.unsupported.join("\n"));
   assert.ok(logs.some(l => /"spf13\/cobra\/command\.go" is not in the repo; using command\.go \(same file name\)/.test(l)),
     logs.filter(l => /flow/.test(l)).join("\n"));
+});
+
+test("flowCandidates lists every entry point the prompt names, even past the cap of 20", () => {
+  const files = {};
+  const entry_points = [];
+  for (let i = 0; i < 30; i++) { const p = `cmd/t${i}/main.go`; files[p] = { path: p, kind: "code", language: "go", module: `cmd/t${i}`, lines: 10 }; entry_points.push(p); }
+  files["lib/core.go"] = { path: "lib/core.go", kind: "code", language: "go", module: "lib", lines: 500, imported_by: ["x"] };
+  const c = flowCandidates({ files, entry_points, modules: {} });
+  assert.equal(c.filter(x => x.why === "entry point").length, 30);
 });
