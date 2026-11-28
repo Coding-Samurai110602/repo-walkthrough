@@ -1,5 +1,22 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 55: PRs #71, #59, #60 merged; session summary (Nov 28)
+
+- **PR #71** (classifyError: device_output_limit and 401 App Check; Closes #65) merged by pr-steward, commit 61e499d. Ashish had approved on the PR. CI and local tests pass. Post-merge main: ℹ tests 454 / ℹ pass 430 / ℹ fail 0 / ℹ skipped 24.
+- **PR #59** (On-device wrapper: Ashish's web/src/ondevice/) merged by pr-steward, commit 52522ce. Ashish had flagged "ready to merge". CI pass. Post-merge main: ℹ tests 484 / ℹ pass 460 / ℹ fail 0 / ℹ skipped 24.
+- **PR #60** (Retrieval Layers 1–2 and retrieve(): Ashish's web/src/retrieval/) merged by pr-steward, commit 789f004. Ashish had flagged "ready to merge". CI pass. Post-merge main: ℹ tests 562 / ℹ pass 538 / ℹ fail 0 / ℹ skipped 24.
+- Merge-log rows appended to plan.md section 12 for all three.
+- Main merged into `abhishek`. All work-list items complete.
+- **What's waiting and on whom:**
+  - Issue #73 lows (CRLF in readmeHead, no DOM test for start cards): open, Abhishek when convenient.
+  - Issue #65 closed by #71 merge.
+  - Ashish can now open the router/chat panel PR (he's back within 2 open sub-branches).
+  - Redeploy Hosting: Abhishek (cobra + hey fixes + classifyError are on main but not deployed).
+  - `git push origin --delete abhishek-zipfix` (remote not deleted after #54).
+  - `../rw-zipfix` local worktree: safe to remove.
+  - Extension reload: Abhishek (chrome://extensions → reload; needed since PR #54 changed extension protocol).
+  - Scratchpad cleanup: headless Chrome profiles `prof-old`, `prof-bad`, `prof-t` (rm was refused).
+
 ## Checkpoint 54: PR #61 approved, merge left for Abhishek; session summary (Nov 28)
 
 - PR #61 (Closes #56, #57, #58), head d565ab3. Steward: all 8 checks pass, verdict merge. CI on the head:

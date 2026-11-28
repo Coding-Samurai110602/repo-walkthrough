@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Sat Nov 28, ~12:50 AM (REPORT.md checkpoint 54; PR #72 description for the hey work).
+**Last checkpoint:** Sat Nov 28, ~2:00 AM (REPORT.md checkpoint 55; PRs #71, #59, #60 merged).
 
 ## Machine state (local, not in git)
 
@@ -83,6 +83,8 @@ Nothing is being built. All items on Abhishek's work lists are done:
 - Cobra items (Issues 56, 57, 58): PR #61, merged by Abhishek (c2d5793); merge log written, main merged into `abhishek`, `../rw-cobra` and the branch removed. Lows in Issue #63.
 - hey items (Issues 66–70): PR #72, merged by the steward (04966ef); merge log written, main merged into `abhishek`, `../rw-hey` removed. Lows in Issue #73. Checkpoints for this work are in the PR description (another session was writing REPORT.md).
 - Abhishek deleted the older merged branches and worktrees. `abhishek-polish` is deleted on GitHub; the local worktree `../rw-polish` (branch `abhishek-polish`) is safe to remove: `git worktree remove ../rw-polish && git branch -D abhishek-polish`.
+- classifyError (Issue 65): PR #71, merged by pr-steward (61e499d); merge log written, main merged into `abhishek`. Ashish approved. Lows: app.?check on 401 (non-blocking).
+- Ashish's PRs #59 (on-device wrapper, 52522ce) and #60 (retrieval Layers 1–2, 789f004) merged by pr-steward; merge log written, main merged into `abhishek`. Ashish can now open the router/chat panel PR.
 
 ## Work list (plan.md section 7)
 
@@ -109,6 +111,12 @@ Nothing is being built. All items on Abhishek's work lists are done:
 
 ## Merged in this run
 
+- #71 classifyError (pr-steward, 61e499d, Nov 28 ~2 AM). Closes #65. Ashish approved.
+- #59 On-device wrapper (pr-steward, 52522ce, Nov 28 1:37 AM). Closes none; Ashish's PR.
+- #60 Retrieval Layers 1–2 (pr-steward, 789f004, Nov 28 1:47 AM). Closes none; Ashish's PR.
+- #72 hey fixes (pr-steward, 04966ef, Nov 28 12:47 AM). Closes #66–#70.
+- #61 Cobra fixes (Abhishek, c2d5793, Nov 28 12:32 AM). Closes #56–#58.
+- #62 Viewer chat mount (pr-steward, 6c98ccc, Nov 28 12:32 AM). Closes #22.
 - #31 Clean-up (pr-steward, a459ae9, Nov 27 1:00 PM). Closes #29; the rest of #12/#27 closes with #32.
 - #26 Studio (merged by Abhishek, 1db2ab3, Nov 27 12:34 PM).
 - #28 Answerer (merged by Abhishek, dc81d1f, Nov 27 12:06 PM).
