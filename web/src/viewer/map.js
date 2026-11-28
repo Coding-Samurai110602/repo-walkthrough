@@ -14,6 +14,7 @@ import { S, COL, MAX_NODES, MAX_STUBS, narrow, phone, reduceMotion, moduleOfPath
 import { mapHref, fileHref } from "./links.js";
 import { nodeRadius, tourPath, fillFrame, collideForce, glowAt, hashStr } from "./layout.js";
 import { hexToRgb, rgbToHex } from "./colour.js";
+import { moduleLabel, ROOT_MODULE } from "./labels.js";
 
 // ---------- which map: the graph when it can run, else the 2D SVG ----------
 const LIB = { state: "idle", ForceGraph3D: null };   // idle | loading | ready | failed
@@ -82,13 +83,15 @@ function shortLabel(id) {
   const t = seg.length ? seg[seg.length - 1] : id;
   return t.length > 21 ? t.slice(0, 20) + "…" : t;
 }
+/** A module's short map label: "(root)" shows as "Top level" (display only; the node id stays "(root)"). */
+const moduleShort = m => (m === ROOT_MODULE ? moduleLabel(m) : shortLabel(m));
 export function repoModel() {
   const g = S.data.graph;
   return {
-    nodes: g.nodes.map(n => ({ id: n.id, label: shortLabel(n.id), kind: "module", empty: n.code_lines === 0,
+    nodes: g.nodes.map(n => ({ id: n.id, label: moduleShort(n.id), kind: "module", empty: n.code_lines === 0,
       href: mapHref(n.id), files: n.files, lines: n.code_lines,
       stat: `${plural(n.files, "file")} · ${n.code_lines} lines`,
-      tip: [n.id, `${plural(n.files, "file")} · ${n.code_lines} lines of code`] })),
+      tip: [moduleLabel(n.id), `${plural(n.files, "file")} · ${n.code_lines} lines of code`] })),
     edges: g.edges.filter(e => e.from !== e.to).map(e => ({ from: e.from, to: e.to, count: e.count, kind: "import" })),
   };
 }
@@ -116,8 +119,8 @@ function fileNode(f) {
 }
 function stubNode(id, m, other) {
   return other
-    ? { id, kind: "stub", module: other, label: "↗ " + shortLabel(other), href: mapHref(other), stat: "another module", n: 0, tip: [other, "another module"] }
-    : { id, kind: "stub", module: m, label: "↖ rest of " + shortLabel(m), href: mapHref(m), stat: "elsewhere in this module", n: 0, tip: [m, "elsewhere in this module"] };
+    ? { id, kind: "stub", module: other, label: "↗ " + moduleShort(other), href: mapHref(other), stat: "another module", n: 0, tip: [moduleLabel(other), "another module"] }
+    : { id, kind: "stub", module: m, label: "↖ rest of " + moduleShort(m), href: mapHref(m), stat: "elsewhere in this module", n: 0, tip: [moduleLabel(m), "elsewhere in this module"] };
 }
 /** One drill-down level: the children of `at` (folders and direct files), file edges aggregated to them.
  *  Edges to other modules become quiet stubs (one per module); their files are never pulled in. */
@@ -890,7 +893,7 @@ export function levelList(model, ids, opts) {
     es.forEach((e, i) => {
       const n = byId.get(e[side]);
       if (i) out.push(", ");
-      out.push(n.href ? h("a", { href: n.href, text: n.kind === "stub" ? n.module : n.label }) : (n.kind === "stub" ? n.module : n.label));
+      out.push(n.href ? h("a", { href: n.href, text: n.kind === "stub" ? moduleLabel(n.module) : n.label }) : (n.kind === "stub" ? moduleLabel(n.module) : n.label));
       if (e.count > 1) out.push(` (${e.count})`);
     });
     return out;
@@ -913,7 +916,7 @@ export function levelList(model, ids, opts) {
     stubs.length ? [h("p", { class: "label", text: "Links to other modules" }),
       h("ul", { class: "lvl" }, stubs.map(n => {
         const o = outs.get(n.id) || [], i = ins.get(n.id) || [];
-        return h("li", null, h("a", { class: "item", href: n.href, text: n.module === opts.module ? "elsewhere in " + n.module : n.module }),
+        return h("li", null, h("a", { class: "item", href: n.href, text: n.module === opts.module ? "elsewhere in " + moduleLabel(n.module) : moduleLabel(n.module) }),
           h("span", { class: "stat", text: " · " + n.tip[1] }),
           h("div", { class: "rel" }, i.length ? ["used from here by ", linkList(i, "from")] : null,
             i.length && o.length ? "; " : null, o.length ? ["uses ", linkList(o, "to"), " here"] : null));
