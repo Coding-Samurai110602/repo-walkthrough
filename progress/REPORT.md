@@ -3,6 +3,16 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 36: flows phase in PR #44 (Nov 27, night)
+
+- **PR #44** (`abhishek-flows` → `main`): Issue 25 item 4, the flows phase. It also closes Issue 43.
+  Reviewer: no high findings. 1 medium fixed: a model-chosen path like "constructor" resolved through Object.prototype; lookups are now own-key only, with a test. 6 lows fixed.
+  `npm test`: `ℹ tests 386 / ℹ pass 361 / ℹ fail 1 / ℹ skipped 24`; the one failure is the regex-audit flake, 4/4 alone.
+- Known gaps, left on the roadmap: no `tool_call` events (#25 item 5), and flow stops can't be edited in the Studio.
+- Viewer design pass (#39): the viewer-builder agent is still working.
+
+**Next:** steward on #44 after CI; then review #39's result, its screenshots and a PR; then merge main into `abhishek` for #32.
+
 ## Checkpoint 35: #40 and #42 merged; flows phase built; viewer design pass in progress (Nov 27, night)
 
 - **PR #40 merged** (pr-steward, 9bce9e7, 7:19 PM). Post-merge main: `ℹ tests 369 / ℹ pass 345 / ℹ fail 0 / ℹ skipped 24`, rules 24/24. Issue 33 closed; Issue 34 stays open for Abhishek's signed-in check.
