@@ -1,0 +1,78 @@
+/* Home page styles. All colours from web/src/styles/tokens.css. */
+:root { --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+[hidden] { display: none !important; }
+
+/* skip link */
+.skip { position: absolute; left: 16px; top: -48px; z-index: 10; padding: 8px 14px; border-radius: 10px;
+  background: var(--accent-fill); color: var(--on-accent); text-decoration: none; }
+.skip:focus { top: 8px; }
+
+/* masthead */
+.mast { border-bottom: 1px solid var(--border); background: var(--surface); }
+.mast-in { max-width: 980px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap;
+  align-items: center; gap: 8px 20px; }
+.brand { color: var(--text); font-weight: 700; text-decoration: none; letter-spacing: .01em; }
+.mast nav ul { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+.mast nav a { display: inline-block; padding: 6px 10px; border-radius: 8px; color: var(--body); text-decoration: none; }
+.mast nav a:hover { color: var(--text); background: var(--raised); }
+
+/* page layout */
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px 56px; }
+.wrap:focus { outline: none; }
+
+/* hero */
+.hero { padding: 56px 0 40px; border-bottom: 1px solid var(--border); }
+.hero h1 { margin: 0 0 14px; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.2; color: var(--text); }
+.hero .tagline { margin: 0 0 28px; font-size: 1.1rem; color: var(--body); max-width: 54ch; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* buttons */
+a.button { display: inline-flex; align-items: center; text-decoration: none; border-radius: 10px;
+  padding: 10px 20px; font: inherit; font-weight: 600; border: 1px solid var(--muted);
+  background: var(--raised); color: var(--text); min-height: 44px; }
+a.button.primary { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
+a.button:hover { border-color: var(--text); }
+a.button.primary:hover { text-decoration: underline; border-color: var(--accent-fill); }
+
+/* how it works */
+.how { padding: 40px 0; border-bottom: 1px solid var(--border); }
+.how h2 { margin: 0 0 24px; font-size: 1.25rem; color: var(--text); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.step { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 18px; }
+.step-num { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-fill);
+  color: var(--on-accent); font-weight: 700; font-size: .85rem; text-align: center; line-height: 28px;
+  margin-bottom: 10px; }
+.step h3 { margin: 0 0 6px; font-size: 1rem; color: var(--text); }
+.step p { margin: 0; color: var(--body); font-size: .92rem; line-height: 1.5; }
+
+/* demos and try-it */
+.demos { padding: 40px 0; border-bottom: 1px solid var(--border); }
+.demos h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--text); }
+.demos .sub { margin: 0 0 20px; color: var(--muted); font-size: .9rem; }
+.demo-list { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.demo-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.demo-card h3 { margin: 0; font-size: 1rem; color: var(--text); }
+.demo-card p { margin: 0; color: var(--body); font-size: .88rem; flex: 1; }
+.demo-card a.button { align-self: flex-start; margin-top: 4px; }
+
+/* try it yourself */
+.tryit { padding: 40px 0; }
+.tryit h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--text); }
+.tryit .sub { margin: 0 0 20px; color: var(--muted); font-size: .9rem; }
+.repo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.repo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.repo-row .repo-name { font-family: var(--mono); font-size: .9rem; color: var(--accent); flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repo-row .repo-desc { font-size: .85rem; color: var(--body); flex: 2; min-width: 160px; }
+.repo-row a.button { font-size: .85rem; padding: 6px 12px; min-height: 44px; }
+
+/* responsive */
+@media (max-width: 600px) {
+  .hero { padding: 32px 0 28px; }
+  .mast-in { padding: 10px 16px; }
+  .wrap { padding: 0 16px 40px; }
+}

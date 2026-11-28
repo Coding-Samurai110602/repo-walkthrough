@@ -9,20 +9,34 @@
 <link rel="stylesheet" href="/src/studio/studio.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <h1>Repo Walkthrough Studio</h1>
-    <p>Turn a public GitHub repository into a guided walkthrough, check it, edit it, and publish it.</p>
-  </header>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="/">Repo Walkthrough</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/studio/" aria-current="page">Studio</a></li>
+        <li><a href="/library/">Library</a></li>
+      </ul>
+    </nav>
+    <div class="who-box">
+      <span id="who" class="who"></span>
+      <button id="sign-out" type="button" class="quiet" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
 
-  <main>
+<main id="main" class="wrap" tabindex="-1">
+  <div class="page-head">
+    <h1>Studio</h1>
+    <p class="page-sub">Turn a public GitHub repository into a guided walkthrough, check it, edit it, and publish it.</p>
+  </div>
   <p id="config-notice" class="alert" role="alert" hidden></p>
   <section class="card" aria-labelledby="auth-h">
     <h2 id="auth-h">Sign in</h2>
     <p id="auth-status" class="status" role="status" aria-live="polite">Checking sign-in…</p>
     <div class="row-flex">
       <button id="sign-in" class="primary" type="button" hidden>Sign in with Google</button>
-      <button id="sign-out" type="button" hidden>Sign out</button>
     </div>
   </section>
 
@@ -95,8 +109,7 @@
       </div>
     </div>
   </section>
-  </main>
-</div>
+</main>
 <script type="module" src="/src/studio/page.js"></script>
 </body>
 </html>

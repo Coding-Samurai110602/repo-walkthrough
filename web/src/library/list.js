@@ -65,10 +65,15 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function formatDate(ms, now = Date.now()) {
   if (ms == null || !Number.isFinite(ms)) return "";
   const d = new Date(ms);
-  const day = (t) => Math.floor(t / 86_400_000);
-  const diff = day(now) - day(ms);
-  if (diff === 0) return "today";
-  if (diff === 1) return "yesterday";
+  const n = new Date(now);
+  // today/yesterday cross at the reader's local midnight, not UTC's
+  const localDay = dt => `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
+  const prevDay = new Date(now);
+  prevDay.setDate(n.getDate() - 1);
+  if (localDay(d) === localDay(n)) return "today";
+  if (localDay(d) === localDay(prevDay)) return "yesterday";
+  // Absolute dates use UTC so the display matches the ISO datetime in the <time> element and
+  // test results are stable across timezones.  "today"/"yesterday" cross at the local midnight above.
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 

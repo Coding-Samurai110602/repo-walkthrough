@@ -87,6 +87,14 @@ describe("dates", () => {
     assert.equal(formatDate(Date.UTC(2026, 0, 5, 9), NOW), "5 Jan 2026");
     assert.equal(formatDate(null, NOW), "");
   });
+  test("formatDate respects local midnight for today/yesterday", () => {
+    // local midnight of the NOW day
+    const midnight = new Date(NOW);
+    midnight.setHours(0, 0, 0, 0);
+    const ms = midnight.getTime();
+    assert.equal(formatDate(ms + 1, NOW), "today");      // 1 ms after local midnight → today
+    assert.equal(formatDate(ms - 1, NOW), "yesterday");  // 1 ms before local midnight → yesterday
+  });
   test("sortByUpdated is newest first, undated last, falls back to created_at", () => {
     const items = [
       { id: "a", data: { updated_at: ts(1000) } },
