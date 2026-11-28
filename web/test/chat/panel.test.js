@@ -386,3 +386,58 @@ test("githubUrl: only public repos, whole-number line ranges, clean paths", () =
   assert.equal(githubUrl(pub, { file: "./a.go", start_line: 1, end_line: 2 }), null);
   assert.equal(githubUrl({ index: { ...pub.index, source: "../.." } }, { file: "a.go", start_line: 1, end_line: 2 }), null);
 });
+
+// ---------------- chat fixes from live testing: formatting and the top level ----------------
+import { parseBlocks, renderAnswer } from "../../src/chat/format.js";
+import { CSS } from "../../src/chat/styles.js";
+
+test("fix 3: bullets, numbered lists, line breaks, inline and fenced code render as DOM, never HTML", async () => {
+  const answer = "Here is where the input is taken:\n- Line 51: `reader.ReadString` reads a line\n- Line 52: it is trimmed\n\n" +
+    "Steps:\n1. Parse\n2. Validate <b>now</b>\n\nFirst line\nsecond line\n\n```go\nif x { <script> }\n```";
+  const { root, send } = setup({ result: { answer, source: "in_cloud", reason: "r", citations: [], error: null } });
+  await send("bullet points with the code lines please");
+  const a = root.byClass("rwc-a")[0];
+  const [ul, ol] = [a.byTag("ul").find(e => e.classList.contains("rwc-list")), a.byTag("ol")[0]];
+  assert.deepEqual(ul.children.map(li => li.textContent), ["Line 51: reader.ReadString reads a line", "Line 52: it is trimmed"]);
+  assert.equal(ul.byClass("rwc-code")[0].textContent, "reader.ReadString");
+  assert.equal(ul.byClass("rwc-code")[0].tagName, "CODE");
+  assert.deepEqual(ol.children.map(li => li.textContent), ["Parse", "Validate <b>now</b>"]);
+  const para = a.byClass("rwc-p").find(p => p.textContent.startsWith("First line"));
+  assert.equal(para.byTag("br").length, 1);
+  const pre = a.byClass("rwc-pre")[0];
+  assert.equal(pre.textContent, "if x { <script> }");
+  assert.equal(pre.getAttribute("tabindex"), "0", "a scrollable code block is reachable by keyboard");
+  assert.equal(root.byTag("b").length + root.byTag("script").length, 0, "model text never becomes tags");
+  const made = new Set(a.findAll(() => true).map(e => e.tagName));
+  for (const t of made) assert.ok(["P", "BR", "UL", "OL", "LI", "CODE", "PRE", "DIV", "SPAN", "BUTTON"].includes(t), t);
+});
+
+test("fix 3: a run-on list in one paragraph is split into bullets; ordinary dashes stay prose", () => {
+  const b = parseBlocks("The lines: - Line 51: reads input. - Line 52: trims it. - Line 53: returns.");
+  assert.deepEqual(b, [{ type: "p", lines: ["The lines:"] }, { type: "ul", items: ["Line 51: reads input.", "Line 52: trims it.", "Line 53: returns."] }]);
+  assert.deepEqual(parseBlocks("A - B is a range, not a list."), [{ type: "p", lines: ["A - B is a range, not a list."] }]);
+  assert.deepEqual(parseBlocks("* one\n* two"), [{ type: "ul", items: ["one", "two"] }]);
+  assert.deepEqual(parseBlocks("3) c\n4) d"), [{ type: "ol", start: 3, items: ["c", "d"] }]);
+  assert.deepEqual(parseBlocks("```\nunclosed"), [{ type: "code", lang: "", text: "unclosed" }]);
+  const { doc } = fakeDocument();
+  assert.equal(renderAnswer(doc, "").map(n => n.textContent).join(), "(No answer.)");
+  assert.equal(renderAnswer(doc, "3. c\n4. d")[0].getAttribute("start"), "3");
+});
+
+test("fix 3: lists and code keep phone width and AA contrast tokens", () => {
+  assert.match(CSS, /\.rwc-pre \{[^}]*max-width: 100%[^}]*overflow-x: auto/);
+  assert.match(CSS, /\.rwc-list li \{[^}]*overflow-wrap: anywhere/);
+  assert.match(CSS, /\.rwc-code \{[^}]*color: var\(--text, #E6EAE8\)/);
+  assert.match(CSS, /\.rwc-pre:focus-visible/);
+  assert.doesNotMatch(CSS, /\.rwc-(?:pre|list|code) \{[^}]*\bwidth: \d+px/);
+});
+
+test("fix 4: the where line says the top level of the repository, never (root)", async () => {
+  const { root, locFn } = setup();
+  await tick();
+  locFn()({ walkthrough: "w1", file: null, module: "(root)" });
+  const where = root.byClass("rwc-where")[0].textContent;
+  assert.equal(where, "Asking about the top level of the repository");
+  locFn()({ walkthrough: "w1", file: null, module: "doc" });
+  assert.equal(root.byClass("rwc-where")[0].textContent, "Asking about module doc");
+});

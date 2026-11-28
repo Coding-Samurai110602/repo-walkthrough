@@ -5,11 +5,14 @@
 //
 //   status row   on-device state, the "Enable on-device answers" button (Nano download, from the click,
 //                with progress), the private-mode switch, and an offline notice
-//   log          question, streamed answer, badge (On-device / Cloud) with its reason, citations:
+//   log          question, streamed answer (plain text while it streams, then simple Markdown built with DOM
+//                calls by ./format.js: paragraphs, line breaks, bullet and numbered lists, code), badge (On-device / Cloud) with its reason, citations:
 //                verified ones are links (code panel and GitHub at the commit), the others plain text
 //                with an amber "unverified" mark and the reason
 //   form         textarea (Enter sends, Shift+Enter adds a line), Ask, and Stop while answering
 import { injectStyles } from "./styles.js";
+import { renderAnswer } from "./format.js";
+import { moduleLabel } from "../viewer/labels.js";
 
 const SHA = /^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$/;
 const SOURCE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -138,7 +141,8 @@ export function renderPanel(slot, deps) {
   // ---------- where the reader is ----------
   const unsub = deps.onLocation((loc) => {
     where.textContent = loc?.file ? `Asking about ${loc.file}${loc.visible ? `, lines ${loc.visible.start}-${loc.visible.end}` : ""}`
-      : loc?.module ? `Asking about module ${loc.module}` : "Asking about the whole repository";
+      : loc?.module ? `Asking about ${loc.module === "(root)" ? "the top level of the repository" : `module ${moduleLabel(loc.module)}`}`
+      : "Asking about the whole repository";
   });
   if (typeof unsub === "function") cleanups.push(unsub);
 
@@ -212,15 +216,11 @@ export function renderPanel(slot, deps) {
       return;      // role="alert" announces it; the status region stays quiet
     }
     const answer = typeof r.answer === "string" ? r.answer : "";
-    answerEl.replaceChildren(...paragraphs(answer));
+    answerEl.replaceChildren(...renderAnswer(doc, answer));
     const meta = h("div", { class: "rwc-meta" }, badge(r.source, r.reason, true));
     answerEl.append(meta);
     if (r.citations?.length) answerEl.append(citations(r.citations));
     live.textContent = `Answered${r.source === "on_device" ? " on this device" : r.source === "in_cloud" ? " in the cloud" : ""}. ${answer.slice(0, 200)}`;
-  }
-  function paragraphs(text) {
-    const parts = String(text || "").split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
-    return (parts.length ? parts : ["(No answer.)"]).map(p => h("p", { class: "rwc-p", text: p }));
   }
   /**
    * On-device / Cloud, from the SDK's inferenceSource; the reason shows on hover and focus (and on tap),

@@ -559,3 +559,156 @@ test("the default ask loads without Firebase or Chrome and reports not loaded", 
   const r = await ask("hi", HERE);
   assert.match(r.error.message, /isn't loaded/);
 });
+
+// ---------------- chat fixes from live testing (hey walkthrough) ----------------
+import { answerWithTools as realAnswerWithTools } from "../../src/answerer/index.js";
+import { readAnswer, liveAnswer, findAnswerObject } from "../../src/chat/answer.js";
+import { LOOK_WORDS, MISSING_WORDS } from "../../src/chat/router.js";
+import { repoPrompt, ROOT_WORDS } from "../../src/chat/prompt.js";
+
+const LEAK_JSON = { answer: "The input is read in `ExecuteC`, then passed to `Find`.", citations: [{ file: "command.go", start_line: 1090, end_line: 1095 }] };
+// What the live Layer 3 reply looked like: prose (with a brace in it), then the whole JSON object as text.
+const LEAK_TEXT = "The input is read in ExecuteC() { ... } and passed on.\n\n" + JSON.stringify(LEAK_JSON);
+const noJson = (s) => assert.doesNotMatch(s, /"answer"\s*:|"citations"\s*:|\{\s*"/, `raw JSON shown: ${s}`);
+
+test("fix 1: Layer 3 that returns the JSON object as text: only the answer is shown, its citations become checked links", async () => {
+  // The real answerer over a scripted model whose final text is prose + JSON (what happened live).
+  const scripted = (q, l, o) => realAnswerWithTools(q, l, { ...o, makeModel: () => fakeModel({ text: LEAK_TEXT }) });
+  const { ask, spy } = make({ tools: scripted });
+  const r = await ask("Who calls ExecuteC?", { ...HERE, file: null });
+  assert.equal(r.reason, REASONS.tools);
+  noJson(r.answer);
+  assert.equal(r.answer, LEAK_JSON.answer);
+  assert.deepEqual(r.citations, [{ file: "command.go", start_line: 1090, end_line: 1095, verified: true, problem: null }]);
+  assert.ok(spy.checks >= 1, "through checkCitation");
+
+  // A scripted Layer 3 reply whose answer field is the JSON text itself, with no citations of its own.
+  for (const answer of [JSON.stringify(LEAK_JSON), "Here it is:\n```json\n" + JSON.stringify(LEAK_JSON) + "\n```", LEAK_TEXT]) {
+    const p = make({ tools: async () => ({ answer, citations: [], source: "in_cloud" }) });
+    const r2 = await p.ask("Who calls ExecuteC?", { ...HERE, file: null });
+    noJson(r2.answer);
+    assert.equal(r2.answer, LEAK_JSON.answer);
+    assert.equal(r2.citations.length, 1);
+    assert.equal(r2.citations[0].verified, true);
+  }
+});
+
+test("fix 1: a streamed cloud reply that is JSON, or prose then JSON: no raw JSON, while streaming or after", async () => {
+  for (const text of [JSON.stringify(LEAK_JSON), LEAK_TEXT, "Sure.\n```json\n" + JSON.stringify(LEAK_JSON) + "\n```"]) {
+    const seen = [];
+    const { ask } = make({ device: fakeDevice({ avail: "unavailable" }), cloud: fakeModel({ text, chunks: 7 }) });
+    const r = await ask("What does this function do?", HERE, { onText: t => seen.push(t) });
+    assert.equal(r.source, "in_cloud");
+    assert.equal(r.answer, LEAK_JSON.answer, text);
+    assert.equal(r.citations.length, 1);
+    assert.equal(r.citations[0].verified, true);
+    for (const s of seen) noJson(s);
+  }
+});
+
+test("fix 1: readAnswer never returns raw JSON: double-encoded, cut off, citations-first; prose stays prose", () => {
+  assert.equal(readAnswer(JSON.stringify({ answer: JSON.stringify(LEAK_JSON), citations: [] })).answer, LEAK_JSON.answer);
+  assert.equal(readAnswer('{"answer": "Half an ans').answer, "Half an ans");
+  const cf = readAnswer('Look: f() { x } then {"citations": [{"file": "a.go", "start_line": 1, "end_line": 2}], "answer": "A."}');
+  assert.equal(cf.answer, "A.");
+  assert.deepEqual(cf.citations, [{ file: "a.go", start_line: 1, end_line: 2 }]);
+  const plain = readAnswer("It starts in main.go:3-9.");
+  assert.equal(plain.answer, "It starts in main.go:3-9.");
+  assert.deepEqual(plain.citations, [{ file: "main.go", start_line: 3, end_line: 9 }]);
+  assert.equal(readAnswer('{"answer": "", "citations": []}').answer, "");
+  assert.equal(findAnswerObject('{"answer": "a \\" } b"} tail').obj.answer, 'a " } b', "braces inside strings don't end the object");
+  assert.equal(liveAnswer('Prose first. {"ans'), "Prose first.");
+  assert.equal(liveAnswer('Prose. {"answer": "Hi'), "Hi");
+  assert.equal(liveAnswer("```json\n{"), "");
+  // Linear on hostile input: many unclosed objects.
+  const t0 = Date.now();
+  readAnswer('{"answer": '.repeat(20000));
+  assert.ok(Date.now() - t0 < 2000);
+});
+
+test("fix 2: where / flow / walk-through / trace questions go to Layer 3, here or repo, with an accurate reason", async () => {
+  const qs = ["Where exactly is this happening?", "From the start, explain where the input is taken, stop by stop",
+              "How does the request flow through this?", "Walk me through this", "Trace the input to the output"];
+  for (const q of qs) {
+    assert.ok(LOOK_WORDS.test(q), q);
+    for (const loc of [HERE, { ...HERE, file: null }]) {
+      const { ask, device, spy } = make();
+      const r = await ask(q, loc);
+      assert.equal(spy.tools, 1, `${q} @ ${loc.file}`);
+      assert.ok([REASONS.look, REASONS.tools].includes(r.reason), r.reason);
+      assert.equal(r.source, "in_cloud");
+      assert.deepEqual(device.calls, [], "no on-device answer first");
+    }
+  }
+  const { ask } = make();
+  assert.equal((await ask("Where exactly is this happening?", HERE)).reason, REASONS.look);
+  for (const q of ["What does this function do?", "Where is ExecuteC defined?", "Explain line 1090"]) assert.ok(!LOOK_WORDS.test(q), q);
+});
+
+test("fix 2: an on-device or cloud-chat answer that says the material doesn't show it is retried once with Layer 3", async () => {
+  const refusal = "The material does not show where the input is taken. Look at the caller of this function.";
+  assert.ok(MISSING_WORDS.test(refusal));
+  // on-device here
+  let p = make({ device: fakeDevice({ answer: refusal }) });
+  let r = await p.ask("?", HERE);
+  assert.equal(p.spy.tools, 1);
+  assert.equal(r.reason, REASONS.retried);
+  assert.equal(r.source, "in_cloud");
+  assert.match(r.answer, /fake answer/);
+  assert.deepEqual(r.layers, ["tools"]);
+  // on-device repo: layers keep what was used first
+  p = make({ device: fakeDevice({ answer: refusal, cite: [] }) });
+  r = await p.ask("Where is ExecuteC defined?", { ...HERE, file: null });
+  assert.equal(r.reason, REASONS.retried);
+  assert.deepEqual(r.layers, ["structure", "search", "tools"]);
+  // cloud chat model
+  p = make({ device: fakeDevice({ avail: "unavailable" }), cloud: fakeModel({ json: { answer: "That isn't shown in the material.", citations: [] } }) });
+  r = await p.ask("What does this function do?", HERE);
+  assert.equal(p.spy.tools, 1);
+  assert.equal(r.reason, REASONS.retried);
+  // a normal answer is not retried
+  p = make();
+  r = await p.ask("What does this function do?", HERE);
+  assert.equal(p.spy.tools, 0);
+  // Layer 3 fails on the retry: the first answer stands, with its own badge and reason
+  p = make({ device: fakeDevice({ answer: refusal }), tools: async () => { throw new AnswerError("daily_quota", "quota"); } });
+  r = await p.ask("What does this function do?", HERE);
+  assert.equal(r.error, null);
+  assert.equal(r.answer, refusal);
+  assert.equal(r.source, "on_device");
+  assert.equal(r.reason, REASONS.hereDevice);
+  // only once: a Layer 3 answer that also says it's missing is kept
+  p = make({ device: fakeDevice({ answer: refusal }), tools: async () => ({ answer: refusal, citations: [], source: "in_cloud" }) });
+  r = await p.ask("What does this function do?", HERE);
+  assert.equal(p.spy.tools, 1);
+  assert.equal(r.answer, refusal);
+});
+
+test("fix 2: private mode, offline and only_on_device keep the honest refusal; look questions stay on the device", async () => {
+  const refusal = "The material does not show this.";
+  for (const [opts, online, settings] of [[{ privateMode: true }, true, {}], [{}, false, {}], [{}, true, { routing: { here: "only_on_device" } }]]) {
+    const { ask, spy } = make({ device: fakeDevice({ answer: refusal }), online, settings });
+    const r = await ask("Where exactly is this happening?", HERE, opts);
+    assert.equal(r.answer, refusal, JSON.stringify({ opts, online, settings }));
+    assert.equal(r.source, "on_device");
+    assert.equal(spy.tools + spy.cloudParams.length, 0);
+  }
+});
+
+test("fix 4: (root) is described as the top level in the prompt, and a module id is never a citation", async () => {
+  const { ask, device } = make({ device: fakeDevice({ cite: [{ file: "(root)", start_line: 1, end_line: 3 }, { file: "doc", start_line: 1, end_line: 2 },
+                                                              { file: "command.go", start_line: 1090, end_line: 1095 }] }) });
+  const r = await ask("What does this function do?", HERE);
+  assert.match(device.calls[0].prompt, new RegExp(`module: ${ROOT_WORDS}`));
+  assert.doesNotMatch(device.calls[0].prompt, /module: \(root\)/);
+  assert.match(RULES, /"\(root\)" means the top level of the repository/);
+  assert.match(RULES, /never a module name/);
+  assert.deepEqual(r.citations.map(c => c.file), ["command.go"], "module ids dropped, not shown as unverified");
+  assert.match(repoPrompt({ question: "q", loc: { ...HERE, file: null, tour: { kind: "module", module: "(root)", title: "Tour of (root)", stop: 1, of: 3 } } }),
+    /Tour of the top level of the repository/);
+});
+
+test("fix 3: the prompt asks for lists on their own lines and code in backticks", () => {
+  assert.match(RULES, /each item on its own line starting with "- "/);
+  assert.match(RULES, /`backticks`/);
+});
