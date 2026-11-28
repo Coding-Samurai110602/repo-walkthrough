@@ -307,9 +307,12 @@ export function toOnDeviceError(e) {
   const { kind } = classifyError(e);
   if (kind === "device_unavailable") return new OnDeviceError(KINDS.unavailable, "The on-device model isn't available in this browser.", e);
   if (kind === "aborted") return new OnDeviceError(KINDS.aborted, "Stopped.", e);
+  // classifyError's own kind for a runaway answer (Issue #65, PR #71).
+  if (kind === "device_output_limit") return new OnDeviceError(KINDS.runaway, "The on-device answer hit its output limit.", e);
   if (kind === "device_context_too_long") {
     // Same error name for both directions (#52): "The input is too large." vs
-    // "The response exceeded output limits and was truncated."
+    // "The response exceeded output limits and was truncated." Kept until PR #71 is on main, which
+    // gives the second one its own kind (device_output_limit, above).
     if (/output limit|truncated/i.test(msg)) return new OnDeviceError(KINDS.runaway, "The on-device answer hit its output limit.", e);
     return new OnDeviceError(KINDS.too_long, "The prompt is too long for the on-device model.", e);
   }
