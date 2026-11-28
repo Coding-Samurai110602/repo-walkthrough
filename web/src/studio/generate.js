@@ -16,6 +16,8 @@ import { classifyError } from "../ai/quota.js";
 import { usageOf } from "../ai/usage.js";
 import { refProblem } from "../ai/grounding.js";
 import { msToPacificMidnight } from "./pause.js";
+import { moduleCover, tourPlan } from "./workplan.js";
+import { runFlows } from "./flows.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -25,7 +27,7 @@ import {
 import {
   FileExplanationSchema, ChunkExplanationSchema, SummarySchema,
   FolderSchema, ModuleSchema,
-  TourSchema, TourFixSchema, StopCheckSchema, AssembleSchema,
+  TourSchema, TourFixSchema, StopCheckSchema, AssembleSchema, FlowPlanSchema, FlowDraftSchema,
 } from "../ai/schemas.js";
 
 // Pipeline constants (SPEC.md "Pipeline stages")
@@ -34,6 +36,7 @@ const CHUNK_OVERLAP = 40;       // lines of overlap between consecutive chunks
 const DOC_HEAD_LINES = 300;     // first N lines for doc/config summary
 const MAX_MODULE_TOUR_STOPS = 12;
 const NOTE_QUOTE_CHARS = 700;   // child note quoted in parent prompt
+const MAX_CHILDREN_LISTED = 60;   // pipeline.py: a prompt lists at most this many children
 
 // ---------------------------------------------------------------- helpers
 
@@ -79,8 +82,9 @@ function findSymbol(symbols, name) {
 function symbolRef(mapFiles, filePath, symbolName, startLine, endLine) {
   const normPath = (p) => String(p || "").trim().replace(/^\/+|^\.\//, "");
   const p = normPath(filePath);
-  const f = mapFiles[p];
-  if (!f) return { ref: null, sym: null, problem: `${filePath} is not a file in the repo` };
+  // Own keys only: a model-chosen path like "constructor" must not resolve to Object.prototype.
+  const f = Object.hasOwn(mapFiles, p) ? mapFiles[p] : null;
+  if (!f || !Number.isInteger(f.lines)) return { ref: null, sym: null, problem: `${filePath} is not a file in the repo` };
   const sym = symbolName ? findSymbol(f.symbols || [], symbolName) : null;
   if (sym) {
     const ref = { file: p, start_line: sym.line, end_line: Math.max(sym.line, sym.end_line ?? sym.line) };
@@ -106,6 +110,7 @@ const STAGE_OF = new Map([
   [FolderSchema, "folders"], [ModuleSchema, "modules"],
   [TourSchema, "module_tours"], [TourFixSchema, "module_tours"], [StopCheckSchema, "module_tours"],
   [AssembleSchema, "assemble"],
+  [FlowPlanSchema, "flows"], [FlowDraftSchema, "flows"],
 ]);
 
 /** Parse and check a structured reply. A reply that fails is a failed call (W07b rule). */
@@ -125,12 +130,12 @@ function parseReply(text, schema) {
  * that parse and validate are stored. Emits a model_call event per call through
  * limiter.onEvent: {type, call_id, stage, source, tokens, cached, gate_wait_s, duration_s, attempts}.
  */
-async function callStructured(limiter, model, prompt, schema, inferenceSource) {
+async function callStructured(limiter, model, prompt, schema, inferenceSource, stageOverride) {
   const request = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: schema },
   };
-  const stage = STAGE_OF.get(schema) || "other";
+  const stage = stageOverride || STAGE_OF.get(schema) || "other";
   const call_id = ++limiter.callCount;
   if (typeof model.cachedReply === "function") {
     const hit = await model.cachedReply(request);   // offline mode throws on a miss
@@ -354,16 +359,15 @@ async function explainModule(moduleId, map, filledNotes, limiter, model) {
     if (toMod === moduleId) usedBy.set(fromMod, (usedBy.get(fromMod) || 0) + 1);
   }
 
-  // Top folders of the module
-  const topFolders = (m.folders || []).filter(fp => {
-    const fo = map.folders[fp];
-    return fo && (!fo.parent || !(m.folders || []).includes(fo.parent));
-  });
-
-  const folderSummaries = topFolders.map(fp => ({
-    path: fp,
-    plain: filledNotes.folders.get(fp)?.plain || "",
-  }));
+  // Written from the module's own material only (moduleCover, a port of workplan.py module_cover):
+  // folders wholly inside it, and its own files in folders it shares, like the root (Issue 36).
+  const folderSummaries = [];
+  for (const [kind, x] of moduleCover(map, moduleId)) {
+    const n = kind === "folder" ? filledNotes.folders.get(x) : filledNotes.files.get(x);
+    if (n?.plain) folderSummaries.push({ path: kind === "folder" ? `folder ${x || "(root)"}/` : `file ${x}`, plain: n.plain });
+  }
+  if (!folderSummaries.length) return { plain: "", how_it_fits: "", technical: "" };   // nothing in it is explained
+  folderSummaries.splice(MAX_CHILDREN_LISTED);
 
   const modSpec = {
     id: moduleId,
@@ -385,7 +389,7 @@ async function explainModule(moduleId, map, filledNotes, limiter, model) {
  * Check one stop against the code. Port of check.py check_stop / supports().
  * Returns { check: "passed"|"failed"|"unchecked", check_reason: string|null }
  */
-async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
+async function checkStop(stop, codeFiles, mapFiles, limiter, model, stage) {
   // First: ref_problem check (code, no model call)
   const fileEntry = mapFiles[stop.ref?.file];
   if (!fileEntry) return { check: "failed", check_reason: `${stop.ref?.file || "(no file)"} is not a file in the repo` };
@@ -408,7 +412,7 @@ async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
   const prompt = checkPrompt(claim, stop.ref.file, stop.ref.start_line, stop.ref.end_line, codeAt);
 
   try {
-    const { data } = await callStructured(limiter, model, prompt, StopCheckSchema);
+    const { data } = await callStructured(limiter, model, prompt, StopCheckSchema, undefined, stage);
     if (data.supported === true) return { check: "passed", check_reason: null };
     const reason = String(data.reasoning || "").replace(/\s+/g, " ").slice(0, 300);
     return { check: "failed", check_reason: reason || "the checker found the code does not show this" };
@@ -423,14 +427,12 @@ async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
  * Build tour stops for one module with checking and one retry.
  * @returns {object[]} stops with check results filled in
  */
-async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, onProgress) {
+async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, onProgress, plan) {
   const m = map.modules[moduleId];
   if (!m) return [];
 
-  // Get tour_order: at most MAX_MODULE_TOUR_STOPS files
-  const tourOrder = (m.tour_order || [])
-    .filter(p => map.files[p] && map.files[p].lines > 0 && map.files[p].explain !== "skip")
-    .slice(0, MAX_MODULE_TOUR_STOPS);
+  // Stop files: tour_order, code first, tests left out when there is other code (tourPlan, Issue 36)
+  const tourOrder = (plan || tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS)).stops;
 
   if (!tourOrder.length) return [];
 
@@ -579,7 +581,8 @@ export async function generate(map, opts = {}) {
   assertCloudOnly(model);   // never a hybrid / on-device model (src/ai/cloud-only.js)
 
   // Items for run_paused {done, remaining}: every file, folder, module and module tour, plus assemble.
-  const planned = Object.values(map.files).filter(f => f.explain !== "skip").length
+  // The flows the planner keeps are added once the plan is known.
+  let planned = Object.values(map.files).filter(f => f.explain !== "skip").length
     + Object.keys(map.folders).length + 2 * Object.keys(map.modules).length + 1;
   const finished = new Set();
   const pausedWith = (err) => {
@@ -605,7 +608,7 @@ export async function generate(map, opts = {}) {
   const parts = new Map();      // module id -> WalkthroughPart
   const stats = {
     files_explained: 0, files_summarized: 0, files_skipped: 0,
-    folders: 0, modules: 0, module_tours: 0, unsupported_stops: 0,
+    folders: 0, modules: 0, module_tours: 0, flows: 0, unsupported_stops: 0,
     tokens: 0, seconds: 0,
   };
 
@@ -669,7 +672,7 @@ export async function generate(map, opts = {}) {
       const note = await explainModule(moduleId, map, filledNotes, limiter, model);
       filledNotes.modules.set(moduleId, note);
       if (note._usage) stats.tokens += (note._usage.input || 0) + (note._usage.output || 0);
-      stats.modules++;
+      if (note.plain) stats.modules++;   // a module with nothing explained in it is skipped, as in Phase 1
     } catch (e) {
       const { kind } = classifyError(e);
       if (kind === "daily_quota") throw e;
@@ -684,8 +687,9 @@ export async function generate(map, opts = {}) {
   let toursDone = 0;
   for (const moduleId of moduleIds) {
     let tourStops = [];
+    const plan = tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS);   // once per module: stops and also_in_module agree
     try {
-      tourStops = await buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, emit);
+      tourStops = await buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, emit, plan);
       const unsupported = tourStops.filter(s => s.check === "failed").length;
       stats.unsupported_stops += unsupported;
       if (tourStops.length > 0) stats.module_tours++;
@@ -714,7 +718,6 @@ export async function generate(map, opts = {}) {
       ...(filledNotes.folders.get(fp) || { plain: "", technical: "" }),
     }));
 
-    const tourOrder = (m.tour_order || []).filter(p => map.files[p] && map.files[p].lines > 0);
     const cleanStops = tourStops.map(s => {
       const { _filePath, _usage, _source, ...rest } = s;
       return rest;
@@ -726,7 +729,7 @@ export async function generate(map, opts = {}) {
       title: `Tour of ${moduleId}`,
       summary: "",
       stops: cleanStops,
-      also_in_module: tourOrder.slice(MAX_MODULE_TOUR_STOPS),
+      also_in_module: plan.also,
     } : null;
 
     const modOf = (p) => map.files[p]?.module;
@@ -749,6 +752,28 @@ export async function generate(map, opts = {}) {
     toursDone++;
     emit("module_tours", toursDone, moduleIds.length, moduleId);
   }
+
+  // ---- Phase: flows (cross-module tours; src/studio/flows.js, port of pipeline.py) ----
+  let flowsOut = { flows: [], unsupported: [], failedStops: 0, tokens: 0 };
+  if (opts.flows !== false) {
+    let counted = false;
+    try {
+      flowsOut = await runFlows(map, codeFiles, {
+        limiter, model, callStructured, checkStop, symbolRef,
+        onFlow: (done, total, title) => {
+          if (!counted) { planned += total; counted = true; }
+          emit("flows", done, total, title);
+        },
+      });
+    } catch (e) {
+      if (classifyError(e).kind === "daily_quota") throw e;
+      flowsOut.unsupported.push("Flows: skipped, the phase failed");
+    }
+    if (!counted) emit("flows", 0, 0, null);   // the ring finishes even if the plan never reported
+    stats.flows = flowsOut.flows.length;
+    stats.unsupported_stops += flowsOut.failedStops;
+    stats.tokens += flowsOut.tokens;
+  } else emit("flows", 0, 0, null);
 
   // ---- Phase: assemble ----
   emit("assemble", 0, 1, null);
@@ -821,7 +846,7 @@ export async function generate(map, opts = {}) {
   });
 
   // Build unsupported list
-  const unsupportedList = [];
+  const unsupportedList = [...flowsOut.unsupported];
   for (const [modId, part] of parts) {
     if (part.tour) {
       for (const stop of part.tour.stops) {
@@ -852,7 +877,7 @@ export async function generate(map, opts = {}) {
     glossary: glossaryData,
     first_steps: firstStepsData,
     modules: moduleSummaries,
-    flows: [],
+    flows: flowsOut.flows,
     unsupported: unsupportedList,
     parts: partRefs,
   };

@@ -283,3 +283,63 @@ export const AssembleSchema = {
   },
   required: ["overview", "glossary", "first_steps"],
 };
+
+// ---------------------------------------------------------------- flows (cross-module tours)
+
+/**
+ * FlowPlanSchema — which cross-module paths get a tour. Maps to walkthrough/schema.py FlowPlan.
+ * Reasoning comes before the list (W05b.1 pattern). Code keeps the cap (MAX_FLOWS) and drops
+ * entries whose entry_file is not in the map.
+ */
+export const FlowPlanSchema = {
+  type: "object",
+  properties: {
+    reasoning: {
+      type: "string",
+      description: "Which distinct paths cross modules here, and why each is worth a tour.",
+    },
+    flows: {
+      type: "array",
+      description: "One flow per genuinely distinct path that crosses modules, at most 8. Fewer is fine. Never pad.",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "The question this tour answers, as a newcomer would ask it." },
+          entry_file: { type: "string", description: "The repo file where the path starts; must be in the repo map." },
+        },
+        required: ["title", "entry_file"],
+      },
+    },
+  },
+  required: ["reasoning", "flows"],
+};
+
+/**
+ * FlowDraftSchema — one traced path, told as a tour. Maps to walkthrough/schema.py FlowDraft and
+ * FlowStopDraft. Refs are filled by code: the symbol from the scanner's table when it is there,
+ * else the tracer's own lines, checked against the file's length (symbolRef in generate.js).
+ */
+export const FlowDraftSchema = {
+  type: "object",
+  properties: {
+    summary: { type: "string", description: "One plain sentence: the whole path from start to end." },
+    stops: {
+      type: "array",
+      description: "Four to seven stops, in the order the data moves.",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "Short name for this step, e.g. 'The login route'." },
+          explanation: { type: "string", description: "What happens at this step and why, in two to four plain sentences." },
+          technical: { type: "string", description: "One short technical sentence about the same code." },
+          file: { type: "string", description: "Repo path exactly as the tools show it, e.g. 'agent/tools.py'." },
+          symbol: { type: "string", description: "The function, method or class this step is in, by name as file_info lists it ('Class.method' for a method). Empty if none." },
+          start_line: { type: "integer", description: "First line the step relies on, from read_file's numbering." },
+          end_line: { type: "integer", description: "Last line the step relies on." },
+        },
+        required: ["title", "explanation", "technical", "file", "symbol", "start_line", "end_line"],
+      },
+    },
+  },
+  required: ["summary", "stops"],
+};
