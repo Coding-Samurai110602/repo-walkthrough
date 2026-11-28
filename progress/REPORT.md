@@ -3,6 +3,19 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 35: #40 and #42 merged; flows phase built; viewer design pass in progress (Nov 27, night)
+
+- **PR #40 merged** (pr-steward, 9bce9e7, 7:19 PM). Post-merge main: `ℹ tests 369 / ℹ pass 345 / ℹ fail 0 / ℹ skipped 24`, rules 24/24. Issue 33 closed; Issue 34 stays open for Abhishek's signed-in check.
+- **PR #42 merged** (pr-steward, c2bb645, 7:24 PM). Post-merge main: `ℹ tests 376 / ℹ pass 352 / ℹ fail 0 / ℹ skipped 24`, rules 24/24. Issue 36 closed. The steward opened Issue 43 for 2 lows; both are fixed on `abhishek-flows`.
+- **Permissions refused two steward follow-ups; I'm leaving them for Abhishek and not working around them:**
+  1. Deleting the merged remote branches `abhishek-fixes` and `abhishek-gen`. `gh pr merge --delete-branch` errored on rw-main's detached HEAD, and `gh api -X DELETE` was denied. To do it: `git push origin --delete abhishek-fixes abhishek-gen`.
+  2. Opening an Issue for #40's low notes L1–L3 (extension/content.js); `gh issue create` was denied. The notes are in the plan.md merge-log row for #40.
+- Merge-log rows for #40 and #42 added to plan.md section 12.
+- **Issue 25 item 4 (flows phase):** built on `abhishek-flows` (worktree `../rw-flows`, commit 56ccc5b). It is `web/src/studio/flows.js`, ported from Phase 1: plan, tracer with function calling over 4 read-only tools on the in-memory repo, write-up at the step limit, structure, Jaccard de-dupe, check, one retry. It runs through the Limiter and the reply cache. 8 new tests.
+  `npm test`: `ℹ tests 384 / ℹ pass 359 / ℹ fail 1 / ℹ skipped 24`; the one failure is the known regex-audit flake, 4/4 alone. Reviewer running; PR next.
+  - I did #25 before #39 finished because the viewer agent is still working. The PRs stay separate.
+- **Issue 39 (viewer design pass):** the viewer-builder agent is working in `../rw-viewer` (branch `abhishek-viewer-design`, not pushed yet), with its own dev server on port 5174. Before screenshots are in the scratchpad.
+
 ## Checkpoint 34: Issue 36 fixed, PR #42 open (Nov 27, night)
 
 - **PR #42** (`abhishek-gen` → `main`, worktree `../rw-gen`). Two causes:
