@@ -20,14 +20,17 @@
     <main id="main" tabindex="-1">
       <p class="code-status" role="status">Loading walkthrough…</p>
     </main>
-    <!-- The chat panel (web/src/chat/) mounts into #chat-slot. The dock stays hidden while the slot is empty. -->
-    <div class="chat-dock" id="chat-dock" hidden>
+    <!-- The chat panel (web/src/chat/) mounts into #chat-slot. On wide screens the dock's column is always
+         reserved (class "empty" and the .chat-wait line until the panel mounts); on narrow screens the dock
+         stays hidden until then. -->
+    <div class="chat-dock empty" id="chat-dock" hidden>
       <button type="button" class="btn chat-toggle" id="chat-toggle" aria-expanded="false" aria-controls="chat-body">Ask about this code</button>
       <section class="chat-body" id="chat-body" aria-labelledby="chat-title">
         <div class="chat-head">
           <h2 class="chat-title" id="chat-title">Ask about this code</h2>
           <button type="button" class="btn sm chat-close" id="chat-close" aria-label="Close the chat">Close</button>
         </div>
+        <p class="chat-wait" id="chat-wait">Questions about the code on screen will be answered here.</p>
         <div id="chat-slot" tabindex="-1"></div>
       </section>
     </div>

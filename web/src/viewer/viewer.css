@@ -2,8 +2,13 @@
    (SPEC.md "Design tokens"); the derived ones below were measured for AA in Phase 1, and the Phase 2
    additions (creator notes, offline banner, chat dock) are measured in the comments next to them. */
 :root {
-  --dot: #A3ADA8;             /* map dots: quiet neutral */
-  --link: #4FA39A;            /* import links: muted teal, 6.21:1 on --page, 5.71:1 on --surface */
+  --dot: #B4C0BB;             /* map dots and box outlines (state.js COL.node): 9.6:1 on --surface */
+  --dot-empty: #66726D;       /* nodes with no code: decoration only, the label and tooltip say so */
+  --link: #5CC2B4;            /* import links, bright end (COL.link): 8.1:1 on --surface */
+  --link-dim: #2F6A63;        /* import links, source end of the gradient */
+  --route: #82A8FF;           /* the walked tour route (COL.route): 7.3:1 on --page */
+  --route-dim: #30508F;
+  --label: #D5DCD8;           /* graph labels: 12.0:1 on --surface, 12.9:1 on --page */
   --warn-tint: rgba(229,160,75,0.08);
   --cited: rgba(91,140,255,0.12);
   --glass: rgba(22,29,33,0.88); /* --surface at 88%; --muted is lifted to #AAB4AF inside the glass panel */
@@ -13,7 +18,9 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --r-card: 16px;
   --r-btn: 10px;
-  --chat-w: 380px;
+  --side-w: 236px;
+  --chat-w: clamp(320px, 23vw, 420px);   /* the chat's column: reserved on wide screens (see "chat dock" below) */
+  --content-max: 1240px;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--page); }
@@ -36,7 +43,8 @@ h2[tabindex="-1"]:focus, #chat-slot:focus { outline: none; }   /* focused by scr
 .skip:focus { top: 8px; color: var(--on-accent); }
 
 /* ---- shell ---- */
-.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+/* Three columns on wide screens: sections | the page, centred in its column | the chat (reserved). */
+.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
 .side {
   position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
   padding: 28px 16px; border-right: 1px solid var(--border);
@@ -52,7 +60,7 @@ h2[tabindex="-1"]:focus, #chat-slot:focus { outline: none; }   /* focused by scr
 .side a[aria-current="page"] { background: var(--visited); color: var(--text); font-weight: 600; border-color: var(--accent); }
 .save-status { color: var(--muted); font-size: .8rem; margin: 18px 8px 0; }
 .save-status:empty { display: none; }
-main { padding: 32px clamp(16px, 4vw, 48px) 64px; min-width: 0; max-width: 1360px; }
+main { padding: 32px clamp(16px, 3vw, 44px) 64px; min-width: 0; width: 100%; max-width: calc(var(--content-max) + 88px); justify-self: center; }
 main:focus { outline: none; }
 .masthead { margin-bottom: 28px; }
 .masthead h1 { margin-bottom: .25em; overflow-wrap: anywhere; }
@@ -132,42 +140,58 @@ details > summary { cursor: pointer; color: var(--body); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--body); font-size: .85rem; margin: 10px 0 0; padding: 0; list-style: none; }
 .legend li { display: inline-flex; align-items: center; gap: 7px; }
 .sw { display: inline-block; flex: none; position: relative; }
-.sw.mod, .sw.cur, .sw.vis, .sw.nv { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+.sw.mod, .sw.cur, .sw.vis, .sw.nv { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
 .sw.cur { background: var(--accent); box-shadow: 0 0 0 2px rgba(91,140,255,.35), 0 0 8px 2px rgba(91,140,255,.55); }
 .sw.vis { box-shadow: 0 0 0 2px rgba(91,140,255,.5), 0 0 6px 1px rgba(91,140,255,.3); }
 .sw.nv { background: var(--warn); box-shadow: 0 0 0 2px rgba(229,160,75,.35); }
-.sw.imp, .sw.rt { width: 22px; height: 0; border-top: 2px solid var(--link); margin-right: 4px; }
-.sw.rt { border-top: 3px solid var(--accent); }
-.sw.imp::after, .sw.rt::after { content: ""; position: absolute; right: -5px; top: -6px; border: 5px solid transparent; border-left: 7px solid var(--link); border-right: 0; }
-.sw.rt::after { top: -6.5px; border-left-color: var(--accent); }
-.sw.box.mod, .sw.box.cur, .sw.box.vis, .sw.box.nv { width: 16px; height: 10px; border-radius: 3px; box-shadow: none; border: 1.5px solid var(--muted); background: var(--raised); }
+/* a thin line, dim at the source and bright at the target, with a small arrowhead: as drawn on the map */
+.sw.imp, .sw.rt { width: 24px; height: 1.5px; background: linear-gradient(90deg, var(--link-dim), var(--link)); margin-right: 5px; }
+.sw.rt { background: linear-gradient(90deg, var(--route-dim), var(--route)); }
+.sw.imp::after, .sw.rt::after { content: ""; position: absolute; right: -5px; top: -3.25px; border: 4px solid transparent; border-left: 6px solid var(--link); border-right: 0; }
+.sw.rt::after { border-left-color: var(--route); }
+.sw.box.mod, .sw.box.cur, .sw.box.vis, .sw.box.nv { width: 16px; height: 10px; border-radius: 3px; box-shadow: none; border: 1.5px solid var(--dot); background: var(--raised); }
 .sw.box.cur { background: var(--accent-fill); border-color: var(--accent); }
 .sw.box.vis { background: #22314A; border-color: var(--accent); }
 .sw.box.nv { border: 1.5px dashed var(--warn); }
 .seg { display: inline-flex; gap: 4px; }
 .seg .btn[aria-pressed="true"] { background: var(--visited); border-color: var(--accent); }
+/* the "3D" switch: a real button with role="switch"; the track is decoration, the word and aria-checked carry it */
+.switch {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 10px 4px 6px; border-radius: 999px;
+  border: 1px solid var(--muted); background: var(--raised); color: var(--text); font: 500 .8rem/1.2 var(--sans); cursor: pointer;
+}
+.switch:hover { background: #26323A; }
+.switch-track { position: relative; width: 30px; height: 18px; border-radius: 999px; background: var(--page); border: 1px solid var(--muted); flex: none; }
+.switch-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--body); transition: transform .15s ease, background-color .15s ease; }
+.switch[aria-checked="true"] { border-color: var(--accent); background: var(--visited); }
+.switch[aria-checked="true"] .switch-track { background: var(--accent-fill); border-color: var(--accent); }
+.switch[aria-checked="true"] .switch-thumb { transform: translateX(12px); background: #FFFFFF; }
 
 /* ---- 3D map ---- */
 .stage { position: relative; overflow: hidden; border-radius: var(--r-card); border: 1px solid var(--border); background: var(--page); min-width: 0; }
-.map-stage { height: clamp(420px, 68vh, 760px); background: var(--surface); }
-.tour-stage { height: clamp(500px, calc(100vh - 160px), 1000px); }
+.map-stage { height: clamp(420px, 64vh, 720px); background: var(--surface); }
+.map-stage.few { height: clamp(320px, 46vh, 460px); }
+/* height from min-height, so the stacked layout below (narrow column) can grow it */
+.tour-stage { min-height: clamp(500px, calc(100vh - 160px), 1000px); container-type: inline-size; }
 .g3, .g3-canvas { position: absolute; inset: 0; }
 .g3 { isolation: isolate; z-index: 0; }
 .g3-canvas canvas { display: block; }
 .g3-over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* 64px base, scaled down every frame to the node's radius on screen (size = lines of code). The glows
+   below are drawn at the base size, so they scale with the dot. */
 .g3-dot {
-  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--dot); pointer-events: auto; cursor: pointer; will-change: transform;
+  position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--dot); pointer-events: auto; cursor: pointer; transform-origin: 50% 50%;
   transition: box-shadow .15s ease, background-color .15s ease;
 }
-.g3-dot.empty { background: #5E6A65; }
-.g3-dot:hover { box-shadow: 0 0 0 3px rgba(201,209,205,.14), 0 0 10px 3px rgba(201,209,205,.3); }
-.g3-dot.vis { box-shadow: 0 0 0 2px rgba(91,140,255,.45), 0 0 8px 2px rgba(91,140,255,.3); }
-.g3-dot.cur, .g3-dot.sel { background: var(--accent); box-shadow: 0 0 0 3px rgba(91,140,255,.35), 0 0 16px 6px rgba(91,140,255,.55); }
-.g3-dot.cur.failed { background: var(--warn); box-shadow: 0 0 0 3px rgba(229,160,75,.35), 0 0 16px 6px rgba(229,160,75,.5); }
+.g3-dot.empty { background: var(--dot-empty); }
+.g3-dot:hover { box-shadow: 0 0 0 10px rgba(201,209,205,.16), 0 0 36px 10px rgba(201,209,205,.32); }
+.g3-dot.vis { box-shadow: 0 0 0 9px rgba(91,140,255,.55), 0 0 30px 6px rgba(91,140,255,.3); }
+.g3-dot.cur, .g3-dot.sel { background: var(--accent); box-shadow: 0 0 0 10px rgba(91,140,255,.35), 0 0 48px 18px rgba(91,140,255,.5); }
+.g3-dot.cur.failed { background: var(--warn); box-shadow: 0 0 0 10px rgba(229,160,75,.35), 0 0 48px 18px rgba(229,160,75,.5); }
 .g3-name {
-  position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 11px/1.2 var(--mono); color: var(--muted);
-  will-change: transform; text-shadow: 0 0 3px var(--page), 0 0 3px var(--page);
+  position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 12px/15px var(--mono); color: var(--label);
+  will-change: transform; text-shadow: 0 0 2px var(--page), 0 0 4px var(--page), 0 0 6px var(--page);
 }
 .g3-name.cur, .g3-name.sel { color: var(--accent); font-weight: 600; }
 .g3-name.cur.failed { color: var(--warn); }
@@ -175,7 +199,7 @@ details > summary { cursor: pointer; color: var(--body); }
   background: var(--raised); color: var(--text); padding: 6px 8px; border-radius: 8px; font: 12px/1.4 var(--sans); border: 1px solid var(--muted); }
 .g3-tip .mono { font-size: 12px; }
 .float-panel {
-  position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(600px, calc(50% - 18px));
+  position: absolute; top: 12px; right: 12px; bottom: 12px; width: clamp(340px, calc(50% - 18px), 600px);
   overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-card); border: 1px solid var(--border);
   background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(120%); backdrop-filter: blur(14px) saturate(120%);
   padding: 20px 22px; z-index: 2;
@@ -184,6 +208,22 @@ details > summary { cursor: pointer; color: var(--body); }
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
   .float-panel { background: var(--surface); }
 }
+/* a narrow page column (the chat's column is reserved beside it): the map on top, the stop below it */
+@container (max-width: 760px) {
+  .tour-stage .g3 { inset: 0 0 auto 0; height: 400px; }
+  .float-panel { position: relative; inset: auto; width: auto; margin: 412px 0 0; border-radius: 0 0 var(--r-card) var(--r-card);
+                 border-width: 1px 0 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; --muted: #8E9A95; }
+}
+
+/* overview: "Where to start" cards */
+.start { margin-top: 32px; }
+.start-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.start-grid .card { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.start-link { font-weight: 600; font-size: 1.02rem; text-decoration: none; overflow-wrap: anywhere; }
+.start-link.mono { font-family: var(--mono); font-size: .95rem; }
+.start-link:hover { text-decoration: underline; }
+.start-grid .stat { margin: 0; }
+.start-text { margin: 6px 0 0; color: var(--body); font-size: .93rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ---- modules ---- */
 .mod-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -295,8 +335,8 @@ ol.steps h3::before { content: counter(s) ". "; color: var(--muted); }
 .meta { color: var(--muted); font-size: .9rem; margin: 0 0 12px; overflow-wrap: anywhere; }
 .tech { border-left: 3px solid var(--border); padding: 2px 0 2px 12px; color: var(--body); font-size: .95rem; }
 .btnrow { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 14px 0 4px; }
-.g3-dot.stub { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--muted); }
-.g3-dot.stub:hover { box-shadow: inset 0 0 0 1.5px var(--muted), 0 0 10px 3px rgba(201,209,205,.3); }
+.g3-dot.stub { background: var(--surface); box-shadow: inset 0 0 0 6px var(--muted); }
+.g3-dot.stub:hover { box-shadow: inset 0 0 0 6px var(--muted), 0 0 30px 9px rgba(201,209,205,.3); }
 .g3-name.stub { font-style: italic; }
 .sw.stub { width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--muted); }
 .sw.box.stub { width: 16px; height: 10px; border-radius: 3px; box-shadow: none; border: 1.5px dashed var(--muted); background: transparent; }
@@ -326,20 +366,31 @@ ul.links a { font-family: var(--mono); font-size: .88rem; }
 .modtours .path { font-size: .86rem; }
 .also { margin-top: 14px; }
 
-/* ---- Phase 2: the chat dock. Hidden while #chat-slot is empty (index.js sets body.has-chat).
-        Wide screens: a third column. Narrow: a toggle button and a bottom sheet over the page. ---- */
+/* ---- Phase 2: the chat dock. The chat panel mounts into #chat-slot (index.js sets body.has-chat).
+        Wide screens (1181px+): the third column is always reserved for it, so the page is laid out
+        for the chat before it lands; while the slot is empty the column shows its heading and a quiet
+        line (.chat-wait). Narrow: a toggle button and a bottom sheet over the page, only once the
+        chat is there. ---- */
 .chat-dock[hidden] { display: none; }
 .chat-body { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
 .chat-title { font-size: 1rem; margin: 0; }
 #chat-slot { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
+.chat-wait { display: none; margin: 0; padding: 14px 16px; color: var(--muted); font-size: .88rem; }
+.chat-dock.empty .chat-wait { display: block; }
+.chat-dock.empty #chat-slot { flex: 0; padding: 0; }
 @media (min-width: 1181px) {
-  body.has-chat .app { grid-template-columns: 236px minmax(0, 1fr) var(--chat-w); }
+  .app { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--chat-w); }
   .chat-dock { position: sticky; top: 0; align-self: start; height: 100vh; border-left: 1px solid var(--border); display: flex; flex-direction: column; }
   .chat-body { flex: 1; }
+  .chat-dock.empty .chat-body { background: transparent; }
   .chat-toggle, .chat-close { display: none; }
 }
+@media (min-width: 1181px) and (max-width: 1439px) {
+  :root { --side-w: 208px; }
+}
 @media (max-width: 1180px) {
+  .chat-dock.empty { display: none; }
   .chat-toggle {
     position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 30;
     box-shadow: 0 6px 18px rgba(0,0,0,.45); background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent);
@@ -360,7 +411,7 @@ ul.links a { font-family: var(--mono); font-size: .88rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-body, body.chat-open .chat-body { transition: none; }
-  .g3-dot { transition: none; }
+  .g3-dot, .switch-thumb { transition: none; }
 }
 
 @media (max-width: 1060px) {

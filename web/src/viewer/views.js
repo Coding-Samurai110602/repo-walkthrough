@@ -114,7 +114,25 @@ export function viewOverview() {
       S.data.model ? h("p", { class: "stat", style: "margin:6px 0 0", text: "Written by " + S.data.model + " in the cloud, once, by the creator." }) : null),
     h("div", { class: "btnrow" },
       firstTour ? h("a", { class: "btn primary", href: firstTour, text: "Start the first tour →" }) : null,
-      h("a", { class: "btn", href: "#map", text: "Explore the map" })));
+      h("a", { class: "btn", href: "#map", text: "Explore the map" })),
+    startHere());
+}
+
+// "Where to start": the walkthrough's tours as cards under the overview, so the page leads somewhere
+// instead of ending in empty space (Issue 39, layout). Flows first, then module tours by size.
+function startHere() {
+  const items = [
+    ...S.data.flows.map(f => ({ title: f.title, stat: plural(f.stops.length, "stop") + " · across modules", text: f.summary, href: flowHref(f.index, 0) })),
+    ...S.data.modules.filter(m => m.tour_stops).sort((a, b) => (b.code_lines || 0) - (a.code_lines || 0))
+      .map(m => ({ title: "Tour of " + m.module, mono: true, stat: `${plural(m.tour_stops, "stop")} · ${plural(m.file_count, "file")}`, text: m.plain, href: modTourHref(m.module, 0) })),
+  ].slice(0, 6);
+  if (!items.length) return null;
+  return h("section", { class: "start", "aria-labelledby": "start-title" },
+    h("h3", { id: "start-title", text: "Where to start" }),
+    h("ul", { class: "start-grid" }, items.map(it => h("li", { class: "card" },
+      h("a", { class: "start-link" + (it.mono ? " mono" : ""), href: it.href, text: it.title }),
+      h("p", { class: "stat", text: it.stat }),
+      it.text ? h("p", { class: "start-text", text: it.text }) : null))));
 }
 
 export function viewFolders() {

@@ -19,7 +19,8 @@
   "dependencies": {
     "3d-force-graph": "1.80.2",
     "fflate": "0.8.3",
-    "firebase": "13.4.0"
+    "firebase": "13.4.0",
+    "shiki": "4.6.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
