@@ -18,9 +18,15 @@ const INPUTS = {
   license: "license-".repeat(N / 8), shebang: "#!/usr/bin/env " + "-a ".repeat(N / 3), mixed: "a-_".repeat(N / 3),
   nl: "a\n".repeat(N / 2), astral: "😀".repeat(N / 2),
 };
+// Issue 46: under full-suite load one run can go just over 50 ms, so run up to 3 times and fail
+// only if the fastest is over. Catastrophic backtracking on these inputs takes seconds, not 60 ms.
+const LIMIT_MS = 50, RUNS = 3;
 const budget = (label, fn) => {
-  const t0 = performance.now(); fn(); const ms = performance.now() - t0;
-  assert.ok(ms < 50, `${label}: ${ms.toFixed(1)} ms`);
+  let best = Infinity;
+  for (let i = 0; i < RUNS && best >= LIMIT_MS; i++) {
+    const t0 = performance.now(); fn(); best = Math.min(best, performance.now() - t0);
+  }
+  assert.ok(best < LIMIT_MS, `${label}: fastest of ${RUNS} runs took ${best.toFixed(1)} ms`);
 };
 
 test("every scanner regex stays under 50 ms on crafted 400 KB inputs", () => {
@@ -35,6 +41,7 @@ test("detect and detectShebang stay fast on crafted names and lines", () => {
   }
 });
 
+// Uses the same best-of-3 budget (Issue 46).
 test("fnmatch is linear on long crafted names (64 KB, the zip name limit)", () => {
   const names = ["a".repeat(65_535), ".env".repeat(16_000), ".env.".repeat(13_000) + "x", "x-".repeat(32_000) + "lock"];
   for (const p of [...SECRET_PATTERNS, ...LOCK_PATTERNS, "*a*a*a*a*a*b"])
