@@ -1,5 +1,17 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 57: file page shows part of a file, step 1 (Issue 77) (Nov 28)
+
+- Live report: leveldb `#file/util/coding_test.cc` shows "Lines 1–80 of 193". Issue #77 opened with the cause.
+  Worktree `../rw-fullfile` on `abhishek-fullfile` from origin/main 9361c4c.
+- **Cause:** the Studio stores no source lines (no excerpt cap; the Firestore 1 MB limit and the offline size
+  aren't involved). The viewer fetches the whole file at the commit (`load.js` `rawUrl`/`fileText`,
+  raw.githubusercontent.com, public GitHub sources only) and `codeBlock` draws a window of it: the file page
+  asks for lines 1–min(lines, 80), a first-lines preview ported unchanged from the Phase 1 viewer
+  (`viewer/index.html:1957`); cited ranges show ±3 lines, at most 160.
+- **Hosting:** no CSP (`firebase.json` has only Cache-Control on `/sw.js`; no CSP meta tag; checked live with
+  `curl -I`). raw.githubusercontent.com sends `access-control-allow-origin: *`.
+
 ## Checkpoint 56: Merge main→ashish-chat (blocked); Issue #74 / PR #76 merged; bookkeeping (Nov 28)
 
 **PR #76 merged** (628b978, Viewer: `#file/<path>:<start>-<end>` route). Closes #74. Merge-log row appended to plan.md section 12. Main merged into `abhishek`. Worktrees rw-quota, rw-main2, rw-filerange removed. Remote branch `abhishek-file-range` deleted.
