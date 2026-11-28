@@ -67,7 +67,8 @@ const show = (s) => JSON.stringify(str(s).slice(0, 120));
  * @param {Map<string,string>} codeFiles path -> text
  */
 export function makeTracerTools(map, codeFiles) {
-  const files = map.files || {};
+  // Own keys only, so a model-chosen path like "constructor" never resolves to Object.prototype.
+  const files = Object.assign(Object.create(null), map.files || {});
   const textOf = (p) => (codeFiles?.get ? codeFiles.get(p) : undefined);
   const seen = new Set();
   const tools = {
@@ -177,7 +178,7 @@ export function keepPlanned(map, planned, max = MAX_FLOWS) {
   const flows = [], titles = new Set();
   for (const f of Array.isArray(planned) ? planned : []) {
     const entry = normPath(f?.entry_file), title = str(f?.title).trim();
-    if (title && map.files?.[entry] && !titles.has(title)) { titles.add(title); flows.push({ title, entry }); }
+    if (title && map.files && Object.hasOwn(map.files, entry) && !titles.has(title)) { titles.add(title); flows.push({ title, entry }); }
   }
   const notIn = (Array.isArray(planned) ? planned.length : 0) - flows.length;
   const over = Math.max(0, flows.length - max);
@@ -216,7 +217,9 @@ async function modelTurn(deps, request) {
     const src = resp?.inferenceSource || "in_cloud";
     const parts = resp?.candidates?.[0]?.content?.parts || [];
     if (!parts.length) throw new Error("Empty response from model");
-    if (typeof model.storeReply === "function") await model.storeReply(request, JSON.stringify({ parts }), src);
+    // Store only a usable turn (a tool call or some text), so Resume never replays a dead one.
+    const usable = parts.some(p => p?.functionCall) || partsText(parts).trim() !== "";
+    if (usable && typeof model.storeReply === "function") await model.storeReply(request, JSON.stringify({ parts }), src);
     return { parts, usage: usageOf(result), source: src };
   }, timing);
   limiter.onEvent({ type: "model_call", call_id, stage: "flows", source: r.source, cached: false,
@@ -320,12 +323,14 @@ export async function runFlows(map, codeFiles, deps) {
       title: str(s.title) || ref.file, explanation: str(s.explanation), technical: str(s.technical), ref,
       symbol: sym?.name || null, module: map.files[ref.file]?.module || "", check: "unchecked", check_reason: null,
     } : null;
-    return { stop, problem, shown: `${normPath(s.file)}:${s.start_line}-${s.end_line}` };
+    // The code's ref when there is one (as Phase 1's ref_text); else the model's, cut short.
+    const shown = ref ? `${ref.file}:${ref.start_line}-${ref.end_line}` : `${normPath(s.file)}:${s.start_line}-${s.end_line}`.slice(0, 200);
+    return { stop, problem, shown };
   });
   const checkAll = async (entries) => {
     for (const e of entries) {
       if (!e.stop) { e.result = { check: "failed", check_reason: str(e.problem).slice(0, 300) }; continue; }
-      e.result = await checkStop(e.stop, codeFiles, map.files, limiter, model);
+      e.result = await checkStop(e.stop, codeFiles, map.files, limiter, model, "flows");
     }
   };
   const kept = [];   // {title, files}
@@ -338,7 +343,7 @@ export async function runFlows(map, codeFiles, deps) {
       const dup = kept.map(k => ({ k, jac: jaccard(f.files, k.files) })).find(x => x.jac > FLOW_DUPLICATE_JACCARD);
       if (dup) {
         // a duplicate is logged, not an unsupported claim (pipeline.py: status "duplicate")
-        limiter.onEvent({ type: "log", level: "info", message: `flow '${f.title}': duplicate of '${dup.k.title}' (stop files overlap ${dup.jac.toFixed(2)})` });
+        limiter.onEvent({ type: "log", level: "log", message: `flow '${f.title}': duplicate of '${dup.k.title}' (stop files overlap ${dup.jac.toFixed(2)})` });
       } else {
         try {
           let draft = f.draft, entries = stopsOf(draft);
@@ -346,17 +351,23 @@ export async function runFlows(map, codeFiles, deps) {
           const failed = entries.map((e, i) => [e, i]).filter(([e]) => e.result.check === "failed");
           if (failed.length) {   // one chance to fix, as W07b's writer gets
             const lines = failed.map(([e, i]) => `Stop ${i + 1} '${e.stop?.title || draft.stops[i]?.title || ""}' (${e.shown}): ${e.result.check_reason}`);
-            const t = await runTracer(deps, map, codeFiles, `${f.task}\n\nYour previous trace:\n${f.trace}\n\n${fixFlowPrompt(lines.join("\n"))}`);
-            tokens += t.tokens;
-            if (!t.trace) unsupported.push(`Flow '${f.title}': the retry hit its step limit and the write-up failed; kept the first trace`);
-            else {
-              const { data, usage } = await callStructured(limiter, model, toFlowPrompt(f.title, t.trace), FlowDraftSchema);
-              tokens += (usage?.input || 0) + (usage?.output || 0);
-              if (Array.isArray(data?.stops) && data.stops.length) {
-                draft = data;
-                entries = stopsOf(draft);
-                await checkAll(entries);
+            try {
+              const t = await runTracer(deps, map, codeFiles, `${f.task}\n\nYour previous trace:\n${f.trace}\n\n${fixFlowPrompt(lines.join("\n"))}`);
+              tokens += t.tokens;
+              if (!t.trace) unsupported.push(`Flow '${f.title}': the retry hit its step limit and the write-up failed; kept the first trace`);
+              else {
+                const { data, usage } = await callStructured(limiter, model, toFlowPrompt(f.title, t.trace), FlowDraftSchema);
+                tokens += (usage?.input || 0) + (usage?.output || 0);
+                if (Array.isArray(data?.stops) && data.stops.length) {
+                  const again = stopsOf(data);
+                  await checkAll(again);
+                  draft = data; entries = again;
+                }
               }
+            } catch (e) {
+              // A failed (or, offline, never generated) retry keeps the checked first trace (Phase 1 dropped the flow).
+              quota(e);
+              unsupported.push(`Flow '${f.title}': the retry failed; kept the first trace`);
             }
           }
           const out = [];

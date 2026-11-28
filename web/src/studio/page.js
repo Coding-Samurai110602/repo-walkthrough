@@ -271,6 +271,8 @@ async function generateRun({ offline }) {
         if (!evt.cached) progress.log("model_call",
           `#${evt.call_id} ${evt.stage} · ${evt.tokens || "—"} tokens · wait ${evt.gate_wait_s.toFixed(1)} s · ` +
           `${evt.duration_s.toFixed(1)} s${evt.attempts > 1 ? ` · ${evt.attempts} attempts` : ""}`, { source: evt.source });
+      } else if (evt.type === "log" && evt.message) {
+        progress.log("log", String(evt.message));
       } else if (evt.type === "run_paused") {
         progress.log("warn", `run_paused: ${evt.reason}, ${evt.done} done, ${evt.remaining} remaining`);
       }

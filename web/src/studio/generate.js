@@ -27,7 +27,7 @@ import {
 import {
   FileExplanationSchema, ChunkExplanationSchema, SummarySchema,
   FolderSchema, ModuleSchema,
-  TourSchema, TourFixSchema, StopCheckSchema, AssembleSchema,
+  TourSchema, TourFixSchema, StopCheckSchema, AssembleSchema, FlowPlanSchema, FlowDraftSchema,
 } from "../ai/schemas.js";
 
 // Pipeline constants (SPEC.md "Pipeline stages")
@@ -82,8 +82,9 @@ function findSymbol(symbols, name) {
 function symbolRef(mapFiles, filePath, symbolName, startLine, endLine) {
   const normPath = (p) => String(p || "").trim().replace(/^\/+|^\.\//, "");
   const p = normPath(filePath);
-  const f = mapFiles[p];
-  if (!f) return { ref: null, sym: null, problem: `${filePath} is not a file in the repo` };
+  // Own keys only: a model-chosen path like "constructor" must not resolve to Object.prototype.
+  const f = Object.hasOwn(mapFiles, p) ? mapFiles[p] : null;
+  if (!f || !Number.isInteger(f.lines)) return { ref: null, sym: null, problem: `${filePath} is not a file in the repo` };
   const sym = symbolName ? findSymbol(f.symbols || [], symbolName) : null;
   if (sym) {
     const ref = { file: p, start_line: sym.line, end_line: Math.max(sym.line, sym.end_line ?? sym.line) };
@@ -109,6 +110,7 @@ const STAGE_OF = new Map([
   [FolderSchema, "folders"], [ModuleSchema, "modules"],
   [TourSchema, "module_tours"], [TourFixSchema, "module_tours"], [StopCheckSchema, "module_tours"],
   [AssembleSchema, "assemble"],
+  [FlowPlanSchema, "flows"], [FlowDraftSchema, "flows"],
 ]);
 
 /** Parse and check a structured reply. A reply that fails is a failed call (W07b rule). */
@@ -128,12 +130,12 @@ function parseReply(text, schema) {
  * that parse and validate are stored. Emits a model_call event per call through
  * limiter.onEvent: {type, call_id, stage, source, tokens, cached, gate_wait_s, duration_s, attempts}.
  */
-async function callStructured(limiter, model, prompt, schema, inferenceSource) {
+async function callStructured(limiter, model, prompt, schema, inferenceSource, stageOverride) {
   const request = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: schema },
   };
-  const stage = STAGE_OF.get(schema) || "other";
+  const stage = stageOverride || STAGE_OF.get(schema) || "other";
   const call_id = ++limiter.callCount;
   if (typeof model.cachedReply === "function") {
     const hit = await model.cachedReply(request);   // offline mode throws on a miss
@@ -387,7 +389,7 @@ async function explainModule(moduleId, map, filledNotes, limiter, model) {
  * Check one stop against the code. Port of check.py check_stop / supports().
  * Returns { check: "passed"|"failed"|"unchecked", check_reason: string|null }
  */
-async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
+async function checkStop(stop, codeFiles, mapFiles, limiter, model, stage) {
   // First: ref_problem check (code, no model call)
   const fileEntry = mapFiles[stop.ref?.file];
   if (!fileEntry) return { check: "failed", check_reason: `${stop.ref?.file || "(no file)"} is not a file in the repo` };
@@ -410,7 +412,7 @@ async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
   const prompt = checkPrompt(claim, stop.ref.file, stop.ref.start_line, stop.ref.end_line, codeAt);
 
   try {
-    const { data } = await callStructured(limiter, model, prompt, StopCheckSchema);
+    const { data } = await callStructured(limiter, model, prompt, StopCheckSchema, undefined, stage);
     if (data.supported === true) return { check: "passed", check_reason: null };
     const reason = String(data.reasoning || "").replace(/\s+/g, " ").slice(0, 300);
     return { check: "failed", check_reason: reason || "the checker found the code does not show this" };
@@ -767,10 +769,11 @@ export async function generate(map, opts = {}) {
       if (classifyError(e).kind === "daily_quota") throw e;
       flowsOut.unsupported.push("Flows: skipped, the phase failed");
     }
+    if (!counted) emit("flows", 0, 0, null);   // the ring finishes even if the plan never reported
     stats.flows = flowsOut.flows.length;
     stats.unsupported_stops += flowsOut.failedStops;
     stats.tokens += flowsOut.tokens;
-  }
+  } else emit("flows", 0, 0, null);
 
   // ---- Phase: assemble ----
   emit("assemble", 0, 1, null);

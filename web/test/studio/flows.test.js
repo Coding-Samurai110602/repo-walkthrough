@@ -204,3 +204,37 @@ test("a tracer that never stops calling tools gets one tool-free write-up at the
   assert.equal(writeups, 1);
   assert.equal(index.flows.length, 1);
 });
+
+test("a model-chosen path that names an Object.prototype key is never a file", async () => {
+  const map = miniMap();
+  assert.deepEqual(keepPlanned(map, [{ title: "x", entry_file: "constructor" }, { title: "y", entry_file: "__proto__" }]).flows, []);
+  const t = makeTracerTools(map, codeFiles);
+  assert.match(t.run("file_info", { path: "constructor" }), /^Error: .* not in the repo map/);
+  assert.match(t.run("read_file", { path: "toString" }), /^Error: .* not a file in the repo map/);
+  const fake = scripted({
+    plan: { reasoning: "r", flows: [{ title: "How does a command run?", entry_file: "main.go" }] },
+    drafts: () => ({ summary: "s", stops: [stop({ file: "main.go", symbol: "main" }), stop({ file: "constructor", symbol: "", start_line: 1, end_line: 2 })] }),
+  });
+  const { index } = await generate(map, { model: fake, codeFiles, setting: settings });
+  assert.deepEqual(index.flows[0].stops.map(s => s.ref.file), ["main.go"], "the fake path is dropped, not kept as a failed stop");
+  assert.ok(index.unsupported.some(u => /stop 2 \(constructor:1-2\): dropped/.test(u)));
+});
+
+test("a retry that fails keeps the checked first trace", async () => {
+  let tracerCalls = 0;
+  const base = scripted({
+    plan: { reasoning: "r", flows: [{ title: "How does a command run?", entry_file: "main.go" }] },
+    drafts: () => ({ summary: "first", stops: [stop({ file: "cmd/run.go", symbol: "Run" })] }),
+    verdict: () => false,
+  });
+  const model = { model: "fake", async generateContent(req) {
+    if (req.tools && /failed a check/.test(textOf(req))) { tracerCalls++; throw makeFakeError("app_check"); }
+    return base.generateContent(req);
+  } };
+  const { index } = await generate(miniMap(), { model, codeFiles, setting: settings });
+  assert.equal(tracerCalls, 1);
+  assert.equal(index.flows.length, 1);
+  assert.equal(index.flows[0].summary, "first");
+  assert.equal(index.flows[0].stops[0].check, "failed");
+  assert.ok(index.unsupported.some(u => /the retry failed; kept the first trace/.test(u)));
+});
