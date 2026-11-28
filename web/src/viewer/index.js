@@ -13,7 +13,7 @@ import { S, phone, narrow, reduceMotion, moduleSummary } from "./state.js";
 import { SECTIONS, parseRoute, locationFor, linkIdFromPath, wantsFake } from "./route.js";
 import { normaliseIndex } from "./normalise.js";
 import { G3, destroy3D } from "./map.js";
-import { resetCode, onVisible } from "./code.js";
+import { resetCode, onVisible, warmCodeColours } from "./code.js";
 import { replaceLocation, setLocation } from "./location.js";
 import { tourCtx, viewTourRoute, sheetRoot } from "./tour.js";
 import { masthead, viewOverview, viewFolders, viewMap, viewLevel, viewModules, viewModulePage, viewFile, viewMissing,
@@ -101,14 +101,16 @@ function onKey(e) {
 }
 
 // ---------- the chat dock: a side panel on wide screens, a collapsible sheet on narrow ones ----------
-// It stays hidden while #chat-slot is empty; the chat panel mounts itself into #chat-slot.
+// The chat panel mounts itself into #chat-slot. Until it does, the dock carries class "empty": on wide
+// screens its column stays reserved (heading and a quiet line), on narrow ones it is not shown at all.
 function setupChatDock() {
   const dock = $("chat-dock"), slot = $("chat-slot"), toggle = $("chat-toggle"), close = $("chat-close");
   if (!dock || !slot) return;
   const sync = () => {
     const has = slot.childElementCount > 0;
     document.body.classList.toggle("has-chat", has);
-    dock.hidden = !has;
+    dock.classList.toggle("empty", !has);
+    dock.hidden = false;
   };
   const setOpen = open => {
     document.body.classList.toggle("chat-open", open);
@@ -129,7 +131,7 @@ function saveStatus(text) {
 }
 function startOfflineSave(wt) {
   const go = () => saveOfflineCopy(wt, { onProgress: (d, t) => saveStatus(`Saving for offline reading… ${d} of ${t}`) })
-    .then(r => saveStatus(r.failed ? `Saved for offline reading (${r.failed} item${r.failed === 1 ? "" : "s"} could not be saved)` : "Saved for offline reading"))
+    .then(r => { saveStatus(r.failed ? `Saved for offline reading (${r.failed} item${r.failed === 1 ? "" : "s"} could not be saved)` : "Saved for offline reading"); warmCodeColours(); })
     .catch(err => { console.warn("offline save failed", err); saveStatus(""); });
   // after the first paint, so the map is never waiting on the other parts
   if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);

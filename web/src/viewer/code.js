@@ -1,9 +1,29 @@
 // The code panel: the file at the walkthrough's commit (WalkthroughData.fileText: raw.githubusercontent.com
 // or the offline copy), cited lines highlighted. Ported from the Phase 1c viewer. Phase 2 adds the visible
 // line range of the code on screen, reported through onVisible() for ReaderLocation.visible.
+// Syntax colours (VS Code Dark+) come from highlight.js after the plain lines are on screen: each row
+// keeps its line number and cited mark, and only its text node is swapped for coloured spans, built
+// with textContent (no HTML).
 import { h } from "./dom.js";
 import { S } from "./state.js";
 import { ghButton, refText, safePath } from "./links.js";
+import { highlightLines, warmHighlighting } from "./highlight.js";
+import { over } from "./colour.js";
+import { detect } from "../scanner/detect.js";
+
+// The code panel's backgrounds (tokens.css --code-bg, and the cited-line tint --cited over it): every
+// token colour is lifted to 4.5:1 on both.
+const CODE_BG = "#0A0E10";
+export const CODE_BACKGROUNDS = [CODE_BG, over("#5B8CFF", 0.12, CODE_BG)];
+
+/** The scanner's language for a file: from a loaded part when we have it, else the scanner's own rule. */
+export function languageOf(path) {
+  for (const c of S.partCache.values()) {
+    const f = c && c.data && c.data.fileMap && c.data.fileMap.get(path);
+    if (f && f.language) return f.language;
+  }
+  try { return detect(path)[0]; } catch { return null; }
+}
 
 const fileCache = new Map();
 function loadFile(file) {
@@ -18,6 +38,15 @@ function loadFile(file) {
     fileCache.set(file, p);
   }
   return fileCache.get(file);
+}
+
+/** After the offline copy is saved: fetch the highlighter and the grammars its cited files need (the
+ *  flows' stops and every loaded part's files), so the service worker has them for offline reading. */
+export function warmCodeColours() {
+  const paths = new Set();
+  for (const f of S.data.flows) for (const st of f.stops) if (st.ref && st.ref.file) paths.add(st.ref.file);
+  for (const c of S.partCache.values()) if (c && c.data && c.data.files) for (const f of c.data.files) paths.add(f.path);
+  return warmHighlighting([...paths].slice(0, 400).map(path => ({ path, language: languageOf(path) })));
 }
 
 // ---------- visible lines ----------
@@ -94,11 +123,32 @@ function codeBlock(lines, ref, opts) {
   const shownEnd = capped ? start + CAP - 1 : end;
   const from = Math.max(1, start - CTX), to = Math.min(total, shownEnd + (capped ? 0 : CTX));
   const code = h("code");
+  const rows = [];
   for (let i = from; i <= to; i++) {
     const cited = !opts.plain && i >= start && i <= end && ref.start;
-    code.appendChild(h("span", { class: "ln-row" + (cited ? " cited" : "") },
-      h("span", { class: "ln", text: String(i) }), lines[i - 1] + "\n"));
+    const text = document.createTextNode(lines[i - 1] + "\n");
+    rows.push(text);
+    code.appendChild(h("span", { class: "ln-row" + (cited ? " cited" : "") }, h("span", { class: "ln", text: String(i) }), text));
   }
+  highlightLines(lines, { language: languageOf(ref.file), path: ref.file, from, to, backgrounds: CODE_BACKGROUNDS }).then(hl => {
+    if (!hl) return;
+    hl.lines.forEach((spans, k) => {
+      const node = rows[k];
+      if (!node || !node.parentNode || !spans.length) return;
+      const frag = document.createDocumentFragment();
+      for (const sp of spans) {
+        const el = document.createElement("span");
+        el.textContent = sp.text;                       // repo text as text, never HTML
+        el.style.color = sp.color;                      // a checked hex colour from the Dark+ theme
+        if (sp.italic) el.style.fontStyle = "italic";
+        if (sp.bold) el.style.fontWeight = "600";
+        frag.appendChild(el);
+      }
+      frag.appendChild(document.createTextNode("\n"));
+      node.parentNode.replaceChild(frag, node);
+    });
+    code.classList.add("hl");
+  });
   const ghRef = opts.plain ? { file: ref.file, start: 0, end: 0 } : ref;
   const pre = h("pre", { tabindex: "0", "aria-label": opts.plain ? `Code from ${ref.file}, lines ${from} to ${to}` : "Code from " + refText(ref) }, code);
   const el = h("figure", { class: "code" }, pre,
