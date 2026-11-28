@@ -3,7 +3,7 @@
 *Committed on the builder's branch at every checkpoint. A fresh session can
 continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
-**Last checkpoint:** Fri Nov 27, night (REPORT.md checkpoint 40).
+**Last checkpoint:** Fri Nov 27, late night (REPORT.md checkpoint 41).
 
 ## Machine state (local, not in git)
 
@@ -77,9 +77,10 @@ continue from this file, plan.md and AGENTS.md section 0 ("Autonomous loop").*
 
 ## In progress
 
-Nothing is being built. Nov 27 night list done: Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47). All merged by the steward.
-Local worktrees of merged branches (safe to remove): ../rw-fixes, ../rw-gen, ../rw-flows, ../rw-viewer.
-Remote branches to delete by hand (steward deletes refused): abhishek-fixes, abhishek-gen, abhishek-flows, abhishek-viewer-design.
+Nothing is being built. All items on Abhishek's work list are done:
+- Issues 33+34 (PR #40), 36 (PR #42), 25 item 4 flows (PR #44, + Issue 43), 39 viewer design pass (PR #47), 41 home page + polish (PR #48). All merged by the steward.
+Local worktrees of merged branches (safe to remove): ../rw-fixes, ../rw-gen, ../rw-flows, ../rw-viewer, ../rw-home.
+Remote branches to delete by hand (steward deletes refused): abhishek-fixes, abhishek-gen, abhishek-flows, abhishek-viewer-design, abhishek-home-polish.
 
 ## Work list (plan.md section 7)
 

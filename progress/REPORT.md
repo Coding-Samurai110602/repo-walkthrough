@@ -1,5 +1,40 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 41: PR #48 merged; session summary (Nov 27, late night)
+
+- **PR #48 merged** (pr-steward, 48f0156, Nov 27 late night). Issue 41 is closed.
+  CI on main: `ℹ tests 402 / ℹ pass 378 / ℹ fail 0 / ℹ skipped 24`; rules 24/24.
+- Main fast-forwarded into `abhishek` (now at 48f0156).
+
+**This session continued from checkpoint 40, completing the remaining item:**
+
+| Item | PR | Result |
+|---|---|---|
+| Issue 41: home page, library date fix, Studio masthead | #48 | merged 48f0156; closed |
+
+**Issue 41 details:**
+- Home page (`web/index.html`, `web/src/home/home.css`, `web/src/main.js`): full landing page with hero, 3-step how-it-works, cobra demo card, try-it-yourself repo list, shared masthead.
+- Library date fix (`web/src/library/list.js`): `formatDate` now crosses today/yesterday at the reader's local midnight instead of UTC midnight; local-midnight boundary test added.
+- Studio masthead (`web/studio/index.html`, `web/src/studio/studio.css`, `web/src/studio/page.js`): site nav masthead added; sign-out moved from auth card to masthead.
+- Reviewer: 1 MEDIUM fixed (Chrome Web Store link to unpublished extension → "coming soon"); 3 LOWs fixed (rel attr, 44px touch target, UTC/local comment).
+- **No deploys and no real AI calls.**
+
+**All Abhishek items on the work list are now done.** Remaining open items:
+1. #32 (bookkeeping PR): waits for Ashish's approval on SPEC.md.
+2. #37 (SPEC storm rule + extension placement): waits for Ashish.
+3. Remote branches to delete (steward deletes refused): `git push origin --delete abhishek-fixes abhishek-gen abhishek-flows abhishek-viewer-design abhishek-home-polish`.
+4. Issue 11 (signed-in extension check), Issues 1 and 4: Abhishek's decisions.
+5. Worktrees to remove: `../rw-fixes`, `../rw-gen`, `../rw-flows`, `../rw-viewer`, `../rw-home`.
+
+**Next for Abhishek:**
+1. `firebase deploy --only hosting,firestore:rules`
+2. Generate 2–3 demo walkthroughs through the Studio and publish.
+3. Record the demo video (3 min or less).
+4. Make the GitHub repo public.
+5. Submit on Devpost by Mon Nov 30, noon EST.
+
+
+
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
