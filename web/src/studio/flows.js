@@ -22,6 +22,7 @@
 // is a plain-text search (no model-written regex runs in the page).
 import { classifyError } from "../ai/quota.js";
 import { repoPath } from "./paths.js";
+import { isTestFile } from "./workplan.js";
 import { usageOf } from "../ai/usage.js";
 import { FlowPlanSchema, FlowDraftSchema } from "../ai/schemas.js";
 import { mapSummary, flowPlanPrompt, TRACER_RULES, tracerTask, writeupPrompt, toFlowPrompt, fixFlowPrompt } from "../ai/prompts.js";
@@ -170,22 +171,75 @@ export function jaccard(a, b) {
   return both / union.size;
 }
 
+export const MAX_FLOW_CANDIDATES = 20;
+const NOT_A_START = new Set(["text", "makefile"]);
+
 /**
- * The plan's flows that code keeps: entry file in the map, title not repeated, at most MAX_FLOWS.
- * @returns {{flows: {title: string, entry: string}[], notes: string[]}}
+ * Files the flow planner may start a flow at (Issue 56), paths exactly as in the map: the scanner's
+ * entry points, each module's entry files, then the most-imported code files (ties: more lines
+ * first). Tests and plain text are left out. A library such as cobra has no entry points, so
+ * without this list the planner guessed a path.
+ * @returns {{path: string, module: string, why: string}[]}
  */
-export function keepPlanned(map, planned, max = MAX_FLOWS) {
-  const flows = [], titles = new Set();
+export function flowCandidates(map, cap = MAX_FLOW_CANDIDATES) {
+  const files = map.files || {};
+  const out = [], seen = new Set();
+  const add = (path, why) => {
+    if (out.length >= cap || seen.has(path) || !Object.hasOwn(files, path)) return;
+    seen.add(path);
+    out.push({ path, module: files[path].module || "", why });
+  };
+  for (const p of map.entry_points || []) add(p, "entry point");
+  for (const m of Object.values(map.modules || {})) for (const p of m.entry_files || []) add(p, `entry file of ${m.id}`);
+  const code = Object.values(files)
+    .filter(f => f.kind === "code" && f.language && !NOT_A_START.has(f.language) && !isTestFile(f.path))
+    .map(f => ({ path: f.path, n: (f.imported_by || []).length, lines: f.lines || 0 }))
+    .sort((a, b) => b.n - a.n || b.lines - a.lines || (a.path < b.path ? -1 : 1));
+  for (const f of code) add(f.path, f.n ? `imported by ${f.n} file${f.n === 1 ? "" : "s"}` : `${f.lines} lines`);
+  return out;
+}
+
+const baseName = (p) => p.slice(p.lastIndexOf("/") + 1);
+
+/**
+ * The plan's flows that code keeps: entry file in the map (or, if not, one file with the same name:
+ * a candidate first, else the only such file in the repo), title not repeated, at most MAX_FLOWS.
+ * @returns {{flows: {title: string, entry: string}[], notes: string[], logs: string[]}}
+ *   notes go to index.unsupported; logs are run-log lines (what happened to each guessed path)
+ */
+export function keepPlanned(map, planned, max = MAX_FLOWS, candidates = []) {
+  const files = map.files || {};
+  const flows = [], titles = new Set(), logs = [];
+  let missing = 0, repeated = 0;
+  const byName = (name) => Object.keys(files).filter(p => baseName(p) === name);
   for (const f of Array.isArray(planned) ? planned : []) {
-    const entry = repoPath(f?.entry_file), title = str(f?.title).trim();
-    if (title && map.files && Object.hasOwn(map.files, entry) && !titles.has(title)) { titles.add(title); flows.push({ title, entry }); }
+    let entry = repoPath(f?.entry_file);
+    const title = str(f?.title).trim();
+    if (!title || titles.has(title)) { repeated++; continue; }
+    if (!Object.hasOwn(files, entry)) {
+      const name = baseName(entry);
+      const all = name ? byName(name) : [];
+      const fromList = all.filter(p => candidates.some(c => c.path === p));
+      const pick = fromList.length === 1 ? fromList[0] : all.length === 1 ? all[0] : null;
+      const shown = JSON.stringify(entry.slice(0, 200));
+      if (!pick) {
+        missing++;
+        logs.push(`flow '${title.slice(0, 120)}': entry file ${shown} is not in the repo` +
+          (all.length > 1 ? ` (${all.length} files are named ${name}; left out)` : "; left out"));
+        continue;
+      }
+      logs.push(`flow '${title.slice(0, 120)}': entry file ${shown} is not in the repo; using ${pick} (same file name)`);
+      entry = pick;
+    }
+    titles.add(title);
+    flows.push({ title, entry });
   }
-  const notIn = (Array.isArray(planned) ? planned.length : 0) - flows.length;
   const over = Math.max(0, flows.length - max);
   const notes = [];
-  if (notIn) notes.push(`${notIn} left out: entry file not in the repo or repeated`);
+  if (missing) notes.push(`${missing} left out: entry file not in the repo`);
+  if (repeated) notes.push(`${repeated} left out: title missing or repeated`);
   if (over) notes.push(`${over} over the cap of ${max} left out`);
-  return { flows: flows.slice(0, max), notes };
+  return { flows: flows.slice(0, max), notes, logs };
 }
 
 const partsText = (parts) => (parts || []).filter(p => typeof p?.text === "string" && !p.thought).map(p => p.text).join("");
@@ -283,9 +337,10 @@ export async function runFlows(map, codeFiles, deps) {
   const why = (e) => `failed after repeated request failures (${str(e?.message).slice(0, 120) || "error"})`;
 
   // ---- plan
+  const candidates = flowCandidates(map);
   let plan;
   try {
-    const r = await callStructured(limiter, model, flowPlanPrompt(mapSummary(map), map.entry_points || [], MAX_FLOWS), FlowPlanSchema);
+    const r = await callStructured(limiter, model, flowPlanPrompt(mapSummary(map), map.entry_points || [], MAX_FLOWS, candidates), FlowPlanSchema);
     plan = r.data;
     tokens += (r.usage?.input || 0) + (r.usage?.output || 0);
   } catch (e) {
@@ -294,7 +349,8 @@ export async function runFlows(map, codeFiles, deps) {
     onFlow(0, 0, null);
     return { flows: [], unsupported, failedStops, tokens, planned: 0 };
   }
-  const { flows: planned, notes } = keepPlanned(map, plan?.flows);
+  const { flows: planned, notes, logs } = keepPlanned(map, plan?.flows, MAX_FLOWS, candidates);
+  for (const l of logs) limiter.onEvent({ type: "log", level: "log", message: l });
   for (const n of notes) unsupported.push(`Flows: ${n}`);
   onFlow(0, planned.length, null);
   if (!planned.length) return { flows: [], unsupported, failedStops, tokens, planned: 0 };

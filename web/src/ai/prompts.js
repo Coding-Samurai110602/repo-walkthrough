@@ -394,13 +394,18 @@ export function mapSummary(map) {
 }
 
 /** Prompt for the flow planner (prompts.py FLOW_PLAN_PROMPT). */
-export function flowPlanPrompt(summary, entryPoints, maxFlows) {
+export function flowPlanPrompt(summary, entryPoints, maxFlows, candidates = []) {
+  // Issue 56: the files a flow may start at, so a library with no entry points doesn't make one up.
+  const list = candidates.length
+    ? `Files a flow may start at (choose entry_file only from this list, copied exactly):
+${candidates.map(c => `- ${c.path} (module ${c.module}; ${c.why})`).join("\n")}`
+    : "";
   return `Here is the map of a repository:
 
 ${summary}
 
 Entry points: ${entryPoints.join(", ") || "none found"}
-
+${list ? `\n${list}\n` : ""}
 Every module will get its own tour of what is inside it. Your job is only the paths that cross
 modules: a request from arrival to response, a job from trigger to result, a command from input
 to output, data from ingestion to storage.
@@ -408,7 +413,9 @@ to output, data from ingestion to storage.
 Propose one flow per genuinely distinct path that crosses modules, at most ${maxFlows}. Scale to the
 entry points: a small tool may have one, a large service several. Never pad. If several entry
 points (say a REST API and a CLI) hand off to the same function, that is one path: pick one entry
-point for it. Each flow must start at a file from the repo map.
+point for it. Each flow must start at a file from the repo map${candidates.length ? ", one from the list above" : ""}. A library with no
+main program still has paths worth a tour: a public call from the API a user calls, through the
+modules that do the work.
 
 Phrase each flow as the question a newcomer would ask.`;
 }
