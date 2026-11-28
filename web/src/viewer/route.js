@@ -62,7 +62,17 @@ export function parseRoute(hash, c) {
     const id = rest.join("/");
     return c.hasModule(id) ? { sec: "module", nav: "modules", module: id } : { sec: "missing", nav: "modules", what: "module" };
   }
-  if (head === "file" && rest.length) return { sec: "file", nav: "map", segs: rest };
+  if (head === "file" && rest.length) {
+    const last = rest[rest.length - 1];
+    const lm = /^(.+):(\d{1,7})-(\d{1,7})$/.exec(last);
+    if (lm) {
+      const segs = rest.slice(0, -1).concat(lm[1]);
+      const a = +lm[2], b = +lm[3];
+      const start = Math.max(1, Math.min(a, b)), end = Math.max(1, Math.max(a, b));
+      return { sec: "file", nav: "map", segs, lines: { start, end } };
+    }
+    return { sec: "file", nav: "map", segs: rest };
+  }
   const sec = SECTIONS.some(x => x[0] === head) && sg.length === 1 ? head : "overview";
   return { sec, nav: sec };
 }
