@@ -1,5 +1,14 @@
 # REPORT: Abhishek's loop, Fri Nov 27 session
 
+## Checkpoint 42: polish PR, step 1 (Issue 46) (Nov 27, late night)
+
+- Caught up: PR #48 merged (checkpoint 41); Abhishek deleted the merged branches and old worktrees.
+- New worktree `../rw-polish` on `abhishek-polish` from origin/main (48f0156).
+- **Issue 46:** `budget` in `web/test/regex-audit.test.js` now runs each check up to 3 times and fails
+  only if the fastest run is 50 ms or more (Abhishek's decision on #46). The fnmatch-is-linear test uses
+  the same helper. File alone: 4/4 pass.
+- Next: Issue 45 lows, then an Issue + fixes for #40's L1–L3; one PR for all three.
+
 ## Checkpoint 41: PR #48 merged; session summary (Nov 27, late night)
 
 - **PR #48 merged** (pr-steward, 48f0156, Nov 27 late night). Issue 41 is closed.
