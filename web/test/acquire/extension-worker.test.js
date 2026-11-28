@@ -67,7 +67,8 @@ test("invalid input and a failed download are answered with an error", async () 
   assert.match(p.got.at(-1).message, /invalid/);
   fetchImpl = async () => new Response("gone", { status: 404 });
   await p.send({ type: "downloadZip", owner: "o", repo: "r", ref: "main", kind: "branch" });
-  assert.deepEqual(p.got.at(-1), { type: "error", message: "codeload 404", error: "codeload 404" });
+  assert.deepEqual(p.got.slice(-2), [{ type: "accepted" }, { type: "error", message: "codeload 404", error: "codeload 404" }],
+    "accepted comes before codeload is asked, so the page's first-reply limit doesn't wait on codeload");
   fetchImpl = async () => { throw new TypeError("Failed to fetch"); };
   await p.send({ type: "downloadZip", owner: "o", repo: "r", ref: "main", kind: "branch" });
   assert.equal(p.got.at(-1).message, "Failed to fetch");
@@ -86,7 +87,7 @@ test("a download streams start, chunk and done from codeload with credentials om
   assert.equal(seen.url, "https://codeload.github.com/spf13/cobra/legacy.zip/refs/heads/main");
   assert.equal(seen.opts.credentials, "omit");
   assert.equal(seen.opts.redirect, "error");
-  assert.deepEqual(p.got.map(m => m.type), ["start", "chunk", "done"]);
-  assert.equal(p.got[1].b64, "UEsFBg==");
-  assert.deepEqual([p.got[2].bytes, p.got[2].chunks], [4, 1]);
+  assert.deepEqual(p.got.map(m => m.type), ["accepted", "start", "chunk", "done"]);
+  assert.equal(p.got[2].b64, "UEsFBg==");
+  assert.deepEqual([p.got[3].bytes, p.got[3].chunks], [4, 1]);
 });

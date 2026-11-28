@@ -9,8 +9,9 @@ import { fetchViaTreesAndRaw, AcquireError } from "./trees.js";
 export { AcquireError } from "./trees.js";
 export { RateLimitError } from "./ref.js";
 
-// The extension's first reply ("start" or "error") must come within this time, and then no gap
-// between messages may be longer than STALL_MS; otherwise the Studio uses trees + raw (Issue 53).
+// The extension's first reply must come within this time, and then no gap between messages may be
+// longer than STALL_MS; otherwise the Studio uses trees + raw (Issue 53). The extension answers
+// "accepted" before it asks codeload, and sends "progress" every 5 s while it downloads.
 export const EXT_FIRST_REPLY_MS = 20_000;
 export const EXT_STALL_MS = 60_000;
 
@@ -32,9 +33,10 @@ export async function acquire(opts) {
   if (extId && extensionApi()) {
     try {
       const result = await acquireViaExtension({ owner, repo, ref, kind, extId, onProgress, signal, timeouts });
-      const commit = result.commit || givenCommit;
-      if (!commit) throw new ExtensionError("the zip has no commit id");
-      return { ...result, commit, route: "zip" };
+      // The zip names its commit in the archive comment. Without it, trees + raw fetches by an exact
+      // commit instead (a branch may have moved since the ref was resolved).
+      if (!result.commit) throw new ExtensionError("the zip has no commit id");
+      return { ...result, route: "zip" };
     } catch (e) {
       // Cancel stops the run; it never falls back.
       if (signal?.aborted) throw e;
@@ -77,8 +79,9 @@ function fromB64(s) {
 /**
  * Acquire a repo via the Chrome extension port protocol (extension/background.js):
  *   page -> {type: "downloadZip", owner, repo, ref, kind}
- *   extension -> {type: "start", declared} then {type: "chunk", seq, b64}* then {type: "done", bytes, chunks},
- *                or {type: "error", message} at any point.
+ *   extension -> {type: "accepted"}, {type: "start", declared}, {type: "chunk", seq, b64}*, {type: "done",
+ *                bytes, chunks}, with {type: "progress", bytes} meanwhile; or {type: "error", message}.
+ *   An older extension sends no "accepted" or "progress"; "start" is then its first reply.
  * Rejects (so acquire() falls back) on an error reply, a dropped port, a missing or out-of-order
  * chunk, no first reply within firstReplyMs, or a gap over stallMs; rejects with the abort reason
  * on Cancel.
@@ -120,7 +123,7 @@ function acquireViaExtension({ owner, repo, ref, kind, extId, onProgress, signal
       try {
         const type = msg?.type;
         if (type === "error") { finish(reject, new ExtensionError(String(msg.message || "the extension refused"))); return; }
-        if (type === "start") { arm(stallMs, "stalled"); return; }
+        if (type === "accepted" || type === "start" || type === "progress") { arm(stallMs, "stalled"); return; }
         if (type === "chunk") {
           if (msg.seq !== chunks.length || typeof msg.b64 !== "string") throw new ExtensionError("a chunk is missing or out of order");
           const bytes = fromB64(msg.b64);
@@ -149,6 +152,10 @@ function acquireViaExtension({ owner, repo, ref, kind, extId, onProgress, signal
       finish(reject, new ExtensionError(err?.message ? `disconnected: ${err.message}` : "the extension closed the connection"));
     });
 
-    port.postMessage({ type: "downloadZip", owner, repo, ref, kind });
+    try {
+      port.postMessage({ type: "downloadZip", owner, repo, ref, kind });
+    } catch (e) {
+      finish(reject, new ExtensionError(`could not send the request (${e?.message || e})`));
+    }
   });
 }

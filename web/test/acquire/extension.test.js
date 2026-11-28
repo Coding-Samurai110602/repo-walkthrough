@@ -109,6 +109,35 @@ test("a stall after the first reply also falls back", async () => {
   assert.deepEqual(logs, ["extension did not answer, using trees + raw"]);
 });
 
+test("accepted, then progress beats, keep a slow download alive past the stall limit", async () => {
+  const zip = githubZip({ "main.go": "package main\n" });
+  const { rt } = fakeRuntime(async (m, port) => {
+    port.reply({ type: "accepted" });
+    for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 25)); port.reply({ type: "progress", bytes: 0 }); }
+    port.reply({ type: "start", declared: zip.length });
+    port.reply({ type: "chunk", seq: 0, b64: b64(zip) });
+    port.reply({ type: "done", bytes: zip.length, chunks: 1 });
+  });
+  globalThis.chrome = { runtime: rt };
+  const r = await acquire(base({ timeouts: { firstReplyMs: 1000, stallMs: 60 } }));   // 100 ms in all, 25 ms gaps
+  assert.equal(r.route, "zip");
+});
+
+test("a zip without its commit comment falls back to trees + raw (an exact commit)", async () => {
+  const zip = githubZip({ "main.go": "x" });
+  const plain = zip.slice(0, zip.length - 40);
+  new DataView(plain.buffer).setUint16(plain.length - 2, 0, true);   // comment length 0
+  const { rt } = fakeRuntime((m, port) => {
+    port.reply({ type: "chunk", seq: 0, b64: b64(plain) });
+    port.reply({ type: "done", bytes: plain.length, chunks: 1 });
+  });
+  globalThis.chrome = { runtime: rt };
+  const logs = [];
+  const r = await acquire(base({ commit: SHA, onLog: (m) => logs.push(m) }));
+  assert.equal(r.route, "trees");
+  assert.deepEqual(logs, ["extension: the zip has no commit id; using trees + raw"]);
+});
+
 test("an error reply is logged with its message and falls back at once", async () => {
   const { rt } = fakeRuntime((m, port) => port.reply({ type: "error", message: "codeload 404" }));
   globalThis.chrome = { runtime: rt };
