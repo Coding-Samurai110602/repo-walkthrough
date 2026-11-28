@@ -82,7 +82,8 @@ export function tourPlan(map, mid, max) {
   if (!mod) return { stops: [], also: [] };
   const member = mod.files || Object.values(files).filter(f => f.module === mid).map(f => f.path).sort();
   const order = [...(mod.tour_order || [...member].sort())];
-  for (const p of [...member].sort()) if (!order.includes(p)) order.push(p);
+  const inOrder = new Set(order);
+  for (const p of [...member].sort()) if (!inOrder.has(p)) order.push(p);
   const usable = order.filter(p => files[p] && files[p].lines > 0 && files[p].explain !== "skip");
   const full = usable.filter(p => files[p].kind === "code" && files[p].explain !== "summary");
   const pool = full.length ? full : usable;

@@ -17,6 +17,7 @@ import { usageOf } from "../ai/usage.js";
 import { refProblem } from "../ai/grounding.js";
 import { msToPacificMidnight } from "./pause.js";
 import { moduleCover, tourPlan } from "./workplan.js";
+import { runFlows } from "./flows.js";
 import {
   filePrompt, chunkPrompt, mergePrompt, summaryPrompt,
   folderPrompt, modulePrompt, tourPrompt, tourFixPrompt,
@@ -424,12 +425,12 @@ async function checkStop(stop, codeFiles, mapFiles, limiter, model) {
  * Build tour stops for one module with checking and one retry.
  * @returns {object[]} stops with check results filled in
  */
-async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, onProgress) {
+async function buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, onProgress, plan) {
   const m = map.modules[moduleId];
   if (!m) return [];
 
   // Stop files: tour_order, code first, tests left out when there is other code (tourPlan, Issue 36)
-  const tourOrder = tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS).stops;
+  const tourOrder = (plan || tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS)).stops;
 
   if (!tourOrder.length) return [];
 
@@ -578,7 +579,8 @@ export async function generate(map, opts = {}) {
   assertCloudOnly(model);   // never a hybrid / on-device model (src/ai/cloud-only.js)
 
   // Items for run_paused {done, remaining}: every file, folder, module and module tour, plus assemble.
-  const planned = Object.values(map.files).filter(f => f.explain !== "skip").length
+  // The flows the planner keeps are added once the plan is known.
+  let planned = Object.values(map.files).filter(f => f.explain !== "skip").length
     + Object.keys(map.folders).length + 2 * Object.keys(map.modules).length + 1;
   const finished = new Set();
   const pausedWith = (err) => {
@@ -604,7 +606,7 @@ export async function generate(map, opts = {}) {
   const parts = new Map();      // module id -> WalkthroughPart
   const stats = {
     files_explained: 0, files_summarized: 0, files_skipped: 0,
-    folders: 0, modules: 0, module_tours: 0, unsupported_stops: 0,
+    folders: 0, modules: 0, module_tours: 0, flows: 0, unsupported_stops: 0,
     tokens: 0, seconds: 0,
   };
 
@@ -683,8 +685,9 @@ export async function generate(map, opts = {}) {
   let toursDone = 0;
   for (const moduleId of moduleIds) {
     let tourStops = [];
+    const plan = tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS);   // once per module: stops and also_in_module agree
     try {
-      tourStops = await buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, emit);
+      tourStops = await buildModuleTour(moduleId, map, codeFiles, filledNotes, limiter, model, emit, plan);
       const unsupported = tourStops.filter(s => s.check === "failed").length;
       stats.unsupported_stops += unsupported;
       if (tourStops.length > 0) stats.module_tours++;
@@ -724,7 +727,7 @@ export async function generate(map, opts = {}) {
       title: `Tour of ${moduleId}`,
       summary: "",
       stops: cleanStops,
-      also_in_module: tourPlan(map, moduleId, MAX_MODULE_TOUR_STOPS).also,
+      also_in_module: plan.also,
     } : null;
 
     const modOf = (p) => map.files[p]?.module;
@@ -746,6 +749,27 @@ export async function generate(map, opts = {}) {
 
     toursDone++;
     emit("module_tours", toursDone, moduleIds.length, moduleId);
+  }
+
+  // ---- Phase: flows (cross-module tours; src/studio/flows.js, port of pipeline.py) ----
+  let flowsOut = { flows: [], unsupported: [], failedStops: 0, tokens: 0 };
+  if (opts.flows !== false) {
+    let counted = false;
+    try {
+      flowsOut = await runFlows(map, codeFiles, {
+        limiter, model, callStructured, checkStop, symbolRef,
+        onFlow: (done, total, title) => {
+          if (!counted) { planned += total; counted = true; }
+          emit("flows", done, total, title);
+        },
+      });
+    } catch (e) {
+      if (classifyError(e).kind === "daily_quota") throw e;
+      flowsOut.unsupported.push("Flows: skipped, the phase failed");
+    }
+    stats.flows = flowsOut.flows.length;
+    stats.unsupported_stops += flowsOut.failedStops;
+    stats.tokens += flowsOut.tokens;
   }
 
   // ---- Phase: assemble ----
@@ -819,7 +843,7 @@ export async function generate(map, opts = {}) {
   });
 
   // Build unsupported list
-  const unsupportedList = [];
+  const unsupportedList = [...flowsOut.unsupported];
   for (const [modId, part] of parts) {
     if (part.tour) {
       for (const stop of part.tour.stops) {
@@ -850,7 +874,7 @@ export async function generate(map, opts = {}) {
     glossary: glossaryData,
     first_steps: firstStepsData,
     modules: moduleSummaries,
-    flows: [],
+    flows: flowsOut.flows,
     unsupported: unsupportedList,
     parts: partRefs,
   };
