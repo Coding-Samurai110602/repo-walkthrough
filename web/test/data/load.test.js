@@ -270,3 +270,24 @@ test("a private repo saves its parts but no files, and reports no failures", asy
   assert.deepEqual(progress.at(-1), [res.parts, res.parts]);
   assert.equal(f.fetched.length, 0);
 });
+
+// Issue 77: "Show the full file" draws the text fileText already fetched, so fileText must hand back the
+// whole file (not the 80-line preview) and must not fetch it twice; a failure is retried on the next ask.
+test("fileText: the whole file at commit, fetched once; a failed fetch is retried", async () => {
+  const f = await fakeFirestore();
+  const file = f.index.flows[0].stops[0].ref.file;
+  const body = Array.from({ length: 193 }, (_, i) => `line ${i + 1}`).join("\n") + "\n";
+  const calls = [];
+  let fail = true;
+  const fetchText = async (url) => { calls.push(url); if (fail) return null; return body; };
+  const data = await loadWalkthroughWith(ID, { readDoc: f.readDoc, store: memoryStore(), fetchText });
+  assert.equal(await data.fileText(file), null, "fetch failure → null (the viewer keeps the GitHub link)");
+  fail = false;
+  const text = await data.fileText(file);
+  assert.equal(text, body, "the whole file, all 193 lines");
+  assert.equal(text.split("\n").length - 1, 193);
+  await data.fileText(file);
+  assert.equal(calls.length, 2, "one failed try, one fetch; the full-file view asks again without a request");
+  assert.ok(calls.every(u => u === `https://raw.githubusercontent.com/${f.index.source}/${f.index.commit}/${file.split("/").map(encodeURIComponent).join("/")}`),
+    "at the walkthrough's commit, never a branch");
+});

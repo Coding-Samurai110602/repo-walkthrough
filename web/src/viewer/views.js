@@ -401,8 +401,8 @@ export function viewFile(r) {
     skipped ? null : notebook
       ? h("p", { class: "quiet", text: "Notebooks are summarised from their cells; the raw notebook is not shown here." })
       : h("div", { class: "card" }, h("h3", { text: "Code" }), r.lines
-          ? codeView({ file: f.path, start: r.lines.start, end: r.lines.end }, { scroll: true })
-          : codeView({ file: f.path, start: 1, end: Math.max(1, Math.min(f.lines || 80, 80)) }, { plain: true })));
+          ? codeView({ file: f.path, start: r.lines.start, end: r.lines.end }, { scroll: true, fullFile: true })
+          : codeView({ file: f.path, start: 1, end: Math.max(1, Math.min(f.lines || 80, 80)) }, { plain: true, fullFile: true })));
   return { el, what };
 }
 function viewSymbol(f, sym, trail) {
