@@ -19,6 +19,7 @@ import { instrumentModel, missingItems } from "./call-cache.js";
 import { createProgress } from "./progress.js";
 import { renderEditor } from "./editor.js";
 import { pauseMessage } from "./pause.js";
+import { isUserCancel } from "./outcome.js";
 
 // The extension's ID is pinned by the public key in extension/manifest.json (extension/README.md),
 // so the Studio knows it without trusting a URL parameter (SPEC.md "Extension").
@@ -305,7 +306,7 @@ async function generateRun({ offline }) {
 
 function failRun(e, message) {
   const c = classifyError(e);
-  if (c.kind === "aborted" || e?.name === "AbortError") {
+  if (isUserCancel(e, abort?.signal)) {   // not the SDK's request timeout (Issue 33)
     say("run-status", "Cancelled.");
     progress.log("warn", "cancelled");
     for (const p of ["fetch", "scan", "files", "folders", "modules", "module_tours", "assemble"])
