@@ -80,6 +80,33 @@ test("routes publish the right view, module, folder and file", () => {
   }
 });
 
+test("file route with a line range: #file/<path>:<start>-<end>", () => {
+  const r = parseRoute("#file/src/api/command.go:812-830", ctx);
+  assert.equal(r.sec, "file");
+  assert.deepEqual(r.segs, ["src", "api", "command.go"]);
+  assert.deepEqual(r.lines, { start: 812, end: 830 });
+
+  // reversed order normalises to start < end
+  const rev = parseRoute("#file/src/api/command.go:830-812", ctx);
+  assert.deepEqual(rev.lines, { start: 812, end: 830 });
+
+  // single-segment path
+  const r2 = parseRoute("#file/main.go:1-10", ctx);
+  assert.deepEqual(r2.segs, ["main.go"]);
+  assert.deepEqual(r2.lines, { start: 1, end: 10 });
+
+  // plain file route: no lines field
+  const plain = parseRoute("#file/src/api/command.go", ctx);
+  assert.equal(plain.sec, "file");
+  assert.equal(plain.lines, undefined);
+
+  // symbol route still works (colon only appears at end when digits follow the dash)
+  const sym = parseRoute("#file/src/api/routes.py/handle_query", ctx);
+  assert.equal(sym.sec, "file");
+  assert.deepEqual(sym.segs, ["src", "api", "routes.py", "handle_query"]);
+  assert.equal(sym.lines, undefined);
+});
+
 test("tour locations: kind, module, flow index, title, 1-based stop and count", () => {
   const r = parseRoute("#tour/flow/0/2", ctx);
   assert.deepEqual([r.kind, r.tour, r.stop], ["flow", 0, 2]);

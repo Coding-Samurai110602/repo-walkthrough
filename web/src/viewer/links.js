@@ -32,6 +32,7 @@ export function refEl(ref) {
 
 export const mapHref = (m, folder) => "#map/" + encPath(m) + (folder != null ? "/" + encPath(folder) : "");
 export const fileHref = (p, key) => "#file/" + encPath(p) + (key ? "/" + encodeURIComponent(key) : "");
+export const fileRangeHref = (p, start, end) => "#file/" + encPath(p) + ":" + start + "-" + end;
 export const moduleHref = m => "#module/" + encPath(m);
 export const flowHref = (i, k) => "#tour/flow/" + i + "/" + k;
 export const modTourHref = (m, k) => "#tour/module/" + encPath(m) + "/" + k;

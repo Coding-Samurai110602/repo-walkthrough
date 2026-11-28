@@ -205,7 +205,15 @@ async function boot() {
   $("brand-repo").textContent = d.repo;
   $("nav").replaceChildren(...SECTIONS.map(([sid, label]) => h("li", null, h("a", { href: "#" + sid, "data-sec": sid, text: label }))));
   onVisible(visible => setLocation({ visible }));
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#file/") && document.body.classList.contains("chat-open") &&
+        window.matchMedia("(max-width: 1180px)").matches) {
+      document.body.classList.remove("chat-open");
+      const toggle = $("chat-toggle");
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    }
+    render();
+  });
   document.addEventListener("keydown", onKey);
   for (const mq of [narrow, phone, reduceMotion]) if (mq.addEventListener) mq.addEventListener("change", render);
   render();
