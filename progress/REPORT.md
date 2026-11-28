@@ -3,6 +3,16 @@
 *Updated at every checkpoint. Newest entry first. HANDOFF.md holds machine
 state; this file says what happened and what is left.*
 
+## Checkpoint 37: PR #44 merged (Nov 27, night)
+
+- **PR #44 merged** (pr-steward, 709bc16, 7:36 PM). The Studio now has the flows phase. Issue 43 is closed.
+  CI: `ℹ tests 386 / ℹ pass 362 / ℹ fail 0 / ℹ skipped 24`; rules 24/24.
+  The steward opened Issue 45 for 3 lows: the dedupe uses the draft's files, there are two path normalisers, and flow stops can't be edited.
+- **Remote branches still to delete (Abhishek):** `abhishek-fixes`, `abhishek-gen`, `abhishek-flows`; the steward's deletes were refused by permissions. To delete them: `git push origin --delete abhishek-fixes abhishek-gen abhishek-flows`.
+- Merge-log row for #44 added.
+
+**Next:** #39's viewer design pass (agent still working), then merge main into `abhishek` for #32.
+
 ## Checkpoint 36: flows phase in PR #44 (Nov 27, night)
 
 - **PR #44** (`abhishek-flows` → `main`): Issue 25 item 4, the flows phase. It also closes Issue 43.
