@@ -27,7 +27,10 @@
 //     prompt"). The TypeScript type doesn't list it, so we also stop reading the stream on abort.
 //   - ai-public.d.ts:1118 initializeDeviceModel(onDownloadProgress), progress 0..1. It ends with
 //     `await this.chromeAdapter.downloadPromise` (index.esm.js GenerativeModel.initializeDeviceModel), so it
-//     waits for the whole download; prepare() races it against the caller's signal.
+//     waits for the whole download; prepare() races it against the caller's signal. If the model isn't
+//     built yet when the click comes, prepare() calls LanguageModel.create({monitor}) itself (the Prompt
+//     API's download, https://developer.chrome.com/docs/ai/prompt-api "Model download"), so the download
+//     starts inside the click's user-activation window; no prompt is sent.
 //   - ONLY_ON_DEVICE still calls the cloud when no Chrome adapter exists (callCloudOrDevice:
 //     `if (!chromeAdapter) return inCloudCall()`), so generate() checks availability first and rejects any
 //     answer whose response.inferenceSource isn't "on_device".
@@ -130,8 +133,10 @@ export function createOnDevice(deps = {}) {
                 settleMs: SETTLE_MS, ...deps.limits };
 
   const params = { createOptions: { ...EXPECTED }, promptOptions: {} };
-  let modelPromise = null;
-  const model = () => (modelPromise ??= Promise.resolve(makeModel(params)).catch(e => { modelPromise = null; throw e; }));
+  let modelPromise = null, builtModel = null;
+  const model = () => (modelPromise ??= Promise.resolve(makeModel(params))
+    .then(m => { builtModel = m; return m; })
+    .catch(e => { modelPromise = null; throw e; }));
   let queue = Promise.resolve();
 
   // ?ondevice=off is a dev switch (plan.md section 6). Vite sets import.meta.env.DEV to false in
@@ -174,8 +179,18 @@ export function createOnDevice(deps = {}) {
       if (a === "available") { report(1); return; }
       if (a === "unavailable") throw new OnDeviceError(KINDS.unavailable, "The on-device model isn't available in this browser.");
       try {
-        const m = await Promise.race([model(), stop.promise]);
-        const download = m.initializeDeviceModel(report);
+        // Chrome allows a download only for a few seconds after the click, so nothing slow may come first.
+        // availability() builds the model ahead of time; if that hasn't happened (or failed), start the
+        // download with Chrome's own create() right here, still on-device, and let the model load later.
+        let download;
+        if (builtModel) download = builtModel.initializeDeviceModel(report);
+        else {
+          const LM = getLM();
+          download = Promise.resolve(LM.create({ ...EXPECTED,
+            monitor: (mon) => mon.addEventListener("downloadprogress", (e) => report(e.loaded)) }))
+            .then((session) => { try { session?.destroy?.(); } catch { /* fine */ } });
+          model().catch(() => {});
+        }
         download.catch?.(() => {});
         await Promise.race([download, stop.promise]);
       } catch (e) { throw toOnDeviceError(e); }

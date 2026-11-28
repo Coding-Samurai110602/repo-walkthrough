@@ -697,7 +697,10 @@ first model call.
   current map.
 - **Pages:** every module, folder, file and symbol has a page or panel with:
   - its plain explanation and its technical note;
-  - its code, with the cited lines highlighted, fetched at `commit`;
+  - its code, with the cited lines highlighted, fetched at `commit`. The walkthrough stores no source: the viewer
+    fetches the whole file (public GitHub sources only) and opens on a window of it (the first 80 lines, or the
+    cited lines with context), with "Show the full file" drawn from the same text, up to 2 MB and 20,000 lines
+    (Issue 77). Private repos, failed fetches and files missing from the offline copy keep the GitHub link;
   - View on GitHub.
 - **Module tours:** every module page has "Take the tour", which opens the
   existing floating-panel tour screen with the camera fly-to.

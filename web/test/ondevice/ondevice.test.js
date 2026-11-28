@@ -295,3 +295,17 @@ test("prepare: the signal stops it while initializeDeviceModel is still download
   await assert.rejects(p, kindOf(KINDS.aborted));
   assert.ok(Date.now() - t0 < 500);
 });
+
+test("prepare: if the model isn't built yet, the download starts with Chrome's create() inside the click", async () => {
+  let created = 0, destroyed = 0;
+  const lm = { state: "downloadable", async availability() { return lm.state; },
+    async create(opts) { created++; const target = { addEventListener: (t, f) => { if (t === "downloadprogress") { f({ loaded: 0.3 }); f({ loaded: 1 }); } } };
+      opts.monitor(target); lm.state = "available"; return { destroy() { destroyed++; } }; } };
+  const never = new Promise(() => {});        // the SDK model never finishes building (a chunk failed to load)
+  const od = createOnDevice({ languageModel: () => lm, makeModel: () => never, maxInputChars: () => 12000, search: () => "", limits: { pollMs: 1 } });
+  const progress = [];
+  await od.prepare(p => progress.push(p));
+  assert.equal(created, 1);
+  assert.equal(destroyed, 1, "the download session is closed again");
+  assert.deepEqual(progress, [0.3, 1, 1]);
+});
