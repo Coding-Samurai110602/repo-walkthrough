@@ -13,7 +13,7 @@ import { renderCard, renderEmpty, renderDraft } from "../../src/library/render.j
 import { readStudioDrafts, slimDraft } from "../../src/library/drafts.js";
 import { WEB } from "../helpers.js";
 
-const SHA = "0e7816af0682a4d3bb978965ceb5071528abe3db";
+const SHA = "adbc8813901bba65827259daa8e22ff94ec1f30e";
 const NOW = Date.UTC(2026, 10, 27, 12);   // 27 Nov 2026
 const ts = (ms) => ({ seconds: Math.floor(ms / 1000), nanoseconds: (ms % 1000) * 1e6, toMillis: () => ms });
 
@@ -110,17 +110,17 @@ describe("dates", () => {
 // ---------------------------------------------------------------- card model
 describe("cardModel", () => {
   const base = {
-    owner: "u", owner_name: "Me", visibility: "public", status: "published", title: "research-assistant-rag",
-    source: "Coding-Samurai110602/research-assistant-rag", commit: SHA, model: "m", notes_version: "v3",
+    owner: "u", owner_name: "Me", visibility: "public", status: "published", title: "cobra",
+    source: "spf13/cobra", commit: SHA, model: "m", notes_version: "v3",
     schema_version: 2, blobs: [], updated_at: ts(Date.UTC(2026, 9, 3)),
     stats: { files_explained: 52, files_summarized: 21, modules: 14, flows: 6, tokens: 31920 },
   };
   test("formats title, source, short commit, badges, date and stats", () => {
     const m = cardModel("AbC123xyz", base, { origin: "https://rw.example", now: NOW });
-    assert.equal(m.title, "research-assistant-rag");
-    assert.equal(m.source, "Coding-Samurai110602/research-assistant-rag");
-    assert.equal(m.sourceUrl, "https://github.com/Coding-Samurai110602/research-assistant-rag");
-    assert.equal(m.commit, "0e7816a");
+    assert.equal(m.title, "cobra");
+    assert.equal(m.source, "spf13/cobra");
+    assert.equal(m.sourceUrl, "https://github.com/spf13/cobra");
+    assert.equal(m.commit, "adbc881");
     assert.equal(m.visibilityLabel, "Public");
     assert.equal(m.statusLabel, "Published");
     assert.equal(m.updated, "3 Oct 2026");
@@ -128,7 +128,7 @@ describe("cardModel", () => {
     assert.deepEqual(m.stats, ["73 files", "14 modules", "6 flows"]);
     assert.equal(m.openUrl, "/w/AbC123xyz");
     assert.equal(m.shareUrl, "https://rw.example/w/AbC123xyz");
-    assert.equal(m.editUrl, `/studio/?owner=Coding-Samurai110602&repo=research-assistant-rag&ref=${SHA}&refkind=commit`);
+    assert.equal(m.editUrl, `/studio/?owner=spf13&repo=cobra&ref=${SHA}&refkind=commit`);
     assert.equal(m.canDelete, true);
   });
   test("draft (unfinished publish): no Open and no Copy link, with a hint", () => {
@@ -161,7 +161,7 @@ describe("cardModel", () => {
     assert.equal(cardModel("i", { ...base, title: "x".repeat(500) }).title.length, 200);
   });
   test("helpers", () => {
-    assert.equal(shortCommit(SHA.toUpperCase()), "0e7816a");
+    assert.equal(shortCommit(SHA.toUpperCase()), "adbc881");
     assert.equal(shortCommit("main"), "");
     assert.deepEqual(parseSource("https://github.com/spf13/cobra/tree/main"), { owner: "spf13", repo: "cobra" });
     assert.deepEqual(parseSource("spf13/cobra.git"), { owner: "spf13", repo: "cobra" });
@@ -353,7 +353,7 @@ describe("drafts", () => {
     assert.equal(d.title, "cobra");
     assert.equal(d.source, "spf13/cobra");
     assert.equal(d.ref, "main");
-    assert.equal(d.commit, "0e7816a");
+    assert.equal(d.commit, "adbc881");
     assert.equal(d.saved, "yesterday");
     assert.equal(d.editUrl, `/studio/?owner=spf13&repo=cobra&ref=${SHA}&refkind=commit`);
     assert.equal(draftModel(null), null);

@@ -1,15 +1,13 @@
 {
  "schema_version": 2,
- "module": "src/research_assistant/api",
+ "module": "examples",
  "folders": [
   {
-   "path": "src/research_assistant/api",
-   "parent": "src/research_assistant",
+   "path": "examples",
+   "parent": "",
    "subfolders": [],
    "files": [
-    "src/research_assistant/api/__init__.py",
-    "src/research_assistant/api/main.py",
-    "src/research_assistant/api/routes.py"
+    "examples/README.md"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -17,218 +15,40 @@
  ],
  "files": [
   {
-   "path": "src/research_assistant/api/__init__.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 0,
-   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-   "explained": "full",
+   "path": "examples/README.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 3,
+   "sha": "7add81cdf96f",
+   "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Gin Examples",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "examples/README.md",
+      "start_line": 1,
+      "end_line": 3
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
    "imported_by": [],
    "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/api/main.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 24,
-   "sha": "bd86d3153bd82d88e13d0542559d60ce5113071c",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [
-    {
-     "name": "app",
-     "kind": "other",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/main.py",
-      "start_line": 6,
-      "end_line": 6
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "t"
-    },
-    {
-     "name": "health",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/main.py",
-      "start_line": 23,
-      "end_line": 24
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    }
-   ],
-   "imports": [
-    "src/research_assistant/api/routes.py"
-   ],
-   "imported_by": [
-    "tests/test_api.py"
-   ],
-   "unresolved": [
-    {
-     "spec": "fastapi",
-     "line": 1,
-     "reason": "external"
-    },
-    {
-     "spec": "fastapi.middleware.cors",
-     "line": 2,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/api/routes.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 77,
-   "sha": "433b40b01201ebebb0c5a8af5dabd075f3564451",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [
-    {
-     "name": "app",
-     "kind": "other",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 6,
-      "end_line": 6
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "t"
-    },
-    {
-     "name": "QueryRequest",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 11,
-      "end_line": 19
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    },
-    {
-     "name": "question_not_empty",
-     "kind": "method",
-     "parent": "QueryRequest",
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 16,
-      "end_line": 19
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    },
-    {
-     "name": "CitationOut",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 22,
-      "end_line": 27
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    },
-    {
-     "name": "QueryResponse",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 30,
-      "end_line": 39
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "PaperOut",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 42,
-      "end_line": 48
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "query",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 52,
-      "end_line": 68
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "papers",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 72,
-      "end_line": 77
-     },
-     "plain": "",
-     "technical": ""
-    }
-   ],
-   "imports": [
-    "src/research_assistant/core.py"
-   ],
-   "imported_by": [
-    "src/research_assistant/api/main.py"
-   ],
-   "unresolved": [
-    {
-     "spec": "__future__",
-     "line": 1,
-     "reason": "system"
-    },
-    {
-     "spec": "fastapi",
-     "line": 3,
-     "reason": "external"
-    },
-    {
-     "spec": "pydantic",
-     "line": 4,
-     "reason": "external"
-    }
-   ],
    "gotchas": []
   }
  ],
  "tour": {
   "kind": "module",
-  "module": "src/research_assistant/api",
-  "title": "Tour of src/research_assistant/api",
+  "module": "examples",
+  "title": "Tour of examples",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -236,47 +56,17 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/api/main.py",
-     "start_line": 23,
-     "end_line": 24
+     "file": "examples/README.md",
+     "start_line": 1,
+     "end_line": 3
     },
-    "symbol": "health",
-    "module": "src/research_assistant/api",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "src/research_assistant/api/routes.py",
-     "start_line": 11,
-     "end_line": 19
-    },
-    "symbol": "QueryRequest",
-    "module": "src/research_assistant/api",
+    "symbol": "Gin Examples",
+    "module": "examples",
     "check": "unchecked",
     "check_reason": null
    }
   ],
   "also_in_module": []
  },
- "file_edges": [
-  {
-   "from": "src/research_assistant/api/main.py",
-   "to": "src/research_assistant/api/routes.py",
-   "external_module": null
-  },
-  {
-   "from": "src/research_assistant/api/routes.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "src/research_assistant"
-  },
-  {
-   "from": "tests/test_api.py",
-   "to": "src/research_assistant/api/main.py",
-   "external_module": "tests"
-  }
- ]
+ "file_edges": []
 }

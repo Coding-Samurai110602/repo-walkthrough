@@ -1,59 +1,38 @@
 {
  "schema_version": 2,
- "module": "frontend",
+ "module": "testdata",
  "folders": [
   {
-   "path": "frontend",
+   "path": "testdata",
    "parent": "",
    "subfolders": [
-    "frontend/public",
-    "frontend/src"
+    "testdata/protoexample",
+    "testdata/template"
    ],
    "files": [
-    "frontend/.env.example",
-    "frontend/.gitignore",
-    "frontend/index.html",
-    "frontend/package-lock.json",
-    "frontend/package.json",
-    "frontend/vite.config.js"
+    "testdata/test_file.txt"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
   },
   {
-   "path": "frontend/public",
-   "parent": "frontend",
+   "path": "testdata/protoexample",
+   "parent": "testdata",
    "subfolders": [],
    "files": [
-    "frontend/public/eval_summary.json"
+    "testdata/protoexample/test.pb.go",
+    "testdata/protoexample/test.proto"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
   },
   {
-   "path": "frontend/src",
-   "parent": "frontend",
-   "subfolders": [
-    "frontend/src/components"
-   ],
-   "files": [
-    "frontend/src/App.css",
-    "frontend/src/App.jsx",
-    "frontend/src/api.js",
-    "frontend/src/index.css",
-    "frontend/src/main.jsx"
-   ],
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "technical": "Placeholder technical note."
-  },
-  {
-   "path": "frontend/src/components",
-   "parent": "frontend/src",
+   "path": "testdata/template",
+   "parent": "testdata",
    "subfolders": [],
    "files": [
-    "frontend/src/components/Chat.jsx",
-    "frontend/src/components/EvalPanel.jsx",
-    "frontend/src/components/Papers.jsx"
+    "testdata/template/hello.tmpl",
+    "testdata/template/raw.tmpl"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -61,11 +40,11 @@
  ],
  "files": [
   {
-   "path": "frontend/.env.example",
-   "language": "text",
-   "kind": "config",
-   "lines": 8,
-   "sha": "e7b556c854e15702f80d8fa6edc747127b64e378",
+   "path": "testdata/test_file.txt",
+   "language": "plaintext",
+   "kind": "doc",
+   "lines": 2,
+   "sha": "265ceda90f26",
    "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -78,28 +57,402 @@
    "gotchas": []
   },
   {
-   "path": "frontend/.gitignore",
-   "language": "text",
-   "kind": "config",
-   "lines": 4,
-   "sha": "69077107d72612362d8abb206fb5fca7a85b1ef8",
-   "explained": "summary",
-   "skip_reason": null,
+   "path": "testdata/protoexample/test.pb.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 298,
+   "sha": "cec32b1e5a3e",
+   "explained": "skipped",
+   "skip_reason": "generated",
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "file_test_proto_init",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 249,
+      "end_line": 298
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "ProtoReflect",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 107,
+      "end_line": 117
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "ProtoReflect",
+     "kind": "method",
+     "parent": "Test_OptionalGroup",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 175,
+      "end_line": 185
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Test",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 76,
+      "end_line": 85
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "UnmarshalJSON",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 62,
+      "end_line": 69
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Reset",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 92,
+      "end_line": 99
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Reset",
+     "kind": "method",
+     "parent": "Test_OptionalGroup",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 160,
+      "end_line": 167
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Test_OptionalGroup",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 152,
+      "end_line": 158
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GetLabel",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 124,
+      "end_line": 129
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GetType",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 131,
+      "end_line": 136
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GetReps",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 138,
+      "end_line": 143
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GetOptionalgroup",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 145,
+      "end_line": 150
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "GetRequiredField",
+     "kind": "method",
+     "parent": "Test_OptionalGroup",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 192,
+      "end_line": 197
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "file_test_proto_rawDescGZIP",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 225,
+      "end_line": 230
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Enum",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 39,
+      "end_line": 43
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "String",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 45,
+      "end_line": 47
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Descriptor",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 49,
+      "end_line": 51
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Type",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 53,
+      "end_line": 55
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Number",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 57,
+      "end_line": 59
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "EnumDescriptor",
+     "kind": "method",
+     "parent": "FOO",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 72,
+      "end_line": 74
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "String",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 101,
+      "end_line": 103
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Descriptor",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 120,
+      "end_line": 122
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "String",
+     "kind": "method",
+     "parent": "Test_OptionalGroup",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 169,
+      "end_line": 171
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Descriptor",
+     "kind": "method",
+     "parent": "Test_OptionalGroup",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 188,
+      "end_line": 190
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "FOO",
+     "kind": "type",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 23,
+      "end_line": 23
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "ProtoMessage",
+     "kind": "method",
+     "parent": "Test",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 105,
+      "end_line": 105
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "ProtoMessage",
+     "kind": "method",
+     "parent": "Test_OptionalGroup",
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 173,
+      "end_line": 173
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "File_test_proto",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 199,
+      "end_line": 199
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "init",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "testdata/protoexample/test.pb.go",
+      "start_line": 248,
+      "end_line": 248
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "binding/binding_test.go",
+    "context_test.go",
+    "render/render_test.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "google.golang.org/protobuf/reflect/protoreflect",
+     "line": 10,
+     "reason": "external"
+    },
+    {
+     "spec": "google.golang.org/protobuf/runtime/protoimpl",
+     "line": 11,
+     "reason": "external"
+    },
+    {
+     "spec": "reflect",
+     "line": 12,
+     "reason": "system"
+    },
+    {
+     "spec": "sync",
+     "line": 13,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "frontend/index.html",
-   "language": "html",
+   "path": "testdata/protoexample/test.proto",
+   "language": "protobuf",
    "kind": "code",
    "lines": 12,
-   "sha": "3cb663befe548dbd3d71cf510cc3ddec203374c4",
+   "sha": "474f413c61fe",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -112,62 +465,11 @@
    "gotchas": []
   },
   {
-   "path": "frontend/package-lock.json",
-   "language": "json",
-   "kind": "config",
-   "lines": 1698,
-   "sha": "564144f18fb882f5be824e20b2cb4d57168e275c",
-   "explained": "skipped",
-   "skip_reason": "lock file",
-   "plain": "",
-   "how_it_fits": "",
-   "technical": "",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/package.json",
-   "language": "json",
-   "kind": "config",
-   "lines": 19,
-   "sha": "8b02e62ac0a2ee6f53df0458439eee6610e0cb6f",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/public/eval_summary.json",
-   "language": "json",
-   "kind": "config",
-   "lines": 11,
-   "sha": "51f885c6693707b4e2c8d2bb54e2cc0499341b19",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/App.css",
-   "language": "css",
+   "path": "testdata/template/hello.tmpl",
+   "language": "text",
    "kind": "code",
-   "lines": 395,
-   "sha": "2b20b11f37d2a9caff260337c9f5af41323e6b3e",
+   "lines": 1,
+   "sha": "0c19621b509e",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -180,139 +482,11 @@
    "gotchas": []
   },
   {
-   "path": "frontend/src/App.jsx",
-   "language": "javascript",
+   "path": "testdata/template/raw.tmpl",
+   "language": "text",
    "kind": "code",
-   "lines": 45,
-   "sha": "e2dd3da40a66133b517722a0ee2681ead28d9bfc",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [
-    "frontend/src/components/Chat.jsx",
-    "frontend/src/components/EvalPanel.jsx",
-    "frontend/src/components/Papers.jsx"
-   ],
-   "imported_by": [
-    "frontend/src/main.jsx"
-   ],
-   "unresolved": [
-    {
-     "spec": "react",
-     "line": 1,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/api.js",
-   "language": "javascript",
-   "kind": "code",
-   "lines": 30,
-   "sha": "f27fc5f74b5e50a7af160050155f4039ddaa7bf6",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [
-    "frontend/src/components/Chat.jsx",
-    "frontend/src/components/Papers.jsx"
-   ],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/components/Chat.jsx",
-   "language": "javascript",
-   "kind": "code",
-   "lines": 144,
-   "sha": "bdbfa05e1777ad1777d276e9dad77343c46f5c66",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [
-    "frontend/src/api.js"
-   ],
-   "imported_by": [
-    "frontend/src/App.jsx"
-   ],
-   "unresolved": [
-    {
-     "spec": "react",
-     "line": 1,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/components/EvalPanel.jsx",
-   "language": "javascript",
-   "kind": "code",
-   "lines": 63,
-   "sha": "e0069765fc4d263f707b134e66f4748b1b9a1bda",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [
-    "frontend/src/App.jsx"
-   ],
-   "unresolved": [
-    {
-     "spec": "react",
-     "line": 1,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/components/Papers.jsx",
-   "language": "javascript",
-   "kind": "code",
-   "lines": 54,
-   "sha": "a9c19ab345e79962ae612fe4df5f19abffc1b88a",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [
-    "frontend/src/api.js"
-   ],
-   "imported_by": [
-    "frontend/src/App.jsx"
-   ],
-   "unresolved": [
-    {
-     "spec": "react",
-     "line": 1,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/index.css",
-   "language": "css",
-   "kind": "code",
-   "lines": 39,
-   "sha": "0420a575e33864778791520e5b5b263ba060d166",
+   "lines": 1,
+   "sha": "13b20165ea00",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -322,71 +496,13 @@
    "imports": [],
    "imported_by": [],
    "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/src/main.jsx",
-   "language": "javascript",
-   "kind": "code",
-   "lines": 10,
-   "sha": "143cd7859c0fec24a24bf4fefb4c7ff6fa5acba3",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [
-    "frontend/src/App.jsx"
-   ],
-   "imported_by": [],
-   "unresolved": [
-    {
-     "spec": "react",
-     "line": 1,
-     "reason": "external"
-    },
-    {
-     "spec": "react-dom/client",
-     "line": 2,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "frontend/vite.config.js",
-   "language": "javascript",
-   "kind": "code",
-   "lines": 7,
-   "sha": "144fbf7999f0e3ab9b7e2487221c5c42480c2b01",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [
-    {
-     "spec": "vite",
-     "line": 1,
-     "reason": "external"
-    },
-    {
-     "spec": "@vitejs/plugin-react",
-     "line": 2,
-     "reason": "external"
-    }
-   ],
    "gotchas": []
   }
  ],
  "tour": {
   "kind": "module",
-  "module": "frontend",
-  "title": "Tour of frontend",
+  "module": "testdata",
+  "title": "Tour of testdata",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -394,12 +510,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "frontend/index.html",
+     "file": "testdata/protoexample/test.proto",
      "start_line": 1,
      "end_line": 12
     },
     "symbol": null,
-    "module": "frontend",
+    "module": "testdata",
     "check": "unchecked",
     "check_reason": null
    },
@@ -408,12 +524,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "frontend/src/App.css",
+     "file": "testdata/template/hello.tmpl",
      "start_line": 1,
-     "end_line": 80
+     "end_line": 1
     },
     "symbol": null,
-    "module": "frontend",
+    "module": "testdata",
     "check": "unchecked",
     "check_reason": null
    },
@@ -422,12 +538,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "frontend/src/index.css",
+     "file": "testdata/template/raw.tmpl",
      "start_line": 1,
-     "end_line": 39
+     "end_line": 1
     },
     "symbol": null,
-    "module": "frontend",
+    "module": "testdata",
     "check": "unchecked",
     "check_reason": null
    },
@@ -436,12 +552,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "frontend/src/main.jsx",
+     "file": "testdata/test_file.txt",
      "start_line": 1,
-     "end_line": 10
+     "end_line": 2
     },
     "symbol": null,
-    "module": "frontend",
+    "module": "testdata",
     "check": "unchecked",
     "check_reason": null
    },
@@ -450,124 +566,33 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "frontend/vite.config.js",
-     "start_line": 1,
-     "end_line": 7
+     "file": "testdata/protoexample/test.pb.go",
+     "start_line": 249,
+     "end_line": 298
     },
-    "symbol": null,
-    "module": "frontend",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "frontend/src/App.jsx",
-     "start_line": 1,
-     "end_line": 45
-    },
-    "symbol": null,
-    "module": "frontend",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "frontend/src/components/Chat.jsx",
-     "start_line": 1,
-     "end_line": 80
-    },
-    "symbol": null,
-    "module": "frontend",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "frontend/src/components/EvalPanel.jsx",
-     "start_line": 1,
-     "end_line": 63
-    },
-    "symbol": null,
-    "module": "frontend",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "frontend/src/components/Papers.jsx",
-     "start_line": 1,
-     "end_line": 54
-    },
-    "symbol": null,
-    "module": "frontend",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "frontend/src/api.js",
-     "start_line": 1,
-     "end_line": 30
-    },
-    "symbol": null,
-    "module": "frontend",
+    "symbol": "file_test_proto_init",
+    "module": "testdata",
     "check": "unchecked",
     "check_reason": null
    }
   ],
-  "also_in_module": [
-   "frontend/.env.example",
-   "frontend/.gitignore",
-   "frontend/package-lock.json",
-   "frontend/package.json",
-   "frontend/public/eval_summary.json"
-  ]
+  "also_in_module": []
  },
  "file_edges": [
   {
-   "from": "frontend/src/App.jsx",
-   "to": "frontend/src/components/Chat.jsx",
-   "external_module": null
+   "from": "binding/binding_test.go",
+   "to": "testdata/protoexample/test.pb.go",
+   "external_module": "binding"
   },
   {
-   "from": "frontend/src/App.jsx",
-   "to": "frontend/src/components/EvalPanel.jsx",
-   "external_module": null
+   "from": "context_test.go",
+   "to": "testdata/protoexample/test.pb.go",
+   "external_module": "(root)"
   },
   {
-   "from": "frontend/src/App.jsx",
-   "to": "frontend/src/components/Papers.jsx",
-   "external_module": null
-  },
-  {
-   "from": "frontend/src/main.jsx",
-   "to": "frontend/src/App.jsx",
-   "external_module": null
-  },
-  {
-   "from": "frontend/src/components/Chat.jsx",
-   "to": "frontend/src/api.js",
-   "external_module": null
-  },
-  {
-   "from": "frontend/src/components/Papers.jsx",
-   "to": "frontend/src/api.js",
-   "external_module": null
+   "from": "render/render_test.go",
+   "to": "testdata/protoexample/test.pb.go",
+   "external_module": "render"
   }
  ]
 }

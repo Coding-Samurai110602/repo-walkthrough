@@ -1,7 +1,7 @@
 // FAKE WalkthroughData (SPEC.md "Interfaces (A3)" §2) until web/src/data/ lands.
 // Two sources:
 //   loadSampleWalkthrough()          the committed sample (web/public/dev-data/sample-v2*.json):
-//                                    research-assistant-rag, 14 modules, placeholder notes
+//                                    gin, 10 modules, placeholder notes
 //   walkthroughFromMap(map, opts)    any repo map v2 (web/scanner-fixtures/*.map.json.gz) as a
 //                                    structure-complete walkthrough with empty notes. Follows the A3
 //                                    symbol rule: every scanner symbol for every file.

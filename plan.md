@@ -244,10 +244,10 @@ Nothing else. Read AGENTS.md section 0, then SPEC.md Phase 2: "Interfaces
   work. Cloud and Layer 3 must fail with a clear "needs a connection" reason.
 
 **Dev data:**
-- `web/public/dev-data/sample-v2.json` and its parts (copied from
-  `viewer/sample-v2*.json`): research-assistant-rag with 14 modules and
-  placeholder notes. Load it with `loadSampleWalkthrough()`.
-- `web/scanner-fixtures/*.map.json.gz`: real repo structures (20 repos, from
+- `web/public/dev-data/sample-v2.json` and its parts: the gin fixture
+  (gin-gonic/gin) turned into a 10-module walkthrough with placeholder notes by
+  `web/dev/make-sample.mjs`. Load it with `loadSampleWalkthrough()`.
+- `web/scanner-fixtures/*.map.json.gz`: real repo structures (18 repos, from
   cobra's 65 files to Django's 5,650). Turn one into a structure-complete
   walkthrough with `walkthroughFromMap(map, {source, commit, id})`. These are
   the best way to test Layer 1 at scale.

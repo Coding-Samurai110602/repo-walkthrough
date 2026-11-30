@@ -113,11 +113,11 @@ test("refProblem: port of check.ref_problem", () => {
 
 test("checkCitation on the sample and a fixture", async () => {
   const data = await sampleWalkthrough();
-  assert.deepEqual(await checkCitation({ file: "tests/test_api.py", start_line: 19, end_line: 37 }, data), { verified: true, problem: null });
-  const bad = await checkCitation({ file: "tests/test_api.py", start_line: 90, end_line: 200 }, data);
+  assert.deepEqual(await checkCitation({ file: "binding/binding.go", start_line: 95, end_line: 120 }, data), { verified: true, problem: null });
+  const bad = await checkCitation({ file: "binding/binding.go", start_line: 100, end_line: 9000 }, data);
   assert.equal(bad.verified, false);
-  const notInPrompt = await checkCitation({ file: "tests/test_api.py", start_line: 1, end_line: 2 }, data,
-                                          { allowedFiles: new Set(["src/research_assistant/core.py"]) });
+  const notInPrompt = await checkCitation({ file: "binding/binding.go", start_line: 1, end_line: 2 }, data,
+                                          { allowedFiles: new Set(["binding/bson.go"]) });
   assert.equal(notInPrompt.verified, false);
   assert.match(notInPrompt.problem, /not in the material/);
 
