@@ -56,42 +56,17 @@
   </section>
 
   <section class="demos" aria-labelledby="demos-h">
-    <h2 id="demos-h">Try a demo</h2>
-    <p class="sub">Published walkthroughs you can open right now — no sign-in needed.</p>
-    <ul class="demo-list">
-      <li class="demo-card">
-        <h3>cobra</h3>
-        <p>The popular Go CLI framework by spf13. 11 modules, import-graph tour, 6 flows traced through the code.</p>
-        <a class="button primary" href="/w/D13SKuq7txeEL0KncH6R">Open walkthrough</a>
-      </li>
-    </ul>
+    <h2 id="demos-h">Demo walkthroughs</h2>
+    <p class="sub">Published walkthroughs you can open right now, no sign-in needed.</p>
+    <!-- Filled from DEMOS in src/home/demos.js -->
+    <ul class="demo-list" id="demo-list"></ul>
   </section>
 
   <section class="tryit" aria-labelledby="tryit-h">
     <h2 id="tryit-h">Try it yourself</h2>
     <p class="sub">Pick a small public repository and generate a walkthrough in the Studio. These work well:</p>
-    <ul class="repo-list">
-      <li class="repo-row">
-        <span class="repo-name">spf13/cobra</span>
-        <span class="repo-desc">Go CLI framework — the same repo as the demo above</span>
-        <a class="button" href="/studio/?owner=spf13&repo=cobra">Generate</a>
-      </li>
-      <li class="repo-row">
-        <span class="repo-name">expressjs/express</span>
-        <span class="repo-desc">Minimal Node.js web framework, well-structured JavaScript</span>
-        <a class="button" href="/studio/?owner=expressjs&repo=express">Generate</a>
-      </li>
-      <li class="repo-row">
-        <span class="repo-name">pallets/flask</span>
-        <span class="repo-desc">Python micro web framework — small, clearly layered source</span>
-        <a class="button" href="/studio/?owner=pallets&repo=flask">Generate</a>
-      </li>
-      <li class="repo-row">
-        <span class="repo-name">tidwall/gjson</span>
-        <span class="repo-desc">Fast JSON parser in Go — single file, easy to follow</span>
-        <a class="button" href="/studio/?owner=tidwall&repo=gjson">Generate</a>
-      </li>
-    </ul>
+    <!-- Filled from TRY_REPOS in src/home/demos.js -->
+    <ul class="repo-list" id="try-list"></ul>
   </section>
 
 </main>
