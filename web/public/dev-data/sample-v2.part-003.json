@@ -1,37 +1,29 @@
 {
  "schema_version": 2,
- "module": "infra",
+ "module": "render",
  "folders": [
   {
-   "path": "infra",
+   "path": "render",
    "parent": "",
-   "subfolders": [
-    "infra/terraform"
-   ],
-   "files": [],
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "technical": "Placeholder technical note."
-  },
-  {
-   "path": "infra/terraform",
-   "parent": "infra",
    "subfolders": [],
    "files": [
-    "infra/terraform/.gitignore",
-    "infra/terraform/.terraform.lock.hcl",
-    "infra/terraform/README.md",
-    "infra/terraform/alb.tf",
-    "infra/terraform/ecr.tf",
-    "infra/terraform/ecs.tf",
-    "infra/terraform/iam.tf",
-    "infra/terraform/network.tf",
-    "infra/terraform/outputs.tf",
-    "infra/terraform/rds.tf",
-    "infra/terraform/security.tf",
-    "infra/terraform/ssm.tf",
-    "infra/terraform/terraform.tfvars.example",
-    "infra/terraform/variables.tf",
-    "infra/terraform/versions.tf"
+    "render/bson.go",
+    "render/data.go",
+    "render/html.go",
+    "render/json.go",
+    "render/msgpack.go",
+    "render/pdf.go",
+    "render/protobuf.go",
+    "render/reader.go",
+    "render/reader_test.go",
+    "render/redirect.go",
+    "render/render.go",
+    "render/render_msgpack_test.go",
+    "render/render_test.go",
+    "render/text.go",
+    "render/toml.go",
+    "render/xml.go",
+    "render/yaml.go"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -39,265 +31,2145 @@
  ],
  "files": [
   {
-   "path": "infra/terraform/.gitignore",
-   "language": "text",
-   "kind": "config",
-   "lines": 9,
-   "sha": "83987d0e5b19c153c9c76d7937ba18ec0291018b",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "infra/terraform/.terraform.lock.hcl",
-   "language": "terraform",
-   "kind": "config",
-   "lines": 25,
-   "sha": "d00098fb007217eec0fb0adb14666946cf484c08",
-   "explained": "skipped",
-   "skip_reason": "lock file",
-   "plain": "",
-   "how_it_fits": "",
-   "technical": "",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "infra/terraform/README.md",
-   "language": "markdown",
-   "kind": "doc",
-   "lines": 143,
-   "sha": "d844a806bc62714bef59731fca588baf9e70a933",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "infra/terraform/alb.tf",
-   "language": "terraform",
+   "path": "render/bson.go",
+   "language": "go",
    "kind": "code",
-   "lines": 37,
-   "sha": "fc1f9a6dcd3c3bb6c689ed34e4efdaf03cf440b1",
+   "lines": 34,
+   "sha": "279f1a9a6eda",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "BSON",
+     "ref": {
+      "file": "render/bson.go",
+      "start_line": 21,
+      "end_line": 29
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "BSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/bson.go",
+      "start_line": 14,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "BSON",
+     "ref": {
+      "file": "render/bson.go",
+      "start_line": 32,
+      "end_line": 34
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "go.mongodb.org/mongo-driver/v2/bson",
+     "line": 10,
+     "reason": "external"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/ecr.tf",
-   "language": "terraform",
+   "path": "render/data.go",
+   "language": "go",
    "kind": "code",
-   "lines": 19,
-   "sha": "e775610b175daf739379ff0fffbc4ea68d47319f",
+   "lines": 31,
+   "sha": "3dbb67497188",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "Data",
+     "ref": {
+      "file": "render/data.go",
+      "start_line": 19,
+      "end_line": 26
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Data",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/data.go",
+      "start_line": 13,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "Data",
+     "ref": {
+      "file": "render/data.go",
+      "start_line": 29,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "strconv",
+     "line": 9,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/ecs.tf",
-   "language": "terraform",
+   "path": "render/html.go",
+   "language": "go",
    "kind": "code",
-   "lines": 125,
-   "sha": "600fc0451e4c86282212c5854564f6840cc7738e",
+   "lines": 107,
+   "sha": "d7df0e702cc9",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "symbols": [
+    {
+     "name": "loadTemplate",
+     "kind": "method",
+     "parent": "HTMLDebug",
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 74,
+      "end_line": 89
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "HTML",
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 92,
+      "end_line": 102
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "HTMLDebug",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 36,
+      "end_line": 43
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Instance",
+     "kind": "method",
+     "parent": "HTMLProduction",
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 57,
+      "end_line": 63
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Instance",
+     "kind": "method",
+     "parent": "HTMLDebug",
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 66,
+      "end_line": 72
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Delims",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 16,
+      "end_line": 21
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "HTML",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 46,
+      "end_line": 50
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "HTMLRender",
+     "kind": "interface",
+     "parent": null,
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 24,
+      "end_line": 27
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "HTMLProduction",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 30,
+      "end_line": 33
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "HTML",
+     "ref": {
+      "file": "render/html.go",
+      "start_line": 105,
+      "end_line": 107
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [
+    "internal/fs/fs.go"
+   ],
+   "imported_by": [
+    "context.go",
+    "gin.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "errors",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "html/template",
+     "line": 9,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 10,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/iam.tf",
-   "language": "terraform",
+   "path": "render/json.go",
+   "language": "go",
    "kind": "code",
-   "lines": 63,
-   "sha": "ede7798a88164c9499b3cff8b88fc240856e48da",
+   "lines": 194,
+   "sha": "86f4fb4250eb",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "JsonpJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 117,
+      "end_line": 147
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "AsciiJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 155,
+      "end_line": 176
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "SecureJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 94,
+      "end_line": 109
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 67,
+      "end_line": 75
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "IndentedJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 78,
+      "end_line": 86
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "PureJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 184,
+      "end_line": 189
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "SecureJSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 29,
+      "end_line": 32
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "JsonpJSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 35,
+      "end_line": 38
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "JSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 19,
+      "end_line": 21
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "IndentedJSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 24,
+      "end_line": 26
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "AsciiJSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 41,
+      "end_line": 43
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "PureJSON",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 46,
+      "end_line": 48
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "JSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 57,
+      "end_line": 59
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "JSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 62,
+      "end_line": 64
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "IndentedJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 89,
+      "end_line": 91
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "SecureJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 112,
+      "end_line": 114
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "JsonpJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 150,
+      "end_line": 152
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "AsciiJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 179,
+      "end_line": 181
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "PureJSON",
+     "ref": {
+      "file": "render/json.go",
+      "start_line": 192,
+      "end_line": 194
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [
+    "codec/json/api.go",
+    "internal/bytesconv/bytesconv.go"
+   ],
+   "imported_by": [
+    "binding/json_test.go",
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "bytes",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "fmt",
+     "line": 9,
+     "reason": "system"
+    },
+    {
+     "spec": "html/template",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "unicode",
+     "line": 12,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/network.tf",
-   "language": "terraform",
+   "path": "render/msgpack.go",
+   "language": "go",
    "kind": "code",
-   "lines": 53,
-   "sha": "cb33861a5f6daef1e03fc1fd8bc7771ebdf53e70",
+   "lines": 43,
+   "sha": "da393de894ee",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "WriteMsgPack",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/msgpack.go",
+      "start_line": 39,
+      "end_line": 43
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MsgPack",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/msgpack.go",
+      "start_line": 22,
+      "end_line": 24
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "MsgPack",
+     "ref": {
+      "file": "render/msgpack.go",
+      "start_line": 29,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "MsgPack",
+     "ref": {
+      "file": "render/msgpack.go",
+      "start_line": 34,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
    "imported_by": [],
-   "unresolved": [],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/ugorji/go/codec",
+     "line": 12,
+     "reason": "external"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/outputs.tf",
-   "language": "terraform",
+   "path": "render/pdf.go",
+   "language": "go",
    "kind": "code",
-   "lines": 27,
-   "sha": "2782a0f49c98958b497acd51363ba45c46bf3725",
+   "lines": 26,
+   "sha": "ac2201bfafb9",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "PDF",
+     "ref": {
+      "file": "render/pdf.go",
+      "start_line": 17,
+      "end_line": 21
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "PDF",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/pdf.go",
+      "start_line": 10,
+      "end_line": 12
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "PDF",
+     "ref": {
+      "file": "render/pdf.go",
+      "start_line": 24,
+      "end_line": 26
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 7,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/rds.tf",
-   "language": "terraform",
+   "path": "render/protobuf.go",
+   "language": "go",
    "kind": "code",
-   "lines": 46,
-   "sha": "64c88cf87bb7d01ad6e73f7f979d36102127ada7",
+   "lines": 36,
+   "sha": "d9c84bf408f9",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "ProtoBuf",
+     "ref": {
+      "file": "render/protobuf.go",
+      "start_line": 21,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "ProtoBuf",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/protobuf.go",
+      "start_line": 14,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "ProtoBuf",
+     "ref": {
+      "file": "render/protobuf.go",
+      "start_line": 34,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "google.golang.org/protobuf/proto",
+     "line": 10,
+     "reason": "external"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/security.tf",
-   "language": "terraform",
+   "path": "render/reader.go",
+   "language": "go",
    "kind": "code",
-   "lines": 91,
-   "sha": "0e799cf526b58e07833d2a0a2e6fbe99b59dd5c7",
+   "lines": 48,
+   "sha": "2b30c71e9de6",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "Reader",
+     "ref": {
+      "file": "render/reader.go",
+      "start_line": 22,
+      "end_line": 33
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "writeHeaders",
+     "kind": "method",
+     "parent": "Reader",
+     "ref": {
+      "file": "render/reader.go",
+      "start_line": 41,
+      "end_line": 48
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Reader",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/reader.go",
+      "start_line": 14,
+      "end_line": 19
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "Reader",
+     "ref": {
+      "file": "render/reader.go",
+      "start_line": 36,
+      "end_line": 38
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "io",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 9,
+     "reason": "system"
+    },
+    {
+     "spec": "strconv",
+     "line": 10,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/ssm.tf",
-   "language": "terraform",
+   "path": "render/reader_test.go",
+   "language": "go",
    "kind": "code",
-   "lines": 16,
-   "sha": "553c96bd7f453ea01a188aec5d1d7df3ce0dbb38",
+   "lines": 23,
+   "sha": "e822d0a62c70",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "TestReaderRenderNoHeaders",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/reader_test.go",
+      "start_line": 15,
+      "end_line": 23
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
    "imported_by": [],
-   "unresolved": [],
+   "unresolved": [
+    {
+     "spec": "net/http/httptest",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "strings",
+     "line": 9,
+     "reason": "system"
+    },
+    {
+     "spec": "testing",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/stretchr/testify/require",
+     "line": 12,
+     "reason": "external"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/terraform.tfvars.example",
-   "language": "text",
-   "kind": "config",
-   "lines": 21,
-   "sha": "155a44fd5f32c259948b0dafbc65ade58a0d8564",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "infra/terraform/variables.tf",
-   "language": "terraform",
+   "path": "render/redirect.go",
+   "language": "go",
    "kind": "code",
-   "lines": 78,
-   "sha": "8cb2e0d4a2b5278266ac4849c496b9abcfaa589f",
+   "lines": 29,
+   "sha": "5adc903fb0b5",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "Redirect",
+     "ref": {
+      "file": "render/redirect.go",
+      "start_line": 20,
+      "end_line": 26
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Redirect",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/redirect.go",
+      "start_line": 13,
+      "end_line": 17
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "Redirect",
+     "ref": {
+      "file": "render/redirect.go",
+      "start_line": 29,
+      "end_line": 29
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
-   "imported_by": [],
-   "unresolved": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "fmt",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 9,
+     "reason": "system"
+    }
+   ],
    "gotchas": []
   },
   {
-   "path": "infra/terraform/versions.tf",
-   "language": "terraform",
+   "path": "render/render.go",
+   "language": "go",
    "kind": "code",
-   "lines": 24,
-   "sha": "b3e2f7ce331bd1a671717d8762fc012a5c5c2b8e",
+   "lines": 42,
+   "sha": "a32235f5ed7d",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "interface",
+     "parent": null,
+     "ref": {
+      "file": "render/render.go",
+      "start_line": 10,
+      "end_line": 15
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "writeContentType",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render.go",
+      "start_line": 37,
+      "end_line": 42
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 7,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "render/render_msgpack_test.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 80,
+   "sha": "354a7737d0c6",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "TestRenderMsgPack",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_msgpack_test.go",
+      "start_line": 19,
+      "end_line": 39
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestWriteMsgPack",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_msgpack_test.go",
+      "start_line": 41,
+      "end_line": 61
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderMsgPackError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_msgpack_test.go",
+      "start_line": 71,
+      "end_line": 80
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "failWriter",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/render_msgpack_test.go",
+      "start_line": 63,
+      "end_line": 65
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Write",
+     "kind": "method",
+     "parent": "failWriter",
+     "ref": {
+      "file": "render/render_msgpack_test.go",
+      "start_line": 67,
+      "end_line": 69
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
    "imported_by": [],
-   "unresolved": [],
+   "unresolved": [
+    {
+     "spec": "errors",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http/httptest",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "testing",
+     "line": 12,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/stretchr/testify/assert",
+     "line": 14,
+     "reason": "external"
+    },
+    {
+     "spec": "github.com/stretchr/testify/require",
+     "line": 15,
+     "reason": "external"
+    },
+    {
+     "spec": "github.com/ugorji/go/codec",
+     "line": 16,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "render/render_test.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 817,
+   "sha": "98f9ed3f90f8",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "TestRenderJsonpJSONError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 178,
+      "end_line": 217
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderRedirect",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 485,
+      "end_line": 523
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderDataContentLength",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 540,
+      "end_line": 567
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderSecureJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 74,
+      "end_line": 100
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderJsonpJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 111,
+      "end_line": 137
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderBSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 395,
+      "end_line": 418
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderYAML",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 308,
+      "end_line": 330
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderReader",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 760,
+      "end_line": 781
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderReaderNoContentLength",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 783,
+      "end_line": 804
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderAsciiJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 243,
+      "end_line": 262
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MarshalXML",
+     "kind": "method",
+     "parent": "xmlmap",
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 287,
+      "end_line": 306
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderProtoBuf",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 367,
+      "end_line": 386
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLDebugFiles",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 659,
+      "end_line": 678
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLDebugGlob",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 680,
+      "end_line": 699
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLDebugFS",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 701,
+      "end_line": 720
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderString",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 585,
+      "end_line": 602
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 26,
+      "end_line": 41
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderBSONWriteError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 428,
+      "end_line": 442
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderXML",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 444,
+      "end_line": 458
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderPDF",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 469,
+      "end_line": 483
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderDataError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 569,
+      "end_line": 583
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLTemplate",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 617,
+      "end_line": 631
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLTemplateEmptyName",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 643,
+      "end_line": 657
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderJsonpJSONError2",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 219,
+      "end_line": 232
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderTOML",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 345,
+      "end_line": 358
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderData",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 525,
+      "end_line": 538
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderIndentedJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 51,
+      "end_line": 63
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderStringLenZero",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 604,
+      "end_line": 615
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLTemplateError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 734,
+      "end_line": 745
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLTemplateExecuteError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 747,
+      "end_line": 758
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderWriteError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 806,
+      "end_line": 817
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderPureJSON",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 272,
+      "end_line": 282
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLDebugPanics",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 722,
+      "end_line": 732
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Write",
+     "kind": "method",
+     "parent": "errorWriter",
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 162,
+      "end_line": 171
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderHTMLWithoutTemplate",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 633,
+      "end_line": 641
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderIndentedJSONPanics",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 65,
+      "end_line": 72
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderSecureJSONFail",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 102,
+      "end_line": 109
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderJsonpJSONFail",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 234,
+      "end_line": 241
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderXMLError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 460,
+      "end_line": 467
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderJSONError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 43,
+      "end_line": 49
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderAsciiJSONFail",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 264,
+      "end_line": 270
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderBSONError",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 420,
+      "end_line": 426
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "errorWriter",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 139,
+      "end_line": 144
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Header",
+     "kind": "method",
+     "parent": "errorWriter",
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 148,
+      "end_line": 153
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteHeader",
+     "kind": "method",
+     "parent": "errorWriter",
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 155,
+      "end_line": 160
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderProtoBufFail",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 388,
+      "end_line": 393
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderYAMLFail",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 339,
+      "end_line": 343
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestRenderTOMLFail",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 360,
+      "end_line": 364
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "reset",
+     "kind": "method",
+     "parent": "errorWriter",
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 173,
+      "end_line": 176
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MarshalYAML",
+     "kind": "method",
+     "parent": "fail",
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 335,
+      "end_line": 337
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "xmlmap",
+     "kind": "type",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 284,
+      "end_line": 284
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "fail",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/render_test.go",
+      "start_line": 332,
+      "end_line": 332
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [
+    "testdata/protoexample/test.pb.go"
+   ],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "encoding/xml",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "errors",
+     "line": 9,
+     "reason": "system"
+    },
+    {
+     "spec": "html/template",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "io",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "net",
+     "line": 12,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 13,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http/httptest",
+     "line": 14,
+     "reason": "system"
+    },
+    {
+     "spec": "strconv",
+     "line": 15,
+     "reason": "system"
+    },
+    {
+     "spec": "strings",
+     "line": 16,
+     "reason": "system"
+    },
+    {
+     "spec": "testing",
+     "line": 17,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/stretchr/testify/assert",
+     "line": 20,
+     "reason": "external"
+    },
+    {
+     "spec": "github.com/stretchr/testify/require",
+     "line": 21,
+     "reason": "external"
+    },
+    {
+     "spec": "go.mongodb.org/mongo-driver/v2/bson",
+     "line": 22,
+     "reason": "external"
+    },
+    {
+     "spec": "google.golang.org/protobuf/proto",
+     "line": 23,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "render/text.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 41,
+   "sha": "9623a81c0da3",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "WriteString",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "render/text.go",
+      "start_line": 33,
+      "end_line": 41
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "String",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/text.go",
+      "start_line": 15,
+      "end_line": 18
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "String",
+     "ref": {
+      "file": "render/text.go",
+      "start_line": 23,
+      "end_line": 25
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "String",
+     "ref": {
+      "file": "render/text.go",
+      "start_line": 28,
+      "end_line": 30
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [
+    "internal/bytesconv/bytesconv.go"
+   ],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "fmt",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 9,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "render/toml.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 36,
+   "sha": "de75f909f0b9",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "TOML",
+     "ref": {
+      "file": "render/toml.go",
+      "start_line": 21,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TOML",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/toml.go",
+      "start_line": 14,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "TOML",
+     "ref": {
+      "file": "render/toml.go",
+      "start_line": 34,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/pelletier/go-toml/v2",
+     "line": 10,
+     "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "render/xml.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 28,
+   "sha": "e06f12df4417",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "XML",
+     "ref": {
+      "file": "render/xml.go",
+      "start_line": 20,
+      "end_line": 23
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "XML",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/xml.go",
+      "start_line": 13,
+      "end_line": 15
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "XML",
+     "ref": {
+      "file": "render/xml.go",
+      "start_line": 26,
+      "end_line": 28
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "encoding/xml",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "net/http",
+     "line": 9,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "render/yaml.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 36,
+   "sha": "8d90068220b4",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "Render",
+     "kind": "method",
+     "parent": "YAML",
+     "ref": {
+      "file": "render/yaml.go",
+      "start_line": 21,
+      "end_line": 31
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "YAML",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "render/yaml.go",
+      "start_line": 14,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "WriteContentType",
+     "kind": "method",
+     "parent": "YAML",
+     "ref": {
+      "file": "render/yaml.go",
+      "start_line": 34,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "net/http",
+     "line": 8,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/goccy/go-yaml",
+     "line": 10,
+     "reason": "external"
+    }
+   ],
    "gotchas": []
   }
  ],
  "tour": {
   "kind": "module",
-  "module": "infra",
-  "title": "Tour of infra",
+  "module": "render",
+  "title": "Tour of render",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -305,12 +2177,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/alb.tf",
-     "start_line": 1,
-     "end_line": 37
+     "file": "render/html.go",
+     "start_line": 74,
+     "end_line": 89
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "loadTemplate",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -319,12 +2191,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/ecr.tf",
-     "start_line": 1,
-     "end_line": 19
+     "file": "render/json.go",
+     "start_line": 117,
+     "end_line": 147
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -333,12 +2205,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/ecs.tf",
-     "start_line": 1,
-     "end_line": 80
+     "file": "render/bson.go",
+     "start_line": 21,
+     "end_line": 29
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -347,12 +2219,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/iam.tf",
-     "start_line": 1,
-     "end_line": 63
+     "file": "render/data.go",
+     "start_line": 19,
+     "end_line": 26
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -361,12 +2233,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/network.tf",
-     "start_line": 1,
-     "end_line": 53
+     "file": "render/pdf.go",
+     "start_line": 17,
+     "end_line": 21
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -375,12 +2247,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/outputs.tf",
-     "start_line": 1,
-     "end_line": 27
+     "file": "render/protobuf.go",
+     "start_line": 21,
+     "end_line": 31
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -389,12 +2261,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/rds.tf",
-     "start_line": 1,
-     "end_line": 46
+     "file": "render/reader.go",
+     "start_line": 22,
+     "end_line": 33
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -403,12 +2275,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/security.tf",
-     "start_line": 1,
-     "end_line": 80
+     "file": "render/redirect.go",
+     "start_line": 20,
+     "end_line": 26
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -417,12 +2289,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/ssm.tf",
-     "start_line": 1,
-     "end_line": 16
+     "file": "render/render.go",
+     "start_line": 10,
+     "end_line": 15
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -431,12 +2303,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/variables.tf",
-     "start_line": 1,
-     "end_line": 78
+     "file": "render/text.go",
+     "start_line": 33,
+     "end_line": 41
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "WriteString",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    },
@@ -445,22 +2317,138 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "infra/terraform/versions.tf",
-     "start_line": 1,
-     "end_line": 24
+     "file": "render/toml.go",
+     "start_line": 21,
+     "end_line": 31
     },
-    "symbol": null,
-    "module": "infra",
+    "symbol": "Render",
+    "module": "render",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "render/xml.go",
+     "start_line": 20,
+     "end_line": 23
+    },
+    "symbol": "Render",
+    "module": "render",
     "check": "unchecked",
     "check_reason": null
    }
   ],
   "also_in_module": [
-   "infra/terraform/.gitignore",
-   "infra/terraform/.terraform.lock.hcl",
-   "infra/terraform/README.md",
-   "infra/terraform/terraform.tfvars.example"
+   "render/yaml.go",
+   "render/msgpack.go",
+   "render/reader_test.go",
+   "render/render_msgpack_test.go",
+   "render/render_test.go"
   ]
  },
- "file_edges": []
+ "file_edges": [
+  {
+   "from": "binding/json_test.go",
+   "to": "render/json.go",
+   "external_module": "binding"
+  },
+  {
+   "from": "context.go",
+   "to": "render/bson.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/data.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/html.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/json.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/pdf.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/protobuf.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/reader.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/redirect.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/render.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/text.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/toml.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/xml.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "context.go",
+   "to": "render/yaml.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "gin.go",
+   "to": "render/html.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "render/html.go",
+   "to": "internal/fs/fs.go",
+   "external_module": "internal"
+  },
+  {
+   "from": "render/json.go",
+   "to": "codec/json/api.go",
+   "external_module": "codec"
+  },
+  {
+   "from": "render/json.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "internal"
+  },
+  {
+   "from": "render/render_test.go",
+   "to": "testdata/protoexample/test.pb.go",
+   "external_module": "testdata"
+  },
+  {
+   "from": "render/text.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "internal"
+  }
+ ]
 }

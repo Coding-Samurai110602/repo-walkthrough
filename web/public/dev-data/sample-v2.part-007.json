@@ -1,18 +1,36 @@
 {
  "schema_version": 2,
- "module": "src/research_assistant/eval",
+ "module": "internal",
  "folders": [
   {
-   "path": "src/research_assistant/eval",
-   "parent": "src/research_assistant",
+   "path": "internal",
+   "parent": "",
+   "subfolders": [
+    "internal/bytesconv",
+    "internal/fs"
+   ],
+   "files": [],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "internal/bytesconv",
+   "parent": "internal",
    "subfolders": [],
    "files": [
-    "src/research_assistant/eval/__init__.py",
-    "src/research_assistant/eval/eval_report.md",
-    "src/research_assistant/eval/eval_report_PRECHUNKFIX.md",
-    "src/research_assistant/eval/eval_report_template.md",
-    "src/research_assistant/eval/qa_dataset.json",
-    "src/research_assistant/eval/run_eval.py"
+    "internal/bytesconv/bytesconv.go",
+    "internal/bytesconv/bytesconv_test.go"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "internal/fs",
+   "parent": "internal",
+   "subfolders": [],
+   "files": [
+    "internal/fs/fs.go",
+    "internal/fs/fs_test.go"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -20,96 +38,11 @@
  ],
  "files": [
   {
-   "path": "src/research_assistant/eval/__init__.py",
-   "language": "python",
+   "path": "internal/bytesconv/bytesconv.go",
+   "language": "go",
    "kind": "code",
-   "lines": 0,
-   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/eval/eval_report.md",
-   "language": "markdown",
-   "kind": "doc",
-   "lines": 41,
-   "sha": "7225c8d75ab1e99b4659c15aef95ca951e9409b4",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/eval/eval_report_PRECHUNKFIX.md",
-   "language": "markdown",
-   "kind": "doc",
-   "lines": 127,
-   "sha": "0ee845fcc75571644a19522eefa1acd826750e3c",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/eval/eval_report_template.md",
-   "language": "markdown",
-   "kind": "doc",
-   "lines": 29,
-   "sha": "4b3f50f0c373cb2ca72ebbf99550d02a718fd4cf",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/eval/qa_dataset.json",
-   "language": "json",
-   "kind": "data",
-   "lines": 198,
-   "sha": "58b7ddceb91c1bca78f078a8ce8b805c8b306453",
-   "explained": "summary",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/eval/run_eval.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 207,
-   "sha": "8e1cdc006d1f44b2885da1b88cd8bcc3c77a51e5",
+   "lines": 21,
+   "sha": "078de688c9a7",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -117,159 +50,380 @@
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "EVAL_DIR",
-     "kind": "constant",
+     "name": "StringToBytes",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/eval/run_eval.py",
-      "start_line": 31,
-      "end_line": 31
+      "file": "internal/bytesconv/bytesconv.go",
+      "start_line": 13,
+      "end_line": 15
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "load_dataset",
+     "name": "BytesToString",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/eval/run_eval.py",
-      "start_line": 34,
-      "end_line": 38
+      "file": "internal/bytesconv/bytesconv.go",
+      "start_line": 19,
+      "end_line": 21
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
-    },
-    {
-     "name": "_patch_ragas_vertexai_import",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/eval/run_eval.py",
-      "start_line": 41,
-      "end_line": 57
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    },
-    {
-     "name": "run_eval",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/eval/run_eval.py",
-      "start_line": 60,
-      "end_line": 199
-     },
-     "plain": "",
-     "technical": ""
     }
    ],
-   "imports": [
-    "src/research_assistant/config.py",
-    "src/research_assistant/core.py"
+   "imports": [],
+   "imported_by": [
+    "auth.go",
+    "binding/form_mapping.go",
+    "binding/plain.go",
+    "gin.go",
+    "recovery.go",
+    "render/json.go",
+    "render/text.go",
+    "tree.go"
    ],
+   "unresolved": [
+    {
+     "spec": "unsafe",
+     "line": 8,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "internal/bytesconv/bytesconv_test.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 124,
+   "sha": "9053349537d0",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "RandStringBytesMaskImprSrcSB",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 62,
+      "end_line": 79
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestBytesToString",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 31,
+      "end_line": 42
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestStringToBytesEmpty",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 90,
+      "end_line": 98
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestBytesToStringEmpty",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 44,
+      "end_line": 51
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestStringToBytes",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 81,
+      "end_line": 88
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "BenchmarkBytesConvBytesToStrRaw",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 102,
+      "end_line": 106
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "BenchmarkBytesConvBytesToStr",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 108,
+      "end_line": 112
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "BenchmarkBytesConvStrToBytesRaw",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 114,
+      "end_line": 118
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "BenchmarkBytesConvStrToBytes",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 120,
+      "end_line": 124
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "rawBytesToStr",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 21,
+      "end_line": 23
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "rawStrToBytes",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/bytesconv/bytesconv_test.go",
+      "start_line": 25,
+      "end_line": 27
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
    "imported_by": [],
    "unresolved": [
     {
-     "spec": "__future__",
-     "line": 18,
+     "spec": "bytes",
+     "line": 8,
      "reason": "system"
     },
     {
-     "spec": "argparse",
-     "line": 20,
+     "spec": "crypto/rand",
+     "line": 9,
      "reason": "system"
     },
     {
-     "spec": "json",
-     "line": 21,
+     "spec": "math/rand",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "strings",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "testing",
+     "line": 12,
      "reason": "system"
     },
     {
      "spec": "time",
-     "line": 22,
+     "line": 13,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "internal/fs/fs.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 21,
+   "sha": "802086e3bbd9",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "Open",
+     "kind": "method",
+     "parent": "FileSystem",
+     "ref": {
+      "file": "internal/fs/fs.go",
+      "start_line": 14,
+      "end_line": 21
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "FileSystem",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "internal/fs/fs.go",
+      "start_line": 9,
+      "end_line": 11
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "gin.go",
+    "render/html.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "io/fs",
+     "line": 4,
      "reason": "system"
     },
     {
-     "spec": "pathlib",
-     "line": 23,
+     "spec": "net/http",
+     "line": 5,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "internal/fs/fs_test.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 49,
+   "sha": "9c8d33a0ff15",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "TestFileSystem_Open",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/fs/fs_test.go",
+      "start_line": 21,
+      "end_line": 34
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestFileSystem_Open_err",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "internal/fs/fs_test.go",
+      "start_line": 36,
+      "end_line": 49
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "mockFileSystem",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "internal/fs/fs_test.go",
+      "start_line": 13,
+      "end_line": 15
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Open",
+     "kind": "method",
+     "parent": "mockFileSystem",
+     "ref": {
+      "file": "internal/fs/fs_test.go",
+      "start_line": 17,
+      "end_line": 19
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [
+    {
+     "spec": "errors",
+     "line": 4,
      "reason": "system"
     },
     {
-     "spec": "typing",
-     "line": 24,
+     "spec": "net/http",
+     "line": 5,
      "reason": "system"
     },
     {
-     "spec": "datasets",
-     "line": 26,
-     "reason": "external"
-    },
-    {
-     "spec": "sys",
-     "line": 50,
+     "spec": "os",
+     "line": 6,
      "reason": "system"
     },
     {
-     "spec": "types",
-     "line": 51,
+     "spec": "testing",
+     "line": 7,
      "reason": "system"
     },
     {
-     "spec": "langchain_anthropic",
-     "line": 62,
+     "spec": "github.com/stretchr/testify/assert",
+     "line": 9,
      "reason": "external"
     },
     {
-     "spec": "langchain_community.embeddings",
-     "line": 63,
+     "spec": "github.com/stretchr/testify/require",
+     "line": 10,
      "reason": "external"
-    },
-    {
-     "spec": "ragas",
-     "line": 64,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.dataset_schema",
-     "line": 65,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.embeddings.base",
-     "line": 71,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.llms.base",
-     "line": 72,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.metrics._answer_relevance",
-     "line": 73,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.metrics._context_precision",
-     "line": 74,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.metrics._context_recall",
-     "line": 75,
-     "reason": "external"
-    },
-    {
-     "spec": "ragas.metrics._faithfulness",
-     "line": 76,
-     "reason": "external"
-    },
-    {
-     "spec": "math",
-     "line": 144,
-     "reason": "system"
     }
    ],
    "gotchas": []
@@ -277,8 +431,8 @@
  ],
  "tour": {
   "kind": "module",
-  "module": "src/research_assistant/eval",
-  "title": "Tour of src/research_assistant/eval",
+  "module": "internal",
+  "title": "Tour of internal",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -286,33 +440,110 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/eval/run_eval.py",
-     "start_line": 31,
-     "end_line": 31
+     "file": "internal/bytesconv/bytesconv.go",
+     "start_line": 13,
+     "end_line": 15
     },
-    "symbol": "EVAL_DIR",
-    "module": "src/research_assistant/eval",
+    "symbol": "StringToBytes",
+    "module": "internal",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "internal/fs/fs.go",
+     "start_line": 14,
+     "end_line": 21
+    },
+    "symbol": "Open",
+    "module": "internal",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "internal/bytesconv/bytesconv_test.go",
+     "start_line": 62,
+     "end_line": 79
+    },
+    "symbol": "RandStringBytesMaskImprSrcSB",
+    "module": "internal",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "internal/fs/fs_test.go",
+     "start_line": 21,
+     "end_line": 34
+    },
+    "symbol": "TestFileSystem_Open",
+    "module": "internal",
     "check": "unchecked",
     "check_reason": null
    }
   ],
-  "also_in_module": [
-   "src/research_assistant/eval/eval_report.md",
-   "src/research_assistant/eval/eval_report_PRECHUNKFIX.md",
-   "src/research_assistant/eval/eval_report_template.md",
-   "src/research_assistant/eval/qa_dataset.json"
-  ]
+  "also_in_module": []
  },
  "file_edges": [
   {
-   "from": "src/research_assistant/eval/run_eval.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant"
+   "from": "auth.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/eval/run_eval.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "src/research_assistant"
+   "from": "binding/form_mapping.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "binding"
+  },
+  {
+   "from": "binding/plain.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "binding"
+  },
+  {
+   "from": "gin.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "gin.go",
+   "to": "internal/fs/fs.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "recovery.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "render/html.go",
+   "to": "internal/fs/fs.go",
+   "external_module": "render"
+  },
+  {
+   "from": "render/json.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "render"
+  },
+  {
+   "from": "render/text.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "render"
+  },
+  {
+   "from": "tree.go",
+   "to": "internal/bytesconv/bytesconv.go",
+   "external_module": "(root)"
   }
  ]
 }

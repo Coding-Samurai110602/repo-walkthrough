@@ -7,7 +7,7 @@ import { onLocation, setFakeLocation } from "../fakes/location.js";
 import { fakesRequested } from "../fakes/use.js";
 
 const $ = (id) => document.getElementById(id);
-const FIXTURES = ["cobra", "gin", "research-assistant-rag", "taxonomy", "libuv", "django"];
+const FIXTURES = ["cobra", "gin", "taxonomy", "libuv", "django"];
 for (const f of FIXTURES) $("source").append(new Option(`fixture: ${f} (structure only)`, `fixture:${f}`));
 
 (async () => {

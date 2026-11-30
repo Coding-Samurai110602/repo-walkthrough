@@ -830,8 +830,8 @@ build. Nothing here is built yet except the day 1 spikes (`spike/`).
    scans them. There are no uploaded repo maps and no Python in the product.
    The output is repo map v2 exactly as the Python scanner produces it, plus
    `source`, `ref` and `commit`.
-2. **The Python scanner becomes the test oracle.** 20 fixtures in
-   `web/scanner-fixtures/` (the 19 Phase 1c repos plus research-assistant-rag)
+2. **The Python scanner becomes the test oracle.** 18 fixtures in
+   `web/scanner-fixtures/` (the Phase 1c repos)
    define "done" for the JS scanner. See "Scanner port".
 3. **A Chrome extension is the front door** on github.com: a floating button
    with "Use this repo", "Paste a link" and "My walkthroughs". It stays thin.
