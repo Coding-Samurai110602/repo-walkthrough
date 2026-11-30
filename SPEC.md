@@ -852,7 +852,7 @@ build. Nothing here is built yet except the day 1 spikes (`spike/`).
 1. **Two people.** Abhishek and Ashish split the work along the line in
    "Ownership (A3)". The functions between the two halves are fixed in
    "Interfaces (A3)", and each side builds against fakes until the other's real
-   code lands. `plan.md` at the repo root is the entry point for both of us.
+   code lands.
 2. **Repo questions use retrieval first.** Layer 1 is structural facts from the
    walkthrough data, Layer 2 is keyword search over the notes, and Layer 3 is a
    tool-using cloud answerer. All three ship. Good retrieval lets more repo
@@ -957,7 +957,7 @@ Both are public by design.
   - streaming callers take `usageMetadata` from the last chunk that has one;
   - a missing count is shown as "—", never as 0.
 - The explanation was accurate but too technical. Prompts must push harder for
-  plain language (see the fix list in `plan.md`).
+  plain language.
 
 **On-device:**
 - Abhishek's Mac reports Nano `downloadable`, but has 9.4 GB free (22 GB is
@@ -1249,7 +1249,7 @@ gives byte-identical files. 2.4 MB compressed in total.
 |---|---|---|
 | Python symbols (from `ast` in Python, a tokenizer in JS): `end_line` and `exact` may differ. `name`, `kind`, `parent` and `line` must match. | JS has no `ast`. The start of a symbol is what refs and tours depend on; end lines only widen or narrow a highlight. Decided by Abhishek on Nov 26. | all with Python code |
 | Key order of `files`, `folders` and `modules`: JS objects list integer-like keys (`"1"`, `"2024"`) first, whatever order they were added in. | A JS object can't hold Python's order for such keys, and `JSON.parse` reorders them the same way. Consumers must not rely on key order. `moduleOrder(map)` in `web/src/scanner/scan.js` gives the modules in Python's order, and the test compares that. | crafted (`1/`, `2024/`) |
-| A symlink whose own name looks like a secret (`.envrc` → `README.md`): Python lists it in `skipped_secrets` when its target is inside the repo. JS lists it in `skipped_links` and never reads its target. | The secret guard comes before any inflate (AGENTS.md), so JS can't resolve the target. | none |
+| A symlink whose own name looks like a secret (`.envrc` → `README.md`): Python lists it in `skipped_secrets` when its target is inside the repo. JS lists it in `skipped_links` and never reads its target. | The secret guard comes before any inflate, so JS can't resolve the target. | none |
 | A symlink to a file *inside* the repo: Python follows it and lists the target's content under the link's path. JS lists it in `skipped_links`. | The contract says symlink entries are skipped, and a zip stores a link as its target path, not the file. Folder links are already in `skipped_links` in both scanners. | none (ripgrep's one link is a folder link and matches) |
 
 Tier 4 ports PathEval (`web/src/scanner/patheval.js`, from the token stream, no AST) and every
@@ -1449,7 +1449,7 @@ GitHub Issue, never as an edit.
 | Private-mode generation experiment (Nano writes explanations from a local folder) | `experiments/private-generation/` | Ashish | chat-builder |
 | Hybrid spike on-device runs (reported in Issues; `spike/` itself has no owner); the demo video | — | Ashish | — |
 | Tests | `web/test/<area>/` mirrors the owner of `web/src/<area>/` (e.g. `web/test/retrieval/` is Ashish's); `web/test/rules.test.js`, `web/test/scanner.test.js`, `web/test/build.test.js` are Abhishek's | per area | the area's agent |
-| Shared docs and templates: `plan.md`, `SPEC.md`, `AGENTS.md`, `.github/` | | both, through PRs | reviewer |
+| Shared docs and templates: `SPEC.md`, `.github/` | | both, through PRs | reviewer |
 
 ### Interfaces (A3)
 
@@ -1905,7 +1905,7 @@ them together.
 
 ### Schedule to the deadline
 
-`plan.md` has the day-by-day plan and the live status. In short:
+The schedule in short:
 - Thu Nov 26 and Fri Nov 27: core logic on both sides, against fakes.
 - Sat Nov 28: the real interface, with fakes swapped out and end-to-end runs.
 - Sun Nov 29: the video and the submission.

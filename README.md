@@ -1,120 +1,84 @@
 # Repo Walkthrough
 
-**The guided first day on any codebase.**
+**A guided, verified first day on any codebase.**
 
-Repo Walkthrough turns a GitHub repository into an ordered tour for newcomers:
-an import-graph path through the modules, plain-language explanations, every
-claim checked against real lines, and a chat that knows exactly which file is
-on screen. Code Wiki and DeepWiki answer "what is in this repo?" as a wiki.
-Repo Walkthrough is for the person who needs to understand it on day one — a
-tour a maintainer writes once and every reader follows. Use them together.
+[Live app](https://repo-walkthrough.web.app) · [Demo video](https://youtu.be/td7yP3jowkY) · [Chrome extension](https://github.com/Coding-Samurai110602/repo-walkthrough/releases/download/v1.0.0/repo-walkthrough-extension.zip)
 
-Built for the **Firebase #BuildHybridAI 2026** hackathon.
+[![Watch the demo](https://img.youtube.com/vi/td7yP3jowkY/maxresdefault.jpg)](https://youtu.be/td7yP3jowkY)
 
----
+## What it is
 
-## What it does
+Day one on an unfamiliar repository is slow: hundreds of files, and no idea where to
+start or how they fit together.
 
-1. A Chrome extension adds a button to every GitHub repo page. Click it to open the Studio for that repo and branch.
-2. The **Studio** downloads and scans the repo in the browser, then generates the walkthrough through Firebase AI Logic — live progress rings, a generation log with On-device / Cloud badges.
-3. The creator reorders stops and adds notes. One click publishes to Firestore with a shareable link.
-4. Readers open the link in the **Viewer**: module map, guided tours, code at the exact commit, and a hybrid chat. Once loaded the walkthrough works offline.
+Repo Walkthrough turns any GitHub repository into a guided, verified tour — an ordered
+path through the modules computed from the import graph, plain-language explanations
+with **every claim checked against real lines**, notes from someone who knows the code,
+and a chat that knows exactly which file is on screen. It comes as a **web app** (a
+Studio to create walkthroughs, a Viewer to read them) and a **Chrome extension** that
+adds a button to every GitHub repo page.
 
----
+All inference runs through **Firebase AI Logic**. The chat prefers **Gemini Nano
+on-device** in Chrome and falls back to **cloud Gemini** when Nano is unavailable or
+fails mid-stream; generation is cloud-only for quality. **Private mode** keeps questions
+on the reader's machine, **offline mode** answers from saved summaries, and every
+citation is **checked by code** before it becomes a link. Each answer carries an
+On-device / Cloud badge straight from the SDK's `inferenceSource`.
 
-## Firebase AI Logic: how we use hybrid inference
+Built on Firebase: **App Check** (reCAPTCHA Enterprise), **Remote Config**, **Firestore**, **Authentication**, and **Hosting**.
 
-Every AI call goes through `firebase/ai` with `GoogleAIBackend`. There are no Gemini API keys anywhere in the client code.
+## Screenshots
 
-| Phase | Where | Mode |
-|---|---|---|
-| Generation (Studio) | Cloud only (`ONLY_IN_CLOUD`) | Needs large context, structured output, tools — quality over speed |
-| Chat "here" questions | On-device first (`PREFER_ON_DEVICE`) | Answers about the lines on screen; stays on the reader's machine |
-| Chat "repo" questions via retrieval | On-device first | Layer 1 (structural facts) + Layer 2 (keyword search) keep the context small |
-| Chat multi-step repo questions | Cloud (Layer 3 answerer) | Function-calling over retrieval layers; too complex for Nano |
+![The Studio generating a walkthrough](docs/screenshots/studio-generating-3x2.jpg)
+*The Studio: one click from GitHub, then Gemini via Firebase AI Logic writes the walkthrough.*
 
-**Our own fallback:** `PREFER_ON_DEVICE` falls back to the cloud only when Nano is *unavailable*. If Nano throws mid-stream, the router retries in the cloud — the SDK does not do this automatically.
+![The module map](docs/screenshots/map-2d-3x2.jpg)
+*The map: arrows show what each file imports; the chat answers about the code on screen.*
 
-**Badges from the SDK:** every answer carries an **On-device** or **Cloud** badge sourced from `response.inferenceSource`, never inferred from the mode requested.
+![An on-device chat answer on a tour stop](docs/screenshots/chat-on-device-full.jpg)
+*A tour stop: exact lines highlighted, and an On-device answer from Gemini Nano.*
 
-**Remote Config:** model names and routing policy live in Firebase Remote Config — policy changes without redeploying.
+## Demo walkthroughs
 
-**App Check on every call.** `initializeAppCheck` runs before `getAI`, Firestore, or Auth are touched.
+- [google/leveldb](https://repo-walkthrough.web.app/w/EHnPlEEGVSKniL22yuFz) — C++ · Google's fast key-value storage library
+- [google/googletest](https://repo-walkthrough.web.app/w/QMtfg3LS9BbQJmDLgV3E) — C++ · Google's C++ testing and mocking framework
+- [openai/whisper](https://repo-walkthrough.web.app/w/OKMlXfbERob7SrJKsliI) — Python · Speech recognition: audio in, text out
+- [karpathy/llm.c](https://repo-walkthrough.web.app/w/3QEwXfo4fl6i7tMPunZc) — C/CUDA · Training GPT-2 in plain C
+- [Textualize/rich](https://repo-walkthrough.web.app/w/tUqQr5fY8NxgGsHvOuGw) — Python · Rich text and beautiful formatting in the terminal
 
----
+## Build and run
 
-## Setup
-
-### Prerequisites
-
-- Node.js 24.12 or newer (`node -v`)
-- Firebase CLI: `npm install -g firebase-tools`
-- A Firebase project with AI Logic, App Check (reCAPTCHA Enterprise), Firestore, and Auth enabled
-
-### Local development
+Prerequisites: **Node 24.12+** and the **Firebase CLI**.
 
 ```bash
 git clone https://github.com/Coding-Samurai110602/repo-walkthrough.git
 cd repo-walkthrough/web
 npm ci
-npm run dev          # Studio, Viewer and Library on http://localhost:5173/dev/
+npm run dev       # dev server on http://localhost:5173
+npm run build     # production build to web/dist
 ```
 
-The dev page loads the sample walkthrough without a Firebase project. For the full flow (Auth, Firestore, AI Logic) you need a Firebase project and App Check.
+A Firebase project is needed for the live app: **AI Logic**, **App Check** with
+reCAPTCHA Enterprise, **Firestore**, and **Authentication** (Hosting for deploys). See
+[docs/firebase-setup.md](docs/firebase-setup.md).
 
-### Running tests
+The Chrome extension:
+
+1. Download the [release zip](https://github.com/Coding-Samurai110602/repo-walkthrough/releases/download/v1.0.0/repo-walkthrough-extension.zip) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the unzipped folder.
+
+## Testing
 
 ```bash
 cd web
-npm test                                    # all unit tests (scanner, studio, viewer, library, rules skipped)
-JAVA_HOME=<jdk21> npm run test:rules        # Firestore rules against the emulator (needs JDK 21)
+npm test            # unit tests, the fakes, and a production build check
+npm run test:rules  # Firestore security rules against the emulator (needs JDK 21+)
 ```
 
-### Firestore rules
-
-```bash
-firebase emulators:start --only firestore   # start the emulator
-cd web && npm run test:rules                # 24 rules tests
-```
-
-### Chrome extension
-
-Load `extension/` as an unpacked extension in `chrome://extensions` → Developer mode → Load unpacked.
-
----
-
-## Repository layout
-
-```
-web/                  Vite app (Studio, Viewer, Library) — the Phase 2 product
-  src/firebase/       Firebase init, App Check, Auth, Remote Config
-  src/scanner/        JS scanner (repo map) running in a Web Worker
-  src/acquire/        Repo download: GitHub trees API and zip via extension
-  src/ai/             Generation core: limiter, quota, retries, cache, prompts, grounding
-  src/studio/         Studio page: generate, edit, publish to Firestore
-  src/viewer/         Viewer: Firestore data, ReaderLocation, offline copy
-  src/library/        Library: list, delete, drafts
-  src/data/           WalkthroughData loader (Firestore + IndexedDB)
-  src/answerer/       Layer 3 cloud answerer (function calling)
-  src/ondevice/       On-device wrapper (Ashish)
-  src/retrieval/      Layer 1–2 retrieval and retrieve() (Ashish)
-  src/chat/           Chat panel and router (Ashish)
-extension/            Manifest V3 Chrome extension
-walkthrough/          Phase 1 Python pipeline (frozen reference)
-spike/                Day-1 spikes (throwaway)
-```
-
----
-
-## What's next
-
-- Private-mode generation: Nano writes explanations from a local folder so private code never leaves the machine.
-- Cross-module flow traces with cloud function calling.
-- A vector database for semantic search (Firebase AI Logic has no embeddings today).
-- An MCP server.
-
----
+To try the on-device answers: use Chrome with the **"Prompt API for Gemini Nano"** flag
+enabled, open a walkthrough, and ask the chat a question. Turn Wi-Fi off, or switch on
+**Private mode**, to force answers to stay on-device.
 
 ## License
 
-Apache 2.0 — see [LICENSE](LICENSE).
+Apache-2.0 (see [LICENSE](LICENSE)).

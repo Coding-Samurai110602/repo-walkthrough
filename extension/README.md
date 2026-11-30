@@ -42,4 +42,4 @@ Tested in Chrome 158, loaded unpacked through CDP `Extensions.loadUnpacked`, sig
 - widths of 1280, 1024, 800, 600 and 400 px, where the button covers none of GitHub's controls;
 - the menu, and the zip handoff to an allowed page.
 
-Signed-in pages still need a manual check (see `plan.md` fix list).
+Signed-in pages still need a manual check.
