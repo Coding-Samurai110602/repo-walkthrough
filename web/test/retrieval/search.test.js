@@ -209,7 +209,7 @@ test("works when the network is gone: building and searching never fetch", async
   try {
     const data = await sampleWalkthrough();     // loaded from disk; the fetch stub would catch any network use
     const s = await buildSearchIndex(data);
-    assert.ok(s.search("vector store").length > 0);
+    assert.ok(s.search("binding").length > 0);
     assert.equal(fetched, 0);
   } finally { globalThis.fetch = realFetch; }
 });
@@ -303,8 +303,8 @@ test("drop-in for the fake in the Layer 3 toolbox", async () => {
 test("the sample: finds files, symbols and stops by their words", async () => {
   const s = await buildSearchIndex(await sampleWalkthrough());
   assert.ok(s.size > 100);
-  assert.ok(s.search("vector store", { kinds: ["file"] }).some(h => h.title.endsWith("vector_store.py")));
-  assert.ok(s.search("build graph", { kinds: ["symbol"] }).some(h => h.title === "build_graph"));
+  assert.ok(s.search("binding", { kinds: ["file"] }).some(h => h.title.endsWith("binding.go")));
+  assert.ok(s.search("struct validator", { kinds: ["symbol"] }).some(h => h.title === "StructValidator"));
   assert.ok(s.search("placeholder", { kinds: ["stop"] }).length > 0);
 });
 

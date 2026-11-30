@@ -1,17 +1,15 @@
 {
  "schema_version": 2,
- "module": "src/research_assistant/rag",
+ "module": "ginS",
  "folders": [
   {
-   "path": "src/research_assistant/rag",
-   "parent": "src/research_assistant",
+   "path": "ginS",
+   "parent": "",
    "subfolders": [],
    "files": [
-    "src/research_assistant/rag/__init__.py",
-    "src/research_assistant/rag/graph.py",
-    "src/research_assistant/rag/nodes.py",
-    "src/research_assistant/rag/prompts.py",
-    "src/research_assistant/rag/state.py"
+    "ginS/README.md",
+    "ginS/gins.go",
+    "ginS/gins_test.go"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -19,28 +17,41 @@
  ],
  "files": [
   {
-   "path": "src/research_assistant/rag/__init__.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 0,
-   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-   "explained": "full",
+   "path": "ginS/README.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 17,
+   "sha": "39e34ba5a617",
+   "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Gin Default Server",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "ginS/README.md",
+      "start_line": 1,
+      "end_line": 17
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
    "imported_by": [],
    "unresolved": [],
    "gotchas": []
   },
   {
-   "path": "src/research_assistant/rag/graph.py",
-   "language": "python",
+   "path": "ginS/gins.go",
+   "language": "go",
    "kind": "code",
-   "lines": 110,
-   "sha": "7a918e0b0bfc3e66c13b850885450d6362f92f40",
+   "lines": 164,
+   "sha": "d67f6d85e870",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -48,124 +59,131 @@
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "MIN_GRADED_CHUNKS",
-     "kind": "constant",
+     "name": "LoadHTMLGlob",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/graph.py",
+      "file": "ginS/gins.go",
+      "start_line": 20,
+      "end_line": 22
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "LoadHTMLFiles",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 25,
+      "end_line": 27
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "LoadHTMLFS",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 30,
+      "end_line": 32
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "SetHTMLTemplate",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 35,
+      "end_line": 37
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NoRoute",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 40,
+      "end_line": 42
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NoMethod",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 45,
+      "end_line": 47
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Group",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
       "start_line": 51,
-      "end_line": 51
+      "end_line": 53
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_should_retry_or_generate",
+     "name": "Handle",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/graph.py",
-      "start_line": 54,
-      "end_line": 65
+      "file": "ginS/gins.go",
+      "start_line": 56,
+      "end_line": 58
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_increment_retry",
+     "name": "POST",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/graph.py",
-      "start_line": 68,
-      "end_line": 70
+      "file": "ginS/gins.go",
+      "start_line": 61,
+      "end_line": 63
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "build_graph",
+     "name": "GET",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/graph.py",
-      "start_line": 73,
-      "end_line": 99
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "get_compiled_graph",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/rag/graph.py",
-      "start_line": 106,
-      "end_line": 110
-     },
-     "plain": "",
-     "technical": ""
-    }
-   ],
-   "imports": [
-    "src/research_assistant/config.py",
-    "src/research_assistant/rag/nodes.py",
-    "src/research_assistant/rag/state.py"
-   ],
-   "imported_by": [
-    "src/research_assistant/core.py",
-    "tests/test_graph.py"
-   ],
-   "unresolved": [
-    {
-     "spec": "__future__",
-     "line": 35,
-     "reason": "system"
-    },
-    {
-     "spec": "typing",
-     "line": 37,
-     "reason": "system"
-    },
-    {
-     "spec": "langgraph.graph",
-     "line": 39,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/rag/nodes.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 273,
-   "sha": "6f47313a5eca8d0f7eb8229d7a64e0511331b984",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [
-    {
-     "name": "_get_llm",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 38,
+      "file": "ginS/gins.go",
+      "start_line": 66,
       "end_line": 68
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_get_embed_fn",
+     "name": "QUERY",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
+      "file": "ginS/gins.go",
       "start_line": 71,
       "end_line": 73
      },
@@ -173,167 +191,216 @@
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_parse_json_field",
+     "name": "DELETE",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
+      "file": "ginS/gins.go",
       "start_line": 76,
+      "end_line": 78
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "PATCH",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 81,
       "end_line": 83
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_parse_json",
+     "name": "PUT",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
+      "file": "ginS/gins.go",
       "start_line": 86,
-      "end_line": 91
+      "end_line": 88
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "_extract_content",
+     "name": "OPTIONS",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 94,
-      "end_line": 118
+      "file": "ginS/gins.go",
+      "start_line": 91,
+      "end_line": 93
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "analyze_query",
+     "name": "HEAD",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 123,
-      "end_line": 145
+      "file": "ginS/gins.go",
+      "start_line": 96,
+      "end_line": 98
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "retrieve",
+     "name": "Any",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 150,
-      "end_line": 172
+      "file": "ginS/gins.go",
+      "start_line": 101,
+      "end_line": 103
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "grade_relevance",
+     "name": "StaticFile",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 177,
-      "end_line": 190
+      "file": "ginS/gins.go",
+      "start_line": 106,
+      "end_line": 108
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "generate",
+     "name": "Static",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 195,
-      "end_line": 251
+      "file": "ginS/gins.go",
+      "start_line": 117,
+      "end_line": 119
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "check_groundedness",
+     "name": "StaticFS",
      "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 256,
-      "end_line": 273
+      "file": "ginS/gins.go",
+      "start_line": 122,
+      "end_line": 124
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Use",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 129,
+      "end_line": 131
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Routes",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 134,
+      "end_line": 136
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Run",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 141,
+      "end_line": 143
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "RunTLS",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 148,
+      "end_line": 150
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "RunUnix",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 155,
+      "end_line": 157
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "RunFd",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins.go",
+      "start_line": 162,
+      "end_line": 164
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     }
    ],
    "imports": [
-    "src/research_assistant/config.py",
-    "src/research_assistant/db/vector_store.py",
-    "src/research_assistant/rag/prompts.py",
-    "src/research_assistant/rag/state.py"
+    "gin.go",
+    "routergroup.go"
    ],
-   "imported_by": [
-    "src/research_assistant/rag/graph.py",
-    "tests/test_graph.py"
-   ],
+   "imported_by": [],
    "unresolved": [
     {
-     "spec": "__future__",
-     "line": 15,
+     "spec": "html/template",
+     "line": 8,
      "reason": "system"
     },
     {
-     "spec": "functools",
-     "line": 17,
+     "spec": "net/http",
+     "line": 9,
      "reason": "system"
     },
     {
-     "spec": "json",
-     "line": 18,
+     "spec": "sync",
+     "line": 10,
      "reason": "system"
-    },
-    {
-     "spec": "re",
-     "line": 19,
-     "reason": "system"
-    },
-    {
-     "spec": "typing",
-     "line": 20,
-     "reason": "system"
-    },
-    {
-     "spec": "langchain_core.language_models",
-     "line": 22,
-     "reason": "external"
-    },
-    {
-     "spec": "sqlalchemy.orm",
-     "line": 23,
-     "reason": "external"
-    },
-    {
-     "spec": "langchain_openai",
-     "line": 63,
-     "reason": "external"
-    },
-    {
-     "spec": "langchain_anthropic",
-     "line": 57,
-     "reason": "external"
     }
    ],
    "gotchas": []
   },
   {
-   "path": "src/research_assistant/rag/prompts.py",
-   "language": "python",
+   "path": "ginS/gins_test.go",
+   "language": "go",
    "kind": "code",
-   "lines": 92,
-   "sha": "ddf77a05ffa4a8175305a0d0ba93977c56593f1e",
+   "lines": 259,
+   "sha": "7f432240eae3",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -341,149 +408,276 @@
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "QUERY_ANALYSIS_PROMPT",
-     "kind": "constant",
+     "name": "TestUse",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/prompts.py",
-      "start_line": 8,
-      "end_line": 24
+      "file": "ginS/gins_test.go",
+      "start_line": 164,
+      "end_line": 181
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "QUERY_REWRITE_PROMPT",
-     "kind": "constant",
+     "name": "TestRoutes",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/prompts.py",
-      "start_line": 26,
-      "end_line": 43
+      "file": "ginS/gins_test.go",
+      "start_line": 206,
+      "end_line": 220
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "RELEVANCE_GRADING_PROMPT",
-     "kind": "constant",
+     "name": "TestGroup",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/prompts.py",
-      "start_line": 45,
-      "end_line": 56
+      "file": "ginS/gins_test.go",
+      "start_line": 150,
+      "end_line": 162
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "GENERATION_PROMPT",
-     "kind": "constant",
+     "name": "TestGET",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/prompts.py",
-      "start_line": 58,
-      "end_line": 81
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "GROUNDEDNESS_PROMPT",
-     "kind": "constant",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/rag/prompts.py",
-      "start_line": 83,
-      "end_line": 92
-     },
-     "plain": "",
-     "technical": ""
-    }
-   ],
-   "imports": [],
-   "imported_by": [
-    "src/research_assistant/rag/nodes.py"
-   ],
-   "unresolved": [
-    {
-     "spec": "langchain_core.prompts",
-     "line": 6,
-     "reason": "external"
-    }
-   ],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/rag/state.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 61,
-   "sha": "635cfbf84e664c424194e597c9e80b40c0fac84b",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [
-    {
-     "name": "RetrievedChunk",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/rag/state.py",
-      "start_line": 10,
-      "end_line": 18
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    },
-    {
-     "name": "Citation",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/rag/state.py",
+      "file": "ginS/gins_test.go",
       "start_line": 21,
-      "end_line": 27
+      "end_line": 32
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "GraphState",
-     "kind": "class",
+     "name": "TestQUERY",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/rag/state.py",
-      "start_line": 30,
-      "end_line": 61
+      "file": "ginS/gins_test.go",
+      "start_line": 34,
+      "end_line": 45
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestPOST",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 47,
+      "end_line": 58
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestPUT",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 60,
+      "end_line": 71
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestDELETE",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 73,
+      "end_line": 84
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestPATCH",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 86,
+      "end_line": 97
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestOPTIONS",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 99,
+      "end_line": 110
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestAny",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 124,
+      "end_line": 135
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestHandle",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 137,
+      "end_line": 148
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestNoRoute",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 183,
+      "end_line": 194
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestHEAD",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 112,
+      "end_line": 122
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestStaticFS",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 250,
+      "end_line": 259
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestNoMethod",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 196,
+      "end_line": 204
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestStaticFile",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 230,
+      "end_line": 238
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestStatic",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 240,
+      "end_line": 248
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "TestSetHTMLTemplate",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 222,
+      "end_line": 228
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "init",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "ginS/gins_test.go",
+      "start_line": 17,
+      "end_line": 19
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     }
    ],
-   "imports": [],
-   "imported_by": [
-    "src/research_assistant/core.py",
-    "src/research_assistant/rag/graph.py",
-    "src/research_assistant/rag/nodes.py",
-    "tests/test_graph.py"
+   "imports": [
+    "context.go",
+    "mode.go",
+    "routergroup.go"
    ],
+   "imported_by": [],
    "unresolved": [
     {
-     "spec": "__future__",
-     "line": 3,
+     "spec": "html/template",
+     "line": 8,
      "reason": "system"
     },
     {
-     "spec": "typing",
-     "line": 5,
+     "spec": "net/http",
+     "line": 9,
      "reason": "system"
     },
     {
-     "spec": "typing_extensions",
-     "line": 7,
+     "spec": "net/http/httptest",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "testing",
+     "line": 11,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/stretchr/testify/assert",
+     "line": 14,
      "reason": "external"
     }
    ],
@@ -492,8 +686,8 @@
  ],
  "tour": {
   "kind": "module",
-  "module": "src/research_assistant/rag",
-  "title": "Tour of src/research_assistant/rag",
+  "module": "ginS",
+  "title": "Tour of ginS",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -501,120 +695,71 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/rag/graph.py",
+     "file": "ginS/gins.go",
+     "start_line": 20,
+     "end_line": 22
+    },
+    "symbol": "LoadHTMLGlob",
+    "module": "ginS",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "ginS/gins_test.go",
+     "start_line": 164,
+     "end_line": 181
+    },
+    "symbol": "TestUse",
+    "module": "ginS",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "ginS/README.md",
      "start_line": 1,
-     "end_line": 80
+     "end_line": 17
     },
-    "symbol": null,
-    "module": "src/research_assistant/rag",
+    "symbol": "Gin Default Server",
+    "module": "ginS",
     "check": "unchecked",
     "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "src/research_assistant/rag/state.py",
-     "start_line": 21,
-     "end_line": 27
-    },
-    "symbol": "Citation",
-    "module": "src/research_assistant/rag",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "src/research_assistant/rag/nodes.py",
-     "start_line": 38,
-     "end_line": 68
-    },
-    "symbol": "_get_llm",
-    "module": "src/research_assistant/rag",
-    "check": "unchecked",
-    "check_reason": null
-   },
-   {
-    "title": "Placeholder stop title",
-    "explanation": "Placeholder: this stop has no real explanation in the sample.",
-    "technical": "Placeholder technical note.",
-    "ref": {
-     "file": "src/research_assistant/rag/prompts.py",
-     "start_line": 26,
-     "end_line": 43
-    },
-    "symbol": "QUERY_REWRITE_PROMPT",
-    "module": "src/research_assistant/rag",
-    "check": "failed",
-    "check_reason": "Example reason: the cited lines do not show what the stop claims. (Sample data, not a real check.)"
    }
   ],
   "also_in_module": []
  },
  "file_edges": [
   {
-   "from": "src/research_assistant/core.py",
-   "to": "src/research_assistant/rag/graph.py",
-   "external_module": "src/research_assistant"
+   "from": "ginS/gins.go",
+   "to": "gin.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/core.py",
-   "to": "src/research_assistant/rag/state.py",
-   "external_module": "src/research_assistant"
+   "from": "ginS/gins.go",
+   "to": "routergroup.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/rag/graph.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant"
+   "from": "ginS/gins_test.go",
+   "to": "context.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/rag/graph.py",
-   "to": "src/research_assistant/rag/nodes.py",
-   "external_module": null
+   "from": "ginS/gins_test.go",
+   "to": "mode.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/rag/graph.py",
-   "to": "src/research_assistant/rag/state.py",
-   "external_module": null
-  },
-  {
-   "from": "src/research_assistant/rag/nodes.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant"
-  },
-  {
-   "from": "src/research_assistant/rag/nodes.py",
-   "to": "src/research_assistant/db/vector_store.py",
-   "external_module": "src/research_assistant/db"
-  },
-  {
-   "from": "src/research_assistant/rag/nodes.py",
-   "to": "src/research_assistant/rag/prompts.py",
-   "external_module": null
-  },
-  {
-   "from": "src/research_assistant/rag/nodes.py",
-   "to": "src/research_assistant/rag/state.py",
-   "external_module": null
-  },
-  {
-   "from": "tests/test_graph.py",
-   "to": "src/research_assistant/rag/graph.py",
-   "external_module": "tests"
-  },
-  {
-   "from": "tests/test_graph.py",
-   "to": "src/research_assistant/rag/nodes.py",
-   "external_module": "tests"
-  },
-  {
-   "from": "tests/test_graph.py",
-   "to": "src/research_assistant/rag/state.py",
-   "external_module": "tests"
+   "from": "ginS/gins_test.go",
+   "to": "routergroup.go",
+   "external_module": "(root)"
   }
  ]
 }

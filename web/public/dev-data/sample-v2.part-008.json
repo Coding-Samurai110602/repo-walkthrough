@@ -1,22 +1,42 @@
 {
  "schema_version": 2,
- "module": "src/research_assistant",
+ "module": ".github",
  "folders": [
   {
-   "path": "src/research_assistant",
-   "parent": "src",
+   "path": ".github",
+   "parent": "",
    "subfolders": [
-    "src/research_assistant/api",
-    "src/research_assistant/db",
-    "src/research_assistant/eval",
-    "src/research_assistant/ingestion",
-    "src/research_assistant/mcp_server",
-    "src/research_assistant/rag"
+    ".github/ISSUE_TEMPLATE",
+    ".github/workflows"
    ],
    "files": [
-    "src/research_assistant/__init__.py",
-    "src/research_assistant/config.py",
-    "src/research_assistant/core.py"
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/dependabot.yml"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": ".github/ISSUE_TEMPLATE",
+   "parent": ".github",
+   "subfolders": [],
+   "files": [
+    ".github/ISSUE_TEMPLATE/bug-report.yaml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/ISSUE_TEMPLATE/feature-request.yaml"
+   ],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": ".github/workflows",
+   "parent": ".github",
+   "subfolders": [],
+   "files": [
+    ".github/workflows/codeql.yml",
+    ".github/workflows/gin.yml",
+    ".github/workflows/goreleaser.yml",
+    ".github/workflows/trivy-scan.yml"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -24,180 +44,508 @@
  ],
  "files": [
   {
-   "path": "src/research_assistant/__init__.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 0,
-   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-   "explained": "full",
+   "path": ".github/PULL_REQUEST_TEMPLATE.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 10,
+   "sha": "97304a68d2e3",
+   "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
-   "symbols": [],
+   "symbols": [
+    {
+     "name": "Pull Request Checklist",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/PULL_REQUEST_TEMPLATE.md",
+      "start_line": 1,
+      "end_line": 10
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
    "imports": [],
    "imported_by": [],
    "unresolved": [],
    "gotchas": []
   },
   {
-   "path": "src/research_assistant/config.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 56,
-   "sha": "5cff2e8b94b02a773f6ead7274f453e346ba3a92",
-   "explained": "full",
+   "path": ".github/dependabot.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 14,
+   "sha": "15092d9f839e",
+   "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "Settings",
-     "kind": "class",
+     "name": "updates",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/config.py",
-      "start_line": 6,
-      "end_line": 46
+      "file": ".github/dependabot.yml",
+      "start_line": 2,
+      "end_line": 14
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "database_url",
-     "kind": "method",
-     "parent": "Settings",
+     "name": "version",
+     "kind": "section",
+     "parent": null,
      "ref": {
-      "file": "src/research_assistant/config.py",
-      "start_line": 17,
-      "end_line": 21
+      "file": ".github/dependabot.yml",
+      "start_line": 1,
+      "end_line": 1
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     }
    ],
    "imports": [],
-   "imported_by": [
-    "src/research_assistant/db/vector_store.py",
-    "src/research_assistant/eval/run_eval.py",
-    "src/research_assistant/ingestion/arxiv_client.py",
-    "src/research_assistant/mcp_server/server.py",
-    "src/research_assistant/rag/graph.py",
-    "src/research_assistant/rag/nodes.py",
-    "tests/test_graph.py"
-   ],
-   "unresolved": [
-    {
-     "spec": "os",
-     "line": 1,
-     "reason": "system"
-    },
-    {
-     "spec": "pydantic_settings",
-     "line": 3,
-     "reason": "external"
-    }
-   ],
+   "imported_by": [],
+   "unresolved": [],
    "gotchas": []
   },
   {
-   "path": "src/research_assistant/core.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 125,
-   "sha": "ef36c4af7fd791c4e2edabe467b6e9a880af4d5c",
-   "explained": "full",
+   "path": ".github/ISSUE_TEMPLATE/bug-report.yaml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 60,
+   "sha": "c4e3de1a3723",
+   "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "RAGResponse",
-     "kind": "class",
+     "name": "body",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/core.py",
-      "start_line": 21,
-      "end_line": 30
+      "file": ".github/ISSUE_TEMPLATE/bug-report.yaml",
+      "start_line": 4,
+      "end_line": 60
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "PaperSummary",
-     "kind": "class",
+     "name": "name",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/core.py",
-      "start_line": 34,
-      "end_line": 40
+      "file": ".github/ISSUE_TEMPLATE/bug-report.yaml",
+      "start_line": 1,
+      "end_line": 1
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "answer_question",
-     "kind": "function",
+     "name": "description",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/core.py",
-      "start_line": 43,
-      "end_line": 107
+      "file": ".github/ISSUE_TEMPLATE/bug-report.yaml",
+      "start_line": 2,
+      "end_line": 2
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "list_ingested_papers",
-     "kind": "function",
+     "name": "labels",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/core.py",
-      "start_line": 110,
-      "end_line": 125
+      "file": ".github/ISSUE_TEMPLATE/bug-report.yaml",
+      "start_line": 3,
+      "end_line": 3
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     }
    ],
-   "imports": [
-    "src/research_assistant/db/vector_store.py",
-    "src/research_assistant/rag/graph.py",
-    "src/research_assistant/rag/state.py"
-   ],
-   "imported_by": [
-    "src/research_assistant/api/routes.py",
-    "src/research_assistant/eval/run_eval.py",
-    "src/research_assistant/mcp_server/server.py",
-    "tests/test_api.py",
-    "tests/test_mcp_server.py"
-   ],
-   "unresolved": [
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".github/ISSUE_TEMPLATE/config.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 11,
+   "sha": "f90cfa5cf0a5",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
     {
-     "spec": "__future__",
-     "line": 9,
-     "reason": "system"
+     "name": "contact_links",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/ISSUE_TEMPLATE/config.yml",
+      "start_line": 2,
+      "end_line": 11
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "spec": "dataclasses",
-     "line": 11,
-     "reason": "system"
-    },
-    {
-     "spec": "sqlalchemy.orm",
-     "line": 13,
-     "reason": "external"
+     "name": "blank_issues_enabled",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/ISSUE_TEMPLATE/config.yml",
+      "start_line": 1,
+      "end_line": 1
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     }
    ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".github/ISSUE_TEMPLATE/feature-request.yaml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 18,
+   "sha": "6bd55f8413ca",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "body",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/ISSUE_TEMPLATE/feature-request.yaml",
+      "start_line": 4,
+      "end_line": 18
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "name",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/ISSUE_TEMPLATE/feature-request.yaml",
+      "start_line": 1,
+      "end_line": 1
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "description",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/ISSUE_TEMPLATE/feature-request.yaml",
+      "start_line": 2,
+      "end_line": 2
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "labels",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/ISSUE_TEMPLATE/feature-request.yaml",
+      "start_line": 3,
+      "end_line": 3
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".github/workflows/codeql.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 49,
+   "sha": "a9d17db43e04",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "jobs",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/codeql.yml",
+      "start_line": 17,
+      "end_line": 49
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "on",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/codeql.yml",
+      "start_line": 8,
+      "end_line": 15
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "name",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/codeql.yml",
+      "start_line": 6,
+      "end_line": 6
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".github/workflows/gin.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 87,
+   "sha": "0decf9ca9e7b",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "jobs",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/gin.yml",
+      "start_line": 14,
+      "end_line": 87
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "on",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/gin.yml",
+      "start_line": 3,
+      "end_line": 9
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "permissions",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/gin.yml",
+      "start_line": 11,
+      "end_line": 12
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "name",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/gin.yml",
+      "start_line": 1,
+      "end_line": 1
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".github/workflows/goreleaser.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 36,
+   "sha": "81d5156718c9",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "jobs",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/goreleaser.yml",
+      "start_line": 11,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "on",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/goreleaser.yml",
+      "start_line": 3,
+      "end_line": 6
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "permissions",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/goreleaser.yml",
+      "start_line": 8,
+      "end_line": 9
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "name",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/goreleaser.yml",
+      "start_line": 1,
+      "end_line": 1
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
+   "gotchas": []
+  },
+  {
+   "path": ".github/workflows/trivy-scan.yml",
+   "language": "yaml",
+   "kind": "config",
+   "lines": 56,
+   "sha": "013c630a3d5a",
+   "explained": "summary",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "jobs",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/trivy-scan.yml",
+      "start_line": 19,
+      "end_line": 56
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "on",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/trivy-scan.yml",
+      "start_line": 3,
+      "end_line": 13
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "permissions",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/trivy-scan.yml",
+      "start_line": 15,
+      "end_line": 17
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "name",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": ".github/workflows/trivy-scan.yml",
+      "start_line": 1,
+      "end_line": 1
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
    "gotchas": []
   }
  ],
  "tour": {
   "kind": "module",
-  "module": "src/research_assistant",
-  "title": "Tour of src/research_assistant",
+  "module": ".github",
+  "title": "Tour of .github",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -205,12 +553,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/config.py",
-     "start_line": 6,
-     "end_line": 46
+     "file": ".github/ISSUE_TEMPLATE/bug-report.yaml",
+     "start_line": 4,
+     "end_line": 60
     },
-    "symbol": "Settings",
-    "module": "src/research_assistant",
+    "symbol": "body",
+    "module": ".github",
     "check": "unchecked",
     "check_reason": null
    },
@@ -219,93 +567,115 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/core.py",
-     "start_line": 21,
-     "end_line": 30
+     "file": ".github/ISSUE_TEMPLATE/config.yml",
+     "start_line": 2,
+     "end_line": 11
     },
-    "symbol": "RAGResponse",
-    "module": "src/research_assistant",
+    "symbol": "contact_links",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/ISSUE_TEMPLATE/feature-request.yaml",
+     "start_line": 4,
+     "end_line": 18
+    },
+    "symbol": "body",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/PULL_REQUEST_TEMPLATE.md",
+     "start_line": 1,
+     "end_line": 10
+    },
+    "symbol": "Pull Request Checklist",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/dependabot.yml",
+     "start_line": 2,
+     "end_line": 14
+    },
+    "symbol": "updates",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/workflows/codeql.yml",
+     "start_line": 17,
+     "end_line": 49
+    },
+    "symbol": "jobs",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/workflows/gin.yml",
+     "start_line": 14,
+     "end_line": 87
+    },
+    "symbol": "jobs",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/workflows/goreleaser.yml",
+     "start_line": 11,
+     "end_line": 36
+    },
+    "symbol": "jobs",
+    "module": ".github",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": ".github/workflows/trivy-scan.yml",
+     "start_line": 19,
+     "end_line": 56
+    },
+    "symbol": "jobs",
+    "module": ".github",
     "check": "unchecked",
     "check_reason": null
    }
   ],
   "also_in_module": []
  },
- "file_edges": [
-  {
-   "from": "src/research_assistant/core.py",
-   "to": "src/research_assistant/db/vector_store.py",
-   "external_module": "src/research_assistant/db"
-  },
-  {
-   "from": "src/research_assistant/core.py",
-   "to": "src/research_assistant/rag/graph.py",
-   "external_module": "src/research_assistant/rag"
-  },
-  {
-   "from": "src/research_assistant/core.py",
-   "to": "src/research_assistant/rag/state.py",
-   "external_module": "src/research_assistant/rag"
-  },
-  {
-   "from": "src/research_assistant/api/routes.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "src/research_assistant/api"
-  },
-  {
-   "from": "src/research_assistant/db/vector_store.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant/db"
-  },
-  {
-   "from": "src/research_assistant/eval/run_eval.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant/eval"
-  },
-  {
-   "from": "src/research_assistant/eval/run_eval.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "src/research_assistant/eval"
-  },
-  {
-   "from": "src/research_assistant/ingestion/arxiv_client.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant/ingestion"
-  },
-  {
-   "from": "src/research_assistant/mcp_server/server.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant/mcp_server"
-  },
-  {
-   "from": "src/research_assistant/mcp_server/server.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "src/research_assistant/mcp_server"
-  },
-  {
-   "from": "src/research_assistant/rag/graph.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant/rag"
-  },
-  {
-   "from": "src/research_assistant/rag/nodes.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant/rag"
-  },
-  {
-   "from": "tests/test_api.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "tests"
-  },
-  {
-   "from": "tests/test_graph.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "tests"
-  },
-  {
-   "from": "tests/test_mcp_server.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "tests"
-  }
- ]
+ "file_edges": []
 }

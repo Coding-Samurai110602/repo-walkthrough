@@ -3,8 +3,8 @@
 export const __RW_FAKE__ = "location";
 
 const BLANK = {
-  walkthrough: "sample", repo: "Coding-Samurai110602/research-assistant-rag",
-  commit: "0e7816af0682a4d3bb978965ceb5071528abe3db", view: "map",
+  walkthrough: "sample", repo: "gin-gonic/gin",
+  commit: "0f09c3a9b4626d9fe9979cf4d0521d6ae32ab646", view: "map",
   module: null, folder: null, file: null, symbol: null, tour: null, visible: null,
 };
 let current = { ...BLANK };

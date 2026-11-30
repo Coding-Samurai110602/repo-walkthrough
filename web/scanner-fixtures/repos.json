@@ -13,9 +13,7 @@
   {"name": "gson", "source": "google/gson"},
   {"name": "kotlinpoet", "source": "square/kotlinpoet"},
   {"name": "libuv", "source": "libuv/libuv"},
-  {"name": "MediatR", "source": "jbogard/MediatR"},
   {"name": "rack", "source": "rack/rack"},
-  {"name": "research-assistant-rag", "source": "Coding-Samurai110602/research-assistant-rag"},
   {"name": "ripgrep", "source": "BurntSushi/ripgrep"},
   {"name": "Slim", "source": "slimphp/Slim"},
   {"name": "taxonomy", "source": "shadcn-ui/taxonomy"}
