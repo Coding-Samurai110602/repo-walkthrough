@@ -11,7 +11,7 @@ import { fakesRequested } from "../src/fakes/use.js";
 import { AnswerError } from "../src/ai/errors.js";
 import { checkCitation } from "../src/ai/grounding.js";
 
-const FIXTURES = ["cobra", "django", "research-assistant-rag", "taxonomy", "libuv"];
+const FIXTURES = ["cobra", "django", "taxonomy", "libuv"];
 
 for (const name of FIXTURES) {
   test(`walkthroughFromMap(${name}) keeps every file, symbol and edge of the map`, async () => {
@@ -37,10 +37,10 @@ for (const name of FIXTURES) {
   });
 }
 
-test("the sample loads with its 14 modules and lazily cached parts", async () => {
+test("the sample loads with its 10 modules and lazily cached parts", async () => {
   const data = await sampleWalkthrough();
   assert.equal(data.id, "sample");
-  assert.equal(data.index.modules.length, 14);
+  assert.equal(data.index.modules.length, 10);
   const a = await data.part(data.index.parts[0].module);
   assert.equal(a, await data.part(data.index.parts[0].module), "parts are cached");
   await assert.rejects(data.part("no/such/module"));
@@ -84,10 +84,10 @@ test("fake Layer 2 finds by note text, filters by module and kind", async () => 
 test("fake answerer cites real lines, and fails on request", async () => {
   const data = await sampleWalkthrough();
   configureFakeAnswerer({ delayMs: 5, fail: null });
-  const loc = { ...getLocation(), file: "tests/test_api.py" };
-  const a = await answerWithTools("what does this test?", loc, { data });
+  const loc = { ...getLocation(), file: "binding/binding.go" };
+  const a = await answerWithTools("what does this file do?", loc, { data });
   assert.equal(a.source, "in_cloud");
-  assert.equal(a.citations[0].file, "tests/test_api.py");
+  assert.equal(a.citations[0].file, "binding/binding.go");
   assert.equal((await checkCitation(a.citations[0], data)).verified, true);
   configureFakeAnswerer({ fail: "daily_quota" });
   await assert.rejects(answerWithTools("x", loc, { data }), e => e instanceof AnswerError && e.kind === "daily_quota");

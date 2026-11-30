@@ -1,7 +1,7 @@
 # web/: the Phase 2 app
 
-Studio, Viewer and chat on Firebase AI Logic. Start with [../plan.md](../plan.md). The
-contract is [../SPEC.md](../SPEC.md), "Phase 2" and "Interfaces (A3)".
+Studio, Viewer and chat on Firebase AI Logic. The contract is
+[../SPEC.md](../SPEC.md), "Phase 2" and "Interfaces (A3)".
 
 ```bash
 npm ci                 # Node 24.12+ (Firebase 13 declares it)

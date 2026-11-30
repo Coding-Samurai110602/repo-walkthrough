@@ -1,106 +1,82 @@
 {
  "schema_version": 2,
- "repo": "research-assistant-rag",
- "source": "Coding-Samurai110602/research-assistant-rag",
+ "repo": "gin",
+ "source": "gin-gonic/gin",
  "visibility": "public",
- "commit": "0e7816af0682a4d3bb978965ceb5071528abe3db",
+ "commit": "0f09c3a9b4626d9fe9979cf4d0521d6ae32ab646",
  "generated_at": "2026-11-21T08:43:27Z",
  "model": "sample (placeholder text)",
  "stats": {
-  "files_explained": 52,
-  "files_summarized": 21,
-  "files_skipped": 3,
-  "folders": 20,
-  "modules": 14,
-  "module_tours": 14,
-  "flows": 6,
-  "unsupported_stops": 1,
+  "files_explained": 102,
+  "files_summarized": 24,
+  "files_skipped": 2,
+  "folders": 17,
+  "modules": 10,
+  "module_tours": 10,
+  "flows": 2,
+  "unsupported_stops": 2,
   "tokens": 31920,
   "seconds": 29.9
  },
- "tree": ".env.example\n.github/\n  workflows/\n    ci.yml\n.gitignore\nDockerfile.api\nDockerfile.mcp\nPROGRESS.md\nREADME.md\ndata/\n  metadata.json\ndocker-compose.yml\nfrontend/\n  .env.example\n  .gitignore\n  index.html\n  package-lock.json\n  package.json\n  public/\n    eval_summary.json\n  src/\n    App.css\n    App.jsx\n    api.js\n    components/\n      Chat.jsx\n      EvalPanel.jsx\n      Papers.jsx\n    index.css\n    main.jsx\n  vite.config.js\ninfra/\n  terraform/\n    .gitignore\n    .terraform.lock.hcl\n    README.md\n    alb.tf\n    ecr.tf\n    ecs.tf\n    iam.tf\n    network.tf\n    outputs.tf\n    rds.tf\n    security.tf\n    ssm.tf\n    terraform.tfvars.example\n    variables.tf\n    versions.tf\npyproject.toml\nscripts/\n  run_ingestion.sh\n  setup_db.sh\nsrc/\n  research_assistant/\n    __init__.py\n    api/\n      __init__.py\n      main.py\n      routes.py\n    config.py\n    core.py\n    db/\n      __init__.py\n      models.py\n      schema.sql\n      vector_store.py\n    eval/\n      __init__.py\n      eval_report.md\n      eval_report_PRECHUNKFIX.md\n      eval_report_template.md\n      qa_dataset.json\n      run_eval.py\n    ingestion/\n      __init__.py\n      arxiv_client.py\n      chunker.py\n      pdf_parser.py\n    mcp_server/\n      __init__.py\n      server.py\n    rag/\n      __init__.py\n      graph.py\n      nodes.py\n      prompts.py\n      state.py\ntests/\n  __init__.py\n  test_api.py\n  test_chunker.py\n  test_graph.py\n  test_mcp_server.py\n  test_vector_store.py\nuv.lock",
+ "tree": ".github/\n  ISSUE_TEMPLATE/\n    bug-report.yaml\n    config.yml\n    feature-request.yaml\n  PULL_REQUEST_TEMPLATE.md\n  dependabot.yml\n  workflows/\n    codeql.yml\n    gin.yml\n    goreleaser.yml\n    trivy-scan.yml\n.gitignore\n.golangci.yml\n.goreleaser.yaml\nBENCHMARKS.md\nCHANGELOG.md\nCODE_OF_CONDUCT.md\nCONTRIBUTING.md\nLICENSE\nMakefile\nREADME.md\nauth.go\nauth_test.go\nbenchmarks_test.go\nbinding/\n  binding.go\n  binding_msgpack_test.go\n  binding_nomsgpack.go\n  binding_test.go\n  bson.go\n  default_validator.go\n  default_validator_benchmark_test.go\n  default_validator_test.go\n  form.go\n  form_mapping.go\n  form_mapping_benchmark_test.go\n  form_mapping_test.go\n  header.go\n  json.go\n  json_test.go\n  msgpack.go\n  msgpack_test.go\n  multipart_form_mapping.go\n  multipart_form_mapping_test.go\n  plain.go\n  protobuf.go\n  query.go\n  toml.go\n  toml_test.go\n  uri.go\n  validate_test.go\n  xml.go\n  xml_test.go\n  yaml.go\n  yaml_test.go\ncodec/\n  json/\n    api.go\n    go_json.go\n    json.go\n    jsoniter.go\n    sonic.go\ncodecov.yml\ncontext.go\ncontext_appengine.go\ncontext_file_test.go\ncontext_test.go\ndebug.go\ndebug_test.go\ndeprecated.go\ndeprecated_test.go\ndoc.go\ndocs/\n  doc.md\nerrors.go\nerrors_test.go\nexamples/\n  README.md\nfs.go\nfs_test.go\ngin.go\nginS/\n  README.md\n  gins.go\n  gins_test.go\ngin_integration_test.go\ngin_test.go\ngithubapi_test.go\ngo.mod\ngo.sum\ninternal/\n  bytesconv/\n    bytesconv.go\n    bytesconv_test.go\n  fs/\n    fs.go\n    fs_test.go\nlogger.go\nlogger_test.go\nmiddleware_test.go\nmode.go\nmode_test.go\npath.go\npath_test.go\nrecovery.go\nrecovery_test.go\nrender/\n  bson.go\n  data.go\n  html.go\n  json.go\n  msgpack.go\n  pdf.go\n  protobuf.go\n  reader.go\n  reader_test.go\n  redirect.go\n  render.go\n  render_msgpack_test.go\n  render_test.go\n  text.go\n  toml.go\n  xml.go\n  yaml.go\nresponse_writer.go\nresponse_writer_test.go\nroutergroup.go\nroutergroup_test.go\nroutes_test.go\ntest_helpers.go\ntestdata/\n  protoexample/\n    test.pb.go\n    test.proto\n  template/\n    hello.tmpl\n    raw.tmpl\n  test_file.txt\ntree.go\ntree_test.go\nutils.go\nutils_test.go\nversion.go",
  "graph": {
   "nodes": [
    {
-    "id": "tests",
-    "files": 6,
-    "code_lines": 850,
-    "isolated": false
-   },
-   {
-    "id": "src/research_assistant/ingestion",
-    "files": 4,
-    "code_lines": 722,
-    "isolated": false
-   },
-   {
-    "id": "infra",
-    "files": 15,
-    "code_lines": 579,
-    "isolated": true
-   },
-   {
-    "id": "src/research_assistant/rag",
-    "files": 5,
-    "code_lines": 536,
-    "isolated": false
-   },
-   {
-    "id": "frontend",
-    "files": 15,
-    "code_lines": 799,
-    "isolated": true
-   },
-   {
-    "id": "src/research_assistant/db",
-    "files": 4,
-    "code_lines": 300,
-    "isolated": false
-   },
-   {
-    "id": "src/research_assistant/eval",
-    "files": 6,
-    "code_lines": 207,
-    "isolated": false
-   },
-   {
-    "id": "src/research_assistant",
-    "files": 3,
-    "code_lines": 181,
-    "isolated": false
-   },
-   {
-    "id": "src/research_assistant/mcp_server",
-    "files": 2,
-    "code_lines": 135,
-    "isolated": false
-   },
-   {
-    "id": "src/research_assistant/api",
-    "files": 3,
-    "code_lines": 101,
-    "isolated": false
-   },
-   {
-    "id": "scripts",
-    "files": 2,
-    "code_lines": 81,
-    "isolated": true
-   },
-   {
     "id": "(root)",
-    "files": 9,
-    "code_lines": 5324,
-    "isolated": true
+    "files": 53,
+    "code_lines": 16884,
+    "isolated": false
+   },
+   {
+    "id": "binding",
+    "files": 30,
+    "code_lines": 4967,
+    "isolated": false
+   },
+   {
+    "id": "render",
+    "files": 17,
+    "code_lines": 1651,
+    "isolated": false
+   },
+   {
+    "id": "ginS",
+    "files": 3,
+    "code_lines": 423,
+    "isolated": false
+   },
+   {
+    "id": "testdata",
+    "files": 5,
+    "code_lines": 312,
+    "isolated": false
+   },
+   {
+    "id": "codec",
+    "files": 5,
+    "code_lines": 228,
+    "isolated": false
+   },
+   {
+    "id": "internal",
+    "files": 4,
+    "code_lines": 215,
+    "isolated": false
    },
    {
     "id": ".github",
+    "files": 9,
+    "code_lines": 0,
+    "isolated": true
+   },
+   {
+    "id": "docs",
     "files": 1,
     "code_lines": 0,
     "isolated": true
    },
    {
-    "id": "data",
+    "id": "examples",
     "files": 1,
     "code_lines": 0,
     "isolated": true
@@ -108,108 +84,93 @@
   ],
   "edges": [
    {
-    "from": "src/research_assistant",
-    "to": "src/research_assistant/db",
+    "from": "(root)",
+    "to": "internal",
+    "count": 5
+   },
+   {
+    "from": "binding",
+    "to": "testdata",
     "count": 1
    },
    {
-    "from": "src/research_assistant",
-    "to": "src/research_assistant/rag",
-    "count": 2
-   },
-   {
-    "from": "src/research_assistant/api",
-    "to": "src/research_assistant",
-    "count": 1
-   },
-   {
-    "from": "src/research_assistant/db",
-    "to": "src/research_assistant",
-    "count": 1
-   },
-   {
-    "from": "src/research_assistant/db",
-    "to": "src/research_assistant/ingestion",
-    "count": 2
-   },
-   {
-    "from": "src/research_assistant/eval",
-    "to": "src/research_assistant",
-    "count": 2
-   },
-   {
-    "from": "src/research_assistant/ingestion",
-    "to": "src/research_assistant",
-    "count": 1
-   },
-   {
-    "from": "src/research_assistant/mcp_server",
-    "to": "src/research_assistant",
-    "count": 2
-   },
-   {
-    "from": "src/research_assistant/rag",
-    "to": "src/research_assistant",
-    "count": 2
-   },
-   {
-    "from": "src/research_assistant/rag",
-    "to": "src/research_assistant/db",
-    "count": 1
-   },
-   {
-    "from": "tests",
-    "to": "src/research_assistant",
+    "from": "binding",
+    "to": "codec",
     "count": 3
    },
    {
-    "from": "tests",
-    "to": "src/research_assistant/api",
-    "count": 1
-   },
-   {
-    "from": "tests",
-    "to": "src/research_assistant/db",
+    "from": "binding",
+    "to": "internal",
     "count": 2
    },
    {
-    "from": "tests",
-    "to": "src/research_assistant/ingestion",
-    "count": 3
-   },
-   {
-    "from": "tests",
-    "to": "src/research_assistant/mcp_server",
+    "from": "binding",
+    "to": "render",
     "count": 1
    },
    {
-    "from": "tests",
-    "to": "src/research_assistant/rag",
+    "from": "(root)",
+    "to": "binding",
+    "count": 14
+   },
+   {
+    "from": "(root)",
+    "to": "render",
+    "count": 14
+   },
+   {
+    "from": "(root)",
+    "to": "codec",
+    "count": 6
+   },
+   {
+    "from": "(root)",
+    "to": "testdata",
+    "count": 1
+   },
+   {
+    "from": "ginS",
+    "to": "(root)",
+    "count": 5
+   },
+   {
+    "from": "render",
+    "to": "internal",
     "count": 3
+   },
+   {
+    "from": "render",
+    "to": "codec",
+    "count": 1
+   },
+   {
+    "from": "render",
+    "to": "testdata",
+    "count": 1
    }
   ]
  },
  "overview": {
   "summary": "Placeholder summary from a sample run.",
   "stack": [
-   "python"
+   "go"
   ],
   "how_to_run": []
  },
  "directories": [
   {
-   "path": "src",
+   "path": ".github",
    "purpose": "Placeholder purpose."
   }
  ],
  "glossary": [
   {
-   "term": "RAG",
+   "term": "TestContextSetCookieData",
    "meaning": "Placeholder meaning.",
    "ref": {
-    "file": "src/research_assistant/rag/graph.py",
-    "start_line": 73,
-    "end_line": 99
+    "file": "context_test.go",
+    "start_line": 3699,
+    "end_line": 3841
    }
   },
   {
@@ -223,174 +184,105 @@
    "task": "Placeholder first task",
    "where": "Placeholder: where to start.",
    "ref": {
-    "file": "src/research_assistant/rag/nodes.py",
-    "start_line": 195,
-    "end_line": 251
+    "file": "context_test.go",
+    "start_line": 2162,
+    "end_line": 2301
    }
   },
   {
-   "task": "Change config",
+   "task": "Read a file",
    "where": "w",
    "ref": {
-    "file": "src/research_assistant/config.py",
+    "file": "context_test.go",
     "start_line": 1,
-    "end_line": 56
+    "end_line": 40
    }
   }
  ],
  "modules": [
-  {
-   "module": "tests",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 6,
-   "code_lines": 850,
-   "isolated": false,
-   "part": "sample-v2.part-001.json",
-   "tour_stops": 5
-  },
-  {
-   "module": "src/research_assistant/ingestion",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 4,
-   "code_lines": 722,
-   "isolated": false,
-   "part": "sample-v2.part-002.json",
-   "tour_stops": 3
-  },
-  {
-   "module": "infra",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 15,
-   "code_lines": 579,
-   "isolated": true,
-   "part": "sample-v2.part-003.json",
-   "tour_stops": 11
-  },
-  {
-   "module": "src/research_assistant/rag",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 5,
-   "code_lines": 536,
-   "isolated": false,
-   "part": "sample-v2.part-004.json",
-   "tour_stops": 4
-  },
-  {
-   "module": "frontend",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 15,
-   "code_lines": 799,
-   "isolated": true,
-   "part": "sample-v2.part-005.json",
-   "tour_stops": 10
-  },
-  {
-   "module": "src/research_assistant/db",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 4,
-   "code_lines": 300,
-   "isolated": false,
-   "part": "sample-v2.part-006.json",
-   "tour_stops": 3
-  },
-  {
-   "module": "src/research_assistant/eval",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [
-    "src/research_assistant/eval/run_eval.py"
-   ],
-   "file_count": 6,
-   "code_lines": 207,
-   "isolated": false,
-   "part": "sample-v2.part-007.json",
-   "tour_stops": 1
-  },
-  {
-   "module": "src/research_assistant",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [],
-   "file_count": 3,
-   "code_lines": 181,
-   "isolated": false,
-   "part": "sample-v2.part-008.json",
-   "tour_stops": 2
-  },
-  {
-   "module": "src/research_assistant/mcp_server",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [
-    "src/research_assistant/mcp_server/server.py"
-   ],
-   "file_count": 2,
-   "code_lines": 135,
-   "isolated": false,
-   "part": "sample-v2.part-009.json",
-   "tour_stops": 1
-  },
-  {
-   "module": "src/research_assistant/api",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [
-    "src/research_assistant/api/main.py"
-   ],
-   "file_count": 3,
-   "code_lines": 101,
-   "isolated": false,
-   "part": "sample-v2.part-010.json",
-   "tour_stops": 2
-  },
-  {
-   "module": "scripts",
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "entry_files": [
-    "scripts/run_ingestion.sh",
-    "scripts/setup_db.sh"
-   ],
-   "file_count": 2,
-   "code_lines": 81,
-   "isolated": true,
-   "part": "sample-v2.part-011.json",
-   "tour_stops": 2
-  },
   {
    "module": "(root)",
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
    "entry_files": [],
-   "file_count": 9,
-   "code_lines": 5324,
-   "isolated": true,
-   "part": "sample-v2.part-012.json",
-   "tour_stops": 8
+   "file_count": 53,
+   "code_lines": 16884,
+   "isolated": false,
+   "part": "sample-v2.part-001.json",
+   "tour_stops": 12
+  },
+  {
+   "module": "binding",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 30,
+   "code_lines": 4967,
+   "isolated": false,
+   "part": "sample-v2.part-002.json",
+   "tour_stops": 12
+  },
+  {
+   "module": "render",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 17,
+   "code_lines": 1651,
+   "isolated": false,
+   "part": "sample-v2.part-003.json",
+   "tour_stops": 12
+  },
+  {
+   "module": "ginS",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 3,
+   "code_lines": 423,
+   "isolated": false,
+   "part": "sample-v2.part-004.json",
+   "tour_stops": 3
+  },
+  {
+   "module": "testdata",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 5,
+   "code_lines": 312,
+   "isolated": false,
+   "part": "sample-v2.part-005.json",
+   "tour_stops": 5
+  },
+  {
+   "module": "codec",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 5,
+   "code_lines": 228,
+   "isolated": false,
+   "part": "sample-v2.part-006.json",
+   "tour_stops": 5
+  },
+  {
+   "module": "internal",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 4,
+   "code_lines": 215,
+   "isolated": false,
+   "part": "sample-v2.part-007.json",
+   "tour_stops": 4
   },
   {
    "module": ".github",
@@ -398,14 +290,14 @@
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
    "entry_files": [],
-   "file_count": 1,
+   "file_count": 9,
    "code_lines": 0,
    "isolated": true,
-   "part": "sample-v2.part-013.json",
-   "tour_stops": 1
+   "part": "sample-v2.part-008.json",
+   "tour_stops": 9
   },
   {
-   "module": "data",
+   "module": "docs",
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
@@ -413,7 +305,19 @@
    "file_count": 1,
    "code_lines": 0,
    "isolated": true,
-   "part": "sample-v2.part-014.json",
+   "part": "sample-v2.part-009.json",
+   "tour_stops": 1
+  },
+  {
+   "module": "examples",
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "entry_files": [],
+   "file_count": 1,
+   "code_lines": 0,
+   "isolated": true,
+   "part": "sample-v2.part-010.json",
    "tour_stops": 1
   }
  ],
@@ -421,7 +325,7 @@
   {
    "kind": "flow",
    "module": null,
-   "title": "How does the API answer a question?",
+   "title": "How does a request flow through the core?",
    "summary": "Placeholder summary from a sample run.",
    "stops": [
     {
@@ -429,26 +333,12 @@
      "explanation": "Placeholder: this stop has no real explanation in the sample.",
      "technical": "Placeholder technical note.",
      "ref": {
-      "file": "src/research_assistant/api/main.py",
-      "start_line": 1,
-      "end_line": 8
-     },
-     "symbol": null,
-     "module": "src/research_assistant/api",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
+      "file": "auth.go",
       "start_line": 1,
       "end_line": 10
      },
      "symbol": null,
-     "module": "src/research_assistant/api",
+     "module": "(root)",
      "check": "unchecked",
      "check_reason": null
     },
@@ -457,12 +347,26 @@
      "explanation": "Placeholder: this stop has no real explanation in the sample.",
      "technical": "Placeholder technical note.",
      "ref": {
-      "file": "src/research_assistant/core.py",
+      "file": "auth_test.go",
       "start_line": 1,
-      "end_line": 12
+      "end_line": 10
      },
      "symbol": null,
-     "module": "src/research_assistant",
+     "module": "(root)",
+     "check": "unchecked",
+     "check_reason": null
+    },
+    {
+     "title": "Placeholder stop title",
+     "explanation": "Placeholder: this stop has no real explanation in the sample.",
+     "technical": "Placeholder technical note.",
+     "ref": {
+      "file": "benchmarks_test.go",
+      "start_line": 1,
+      "end_line": 10
+     },
+     "symbol": null,
+     "module": "(root)",
      "check": "unchecked",
      "check_reason": null
     }
@@ -472,7 +376,7 @@
   {
    "kind": "flow",
    "module": null,
-   "title": "How are papers ingested?",
+   "title": "How does a second area fit in?",
    "summary": "Placeholder summary from a sample run.",
    "stops": [
     {
@@ -480,12 +384,12 @@
      "explanation": "Placeholder: this stop has no real explanation in the sample.",
      "technical": "Placeholder technical note.",
      "ref": {
-      "file": "src/research_assistant/ingestion/arxiv_client.py",
+      "file": "binding/binding.go",
       "start_line": 1,
       "end_line": 10
      },
      "symbol": null,
-     "module": "src/research_assistant/ingestion",
+     "module": "binding",
      "check": "unchecked",
      "check_reason": null
     },
@@ -494,12 +398,12 @@
      "explanation": "Placeholder: this stop has no real explanation in the sample.",
      "technical": "Placeholder technical note.",
      "ref": {
-      "file": "src/research_assistant/ingestion/pdf_parser.py",
+      "file": "binding/binding_msgpack_test.go",
       "start_line": 1,
       "end_line": 10
      },
      "symbol": null,
-     "module": "src/research_assistant/ingestion",
+     "module": "binding",
      "check": "unchecked",
      "check_reason": null
     },
@@ -508,216 +412,12 @@
      "explanation": "Placeholder: this stop has no real explanation in the sample.",
      "technical": "Placeholder technical note.",
      "ref": {
-      "file": "src/research_assistant/ingestion/chunker.py",
+      "file": "binding/binding_nomsgpack.go",
       "start_line": 1,
       "end_line": 10
      },
      "symbol": null,
-     "module": "src/research_assistant/ingestion",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/db",
-     "check": "unchecked",
-     "check_reason": null
-    }
-   ],
-   "also_in_module": []
-  },
-  {
-   "kind": "flow",
-   "module": null,
-   "title": "How does the MCP server answer a tool call?",
-   "summary": "Placeholder summary from a sample run.",
-   "stops": [
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/mcp_server/server.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/mcp_server",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/rag/graph.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/rag",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/rag/nodes.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/rag",
-     "check": "unchecked",
-     "check_reason": null
-    }
-   ],
-   "also_in_module": []
-  },
-  {
-   "kind": "flow",
-   "module": null,
-   "title": "How is the RAG answer evaluated?",
-   "summary": "Placeholder summary from a sample run.",
-   "stops": [
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/eval/run_eval.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/eval",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/config.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/db/models.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/db",
-     "check": "unchecked",
-     "check_reason": null
-    }
-   ],
-   "also_in_module": []
-  },
-  {
-   "kind": "flow",
-   "module": null,
-   "title": "Placeholder flow (sample run)",
-   "summary": "Placeholder summary from a sample run.",
-   "stops": [
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/rag/graph.py",
-      "start_line": 73,
-      "end_line": 99
-     },
-     "symbol": "build_graph",
-     "module": "src/research_assistant/rag",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/rag/state.py",
-      "start_line": 1,
-      "end_line": 5
-     },
-     "symbol": null,
-     "module": "src/research_assistant/rag",
-     "check": "unchecked",
-     "check_reason": null
-    }
-   ],
-   "also_in_module": []
-  },
-  {
-   "kind": "flow",
-   "module": null,
-   "title": "How does the frontend call the API?",
-   "summary": "Placeholder summary from a sample run.",
-   "stops": [
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "frontend/src/App.jsx",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "frontend",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "frontend/src/components/Chat.jsx",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "frontend",
-     "check": "unchecked",
-     "check_reason": null
-    },
-    {
-     "title": "Placeholder stop title",
-     "explanation": "Placeholder: this stop has no real explanation in the sample.",
-     "technical": "Placeholder technical note.",
-     "ref": {
-      "file": "src/research_assistant/api/routes.py",
-      "start_line": 1,
-      "end_line": 10
-     },
-     "symbol": null,
-     "module": "src/research_assistant/api",
+     "module": "binding",
      "check": "unchecked",
      "check_reason": null
     }
@@ -727,65 +427,48 @@
  ],
  "unsupported": [
   "Example: a stop whose cited lines were out of range.",
-  "Example: a flow dropped because the tracer reached its step limit.",
-  "Example: Tour of src/research_assistant/rag, stop 4 could not be confirmed against the code."
+  "Example: a flow dropped because the tracer reached its step limit."
  ],
  "parts": [
   {
-   "module": "tests",
+   "module": "(root)",
    "file": "sample-v2.part-001.json"
   },
   {
-   "module": "src/research_assistant/ingestion",
+   "module": "binding",
    "file": "sample-v2.part-002.json"
   },
   {
-   "module": "infra",
+   "module": "render",
    "file": "sample-v2.part-003.json"
   },
   {
-   "module": "src/research_assistant/rag",
+   "module": "ginS",
    "file": "sample-v2.part-004.json"
   },
   {
-   "module": "frontend",
+   "module": "testdata",
    "file": "sample-v2.part-005.json"
   },
   {
-   "module": "src/research_assistant/db",
+   "module": "codec",
    "file": "sample-v2.part-006.json"
   },
   {
-   "module": "src/research_assistant/eval",
+   "module": "internal",
    "file": "sample-v2.part-007.json"
   },
   {
-   "module": "src/research_assistant",
+   "module": ".github",
    "file": "sample-v2.part-008.json"
   },
   {
-   "module": "src/research_assistant/mcp_server",
+   "module": "docs",
    "file": "sample-v2.part-009.json"
   },
   {
-   "module": "src/research_assistant/api",
+   "module": "examples",
    "file": "sample-v2.part-010.json"
-  },
-  {
-   "module": "scripts",
-   "file": "sample-v2.part-011.json"
-  },
-  {
-   "module": "(root)",
-   "file": "sample-v2.part-012.json"
-  },
-  {
-   "module": ".github",
-   "file": "sample-v2.part-013.json"
-  },
-  {
-   "module": "data",
-   "file": "sample-v2.part-014.json"
   }
  ]
 }

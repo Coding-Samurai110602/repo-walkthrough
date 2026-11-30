@@ -1,14 +1,13 @@
 {
  "schema_version": 2,
- "module": "src/research_assistant/mcp_server",
+ "module": "docs",
  "folders": [
   {
-   "path": "src/research_assistant/mcp_server",
-   "parent": "src/research_assistant",
+   "path": "docs",
+   "parent": "",
    "subfolders": [],
    "files": [
-    "src/research_assistant/mcp_server/__init__.py",
-    "src/research_assistant/mcp_server/server.py"
+    "docs/doc.md"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -16,112 +15,916 @@
  ],
  "files": [
   {
-   "path": "src/research_assistant/mcp_server/__init__.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 0,
-   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/mcp_server/server.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 135,
-   "sha": "c16809ae845f33492f11d76907bb98e4d106e7b4",
-   "explained": "full",
+   "path": "docs/doc.md",
+   "language": "markdown",
+   "kind": "doc",
+   "lines": 2708,
+   "sha": "0cd80dba3a03",
+   "explained": "summary",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "how_it_fits": "Placeholder: how it fits is not written in this sample.",
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "_TOOLS",
-     "kind": "constant",
+     "name": "Gin Quick Start",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/mcp_server/server.py",
-      "start_line": 49,
-      "end_line": 73
+      "file": "docs/doc.md",
+      "start_line": 1,
+      "end_line": 2708
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_on_list_tools",
-     "kind": "function",
+     "name": "Request Binding & Validation",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/mcp_server/server.py",
-      "start_line": 76,
-      "end_line": 80
+      "file": "docs/doc.md",
+      "start_line": 853,
+      "end_line": 1701
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_on_call_tool",
-     "kind": "function",
+     "name": "Server Configuration",
+     "kind": "section",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/mcp_server/server.py",
-      "start_line": 83,
-      "end_line": 119
+      "file": "docs/doc.md",
+      "start_line": 2131,
+      "end_line": 2656
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Response Rendering",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1703,
+      "end_line": 2129
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Routing",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 114,
+      "end_line": 441
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Middleware",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 443,
+      "end_line": 647
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Logging",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 649,
+      "end_line": 851
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "XML, JSON, YAML, TOML and ProtoBuf rendering",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1707,
+      "end_line": 1861
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "HTML rendering",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1923,
+      "end_line": 2072
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Model binding and validation",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 857,
+      "end_line": 970
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind custom unmarshaler",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1272,
+      "end_line": 1380
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind default value if none provided",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1133,
+      "end_line": 1231
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Run multiple service using Gin",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2281,
+      "end_line": 2368
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Graceful shutdown or restart",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2370,
+      "end_line": 2454
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Set and get a cookie",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2505,
+      "end_line": 2583
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Contents",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 3,
+      "end_line": 78
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind form-data request with custom struct",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1511,
+      "end_line": 1583
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Don't trust all proxies",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2585,
+      "end_line": 2656
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Upload files",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 315,
+      "end_line": 385
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Validators",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 972,
+      "end_line": 1038
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Manually",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2391,
+      "end_line": 2454
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Try to bind body into different structs",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1585,
+      "end_line": 1646
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom json codec at runtime",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2163,
+      "end_line": 2220
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Support Let's Encrypt",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2222,
+      "end_line": 2279
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind Query String or Post Data",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1077,
+      "end_line": 1131
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind form-data request with custom struct and custom tag",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1648,
+      "end_line": 1701
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Collection format for arrays",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1179,
+      "end_line": 1231
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Build a single binary with templates",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2078,
+      "end_line": 2129
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Template Funcs",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2022,
+      "end_line": 2072
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Testing",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2658,
+      "end_line": 2708
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "http2 server push",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2456,
+      "end_line": 2503
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind HTML checkboxes",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1421,
+      "end_line": 1465
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Define format for the log of routes",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 809,
+      "end_line": 851
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Multipart/Urlencoded binding",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1467,
+      "end_line": 1509
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Controlling Log output coloring",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 753,
+      "end_line": 793
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Using middleware",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 462,
+      "end_line": 501
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Using the QUERY method",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 141,
+      "end_line": 179
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Middleware",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 503,
+      "end_line": 541
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Using BasicAuth() middleware",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 577,
+      "end_line": 614
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Log Format",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 676,
+      "end_line": 713
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind Uri",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1233,
+      "end_line": 1270
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Bind Header",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1382,
+      "end_line": 1419
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Parameters in path",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 181,
+      "end_line": 217
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Skip logging",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 715,
+      "end_line": 751
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Only Bind Query String",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1040,
+      "end_line": 1075
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Single file",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 317,
+      "end_line": 350
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Multiple files",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 352,
+      "end_line": 385
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Build tags",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 80,
+      "end_line": 112
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Recovery behavior",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 543,
+      "end_line": 575
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Goroutines inside a middleware",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 616,
+      "end_line": 647
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Another example: query + post form",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 257,
+      "end_line": 285
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Redirects",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 413,
+      "end_line": 441
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Map as querystring or postform parameters",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 287,
+      "end_line": 313
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "PureJSON",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1835,
+      "end_line": 1861
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom HTTP configuration",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2135,
+      "end_line": 2161
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Serving data from reader",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1896,
+      "end_line": 1921
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Grouping routes",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 387,
+      "end_line": 411
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "JSONP",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1786,
+      "end_line": 1810
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Using GET, POST, PUT, PATCH, DELETE and OPTIONS",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 118,
+      "end_line": 139
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "How to write log file",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 653,
+      "end_line": 674
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "SecureJSON",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1763,
+      "end_line": 1784
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "AsciiJSON",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1812,
+      "end_line": 1833
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Build with json replacement",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 82,
+      "end_line": 102
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Multipart/Urlencoded Form",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 237,
+      "end_line": 255
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Querystring parameters",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 219,
+      "end_line": 235
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Serving data from file",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1878,
+      "end_line": 1894
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Third-party packages",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2374,
+      "end_line": 2389
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Blank Gin without middleware by default",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 447,
+      "end_line": 460
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Serving static files",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1863,
+      "end_line": 1876
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Template renderer",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 1997,
+      "end_line": 2010
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Avoid logging query strings",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 795,
+      "end_line": 807
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Build without `MsgPack` rendering feature",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 104,
+      "end_line": 112
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Custom Delimiters",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2012,
+      "end_line": 2020
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Multitemplate",
+     "kind": "section",
+     "parent": null,
+     "ref": {
+      "file": "docs/doc.md",
+      "start_line": 2074,
+      "end_line": 2076
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     }
    ],
-   "imports": [
-    "src/research_assistant/config.py",
-    "src/research_assistant/core.py"
-   ],
-   "imported_by": [
-    "tests/test_mcp_server.py"
-   ],
-   "unresolved": [
-    {
-     "spec": "__future__",
-     "line": 39,
-     "reason": "system"
-    },
-    {
-     "spec": "json",
-     "line": 41,
-     "reason": "system"
-    },
-    {
-     "spec": "mcp",
-     "line": 43,
-     "reason": "external"
-    },
-    {
-     "spec": "mcp.server",
-     "line": 44,
-     "reason": "external"
-    },
-    {
-     "spec": "uvicorn",
-     "line": 133,
-     "reason": "external"
-    }
-   ],
+   "imports": [],
+   "imported_by": [],
+   "unresolved": [],
    "gotchas": []
   }
  ],
  "tour": {
   "kind": "module",
-  "module": "src/research_assistant/mcp_server",
-  "title": "Tour of src/research_assistant/mcp_server",
+  "module": "docs",
+  "title": "Tour of docs",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -129,33 +932,17 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/mcp_server/server.py",
-     "start_line": 49,
-     "end_line": 73
+     "file": "docs/doc.md",
+     "start_line": 1,
+     "end_line": 2708
     },
-    "symbol": "_TOOLS",
-    "module": "src/research_assistant/mcp_server",
+    "symbol": "Gin Quick Start",
+    "module": "docs",
     "check": "unchecked",
     "check_reason": null
    }
   ],
   "also_in_module": []
  },
- "file_edges": [
-  {
-   "from": "src/research_assistant/mcp_server/server.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant"
-  },
-  {
-   "from": "src/research_assistant/mcp_server/server.py",
-   "to": "src/research_assistant/core.py",
-   "external_module": "src/research_assistant"
-  },
-  {
-   "from": "tests/test_mcp_server.py",
-   "to": "src/research_assistant/mcp_server/server.py",
-   "external_module": "tests"
-  }
- ]
+ "file_edges": []
 }

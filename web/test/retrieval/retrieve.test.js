@@ -66,7 +66,7 @@ test("an import chain between two files, and between two modules", async () => {
   assert.ok(r.facts.some(x => x.kind === "path" && x.text.includes("doc/cmd_test.go → command.go")));
   const none = await ask(cobra, "What is the path from command.go to doc/cmd_test.go?");
   assert.ok(none.facts.some(x => x.kind === "path" && /does not reach/.test(x.text) && x.text.includes("doc/cmd_test.go → command.go")));
-  const mod = await ask(sample, "How do src/research_assistant/api and src/research_assistant/rag connect?");
+  const mod = await ask(sample, "What does the binding module depend on?");
   assert.ok(mod.facts.some(x => x.kind === "path" || x.kind === "module"));
 });
 
@@ -131,7 +131,7 @@ test("the context never exceeds budgetChars, whatever the budget", async () => {
 test("refs lists exactly the refs quoted in the context", async () => {
   const qs = ["Where is ExecuteC defined?", "Tell me about completions", "What does this file do?", "Who imports command.go?",
               "Where is the RAG graph built?"];
-  for (const [L, loc] of [[cobra, { file: "command.go" }], [sample, { file: "src/research_assistant/rag/graph.py" }]]) {
+  for (const [L, loc] of [[cobra, { file: "command.go" }], [sample, { file: "binding/binding.go" }]]) {
     for (const budget of [300, 1200, 8000]) {
       for (const q of qs) {
         const r = await ask(L, q, loc, budget);
@@ -159,7 +159,7 @@ test("FACTS come before NOTES, and the most specific facts survive a tight budge
 });
 
 test("the sample: notes come back as NOTES with their refs", async () => {
-  const r = await ask(sample, "Where is the RAG graph built?");
+  const r = await ask(sample, "Tell me about the placeholder sample notes");
   assert.ok(r.hits.length > 0);
   assert.match(r.context, /NOTES\n- \[/);
   assert.equal(typeof r.reason, "string");

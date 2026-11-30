@@ -1,16 +1,27 @@
 {
  "schema_version": 2,
- "module": "src/research_assistant/db",
+ "module": "codec",
  "folders": [
   {
-   "path": "src/research_assistant/db",
-   "parent": "src/research_assistant",
+   "path": "codec",
+   "parent": "",
+   "subfolders": [
+    "codec/json"
+   ],
+   "files": [],
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "technical": "Placeholder technical note."
+  },
+  {
+   "path": "codec/json",
+   "parent": "codec",
    "subfolders": [],
    "files": [
-    "src/research_assistant/db/__init__.py",
-    "src/research_assistant/db/models.py",
-    "src/research_assistant/db/schema.sql",
-    "src/research_assistant/db/vector_store.py"
+    "codec/json/api.go",
+    "codec/json/go_json.go",
+    "codec/json/json.go",
+    "codec/json/jsoniter.go",
+    "codec/json/sonic.go"
    ],
    "plain": "Placeholder: a sample run with no model wrote this note.",
    "technical": "Placeholder technical note."
@@ -18,28 +29,11 @@
  ],
  "files": [
   {
-   "path": "src/research_assistant/db/__init__.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 0,
-   "sha": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/db/models.py",
-   "language": "python",
+   "path": "codec/json/api.go",
+   "language": "go",
    "kind": "code",
    "lines": 57,
-   "sha": "b8b97223fb3bc69b5bf7246663bf6b2749b1b8ae",
+   "sha": "bb02958722c2",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -47,37 +41,49 @@
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "Base",
-     "kind": "class",
+     "name": "Encoder",
+     "kind": "interface",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/db/models.py",
-      "start_line": 17,
-      "end_line": 18
-     },
-     "plain": "Placeholder: a sample run with no model wrote this note.",
-     "technical": "Placeholder technical note."
-    },
-    {
-     "name": "Paper",
-     "kind": "class",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/db/models.py",
-      "start_line": 21,
+      "file": "codec/json/api.go",
+      "start_line": 22,
       "end_line": 38
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "Chunk",
-     "kind": "class",
+     "name": "Decoder",
+     "kind": "interface",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/db/models.py",
+      "file": "codec/json/api.go",
       "start_line": 41,
       "end_line": 57
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Core",
+     "kind": "interface",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/api.go",
+      "start_line": 13,
+      "end_line": 19
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "API",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/api.go",
+      "start_line": 10,
+      "end_line": 10
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
@@ -85,61 +91,28 @@
    ],
    "imports": [],
    "imported_by": [
-    "src/research_assistant/db/vector_store.py",
-    "tests/test_vector_store.py"
+    "binding/form_mapping.go",
+    "binding/json.go",
+    "binding/json_test.go",
+    "errors.go",
+    "errors_test.go",
+    "render/json.go"
    ],
    "unresolved": [
     {
-     "spec": "__future__",
-     "line": 1,
+     "spec": "io",
+     "line": 7,
      "reason": "system"
-    },
-    {
-     "spec": "datetime",
-     "line": 3,
-     "reason": "system"
-    },
-    {
-     "spec": "pgvector.sqlalchemy",
-     "line": 5,
-     "reason": "external"
-    },
-    {
-     "spec": "sqlalchemy",
-     "line": 6,
-     "reason": "external"
-    },
-    {
-     "spec": "sqlalchemy.orm",
-     "line": 14,
-     "reason": "external"
     }
    ],
    "gotchas": []
   },
   {
-   "path": "src/research_assistant/db/schema.sql",
-   "language": "sql",
+   "path": "codec/json/go_json.go",
+   "language": "go",
    "kind": "code",
-   "lines": 64,
-   "sha": "273a3e0a30b62456883bc1e824569883a023584c",
-   "explained": "full",
-   "skip_reason": null,
-   "plain": "Placeholder: a sample run with no model wrote this note.",
-   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
-   "technical": "Placeholder technical note.",
-   "symbols": [],
-   "imports": [],
-   "imported_by": [],
-   "unresolved": [],
-   "gotchas": []
-  },
-  {
-   "path": "src/research_assistant/db/vector_store.py",
-   "language": "python",
-   "kind": "code",
-   "lines": 179,
-   "sha": "0855334f1a1d3f52da3f422018407c5d83898f35",
+   "lines": 42,
+   "sha": "c8e310873adb",
    "explained": "full",
    "skip_reason": null,
    "plain": "Placeholder: a sample run with no model wrote this note.",
@@ -147,176 +120,496 @@
    "technical": "Placeholder technical note.",
    "symbols": [
     {
-     "name": "EmbeddingFn",
-     "kind": "class",
+     "name": "init",
+     "kind": "function",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 33,
-      "end_line": 34
+      "file": "codec/json/go_json.go",
+      "start_line": 18,
+      "end_line": 20
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "__call__",
+     "name": "Marshal",
      "kind": "method",
-     "parent": "EmbeddingFn",
+     "parent": "gojsonApi",
      "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 34,
+      "file": "codec/json/go_json.go",
+      "start_line": 24,
+      "end_line": 26
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Unmarshal",
+     "kind": "method",
+     "parent": "gojsonApi",
+     "ref": {
+      "file": "codec/json/go_json.go",
+      "start_line": 28,
+      "end_line": 30
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MarshalIndent",
+     "kind": "method",
+     "parent": "gojsonApi",
+     "ref": {
+      "file": "codec/json/go_json.go",
+      "start_line": 32,
       "end_line": 34
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "_get_embedding_fn",
-     "kind": "function",
-     "parent": null,
+     "name": "NewEncoder",
+     "kind": "method",
+     "parent": "gojsonApi",
      "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 38,
-      "end_line": 64
+      "file": "codec/json/go_json.go",
+      "start_line": 36,
+      "end_line": 38
      },
      "plain": "Placeholder: a sample run with no model wrote this note.",
      "technical": "Placeholder technical note."
     },
     {
-     "name": "get_engine",
-     "kind": "function",
-     "parent": null,
+     "name": "NewDecoder",
+     "kind": "method",
+     "parent": "gojsonApi",
      "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 67,
-      "end_line": 68
+      "file": "codec/json/go_json.go",
+      "start_line": 40,
+      "end_line": 42
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "ensure_schema",
-     "kind": "function",
+     "name": "Package",
+     "kind": "constant",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 71,
-      "end_line": 72
+      "file": "codec/json/go_json.go",
+      "start_line": 16,
+      "end_line": 16
      },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "name": "insert_paper",
-     "kind": "function",
+     "name": "gojsonApi",
+     "kind": "struct",
      "parent": null,
      "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 75,
-      "end_line": 100
+      "file": "codec/json/go_json.go",
+      "start_line": 22,
+      "end_line": 22
      },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "insert_chunks",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 103,
-      "end_line": 135
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "similarity_search",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 138,
-      "end_line": 156
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "hybrid_search",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 159,
-      "end_line": 175
-     },
-     "plain": "",
-     "technical": ""
-    },
-    {
-     "name": "list_papers",
-     "kind": "function",
-     "parent": null,
-     "ref": {
-      "file": "src/research_assistant/db/vector_store.py",
-      "start_line": 178,
-      "end_line": 179
-     },
-     "plain": "",
-     "technical": ""
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     }
    ],
-   "imports": [
-    "src/research_assistant/config.py",
-    "src/research_assistant/db/models.py",
-    "src/research_assistant/ingestion/arxiv_client.py",
-    "src/research_assistant/ingestion/chunker.py"
-   ],
+   "imports": [],
    "imported_by": [
-    "src/research_assistant/core.py",
-    "src/research_assistant/rag/nodes.py",
-    "tests/test_vector_store.py"
+    "context_test.go"
    ],
    "unresolved": [
     {
-     "spec": "__future__",
-     "line": 18,
+     "spec": "io",
+     "line": 10,
      "reason": "system"
     },
     {
-     "spec": "functools",
-     "line": 20,
-     "reason": "system"
-    },
-    {
-     "spec": "datetime",
-     "line": 21,
-     "reason": "system"
-    },
-    {
-     "spec": "typing",
-     "line": 22,
-     "reason": "system"
-    },
-    {
-     "spec": "sqlalchemy",
-     "line": 24,
+     "spec": "github.com/goccy/go-json",
+     "line": 12,
      "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "codec/json/json.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 41,
+   "sha": "94c6af738ce3",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "init",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 17,
+      "end_line": 19
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "spec": "sqlalchemy.orm",
-     "line": 25,
+     "name": "Marshal",
+     "kind": "method",
+     "parent": "jsonApi",
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 23,
+      "end_line": 25
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Unmarshal",
+     "kind": "method",
+     "parent": "jsonApi",
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 27,
+      "end_line": 29
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MarshalIndent",
+     "kind": "method",
+     "parent": "jsonApi",
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 31,
+      "end_line": 33
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NewEncoder",
+     "kind": "method",
+     "parent": "jsonApi",
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 35,
+      "end_line": 37
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NewDecoder",
+     "kind": "method",
+     "parent": "jsonApi",
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 39,
+      "end_line": 41
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Package",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 15,
+      "end_line": 15
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "jsonApi",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/json.go",
+      "start_line": 21,
+      "end_line": 21
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context_test.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "encoding/json",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "io",
+     "line": 11,
+     "reason": "system"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "codec/json/jsoniter.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 44,
+   "sha": "01367ec2f0ef",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "init",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 18,
+      "end_line": 20
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Marshal",
+     "kind": "method",
+     "parent": "jsoniterApi",
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 26,
+      "end_line": 28
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Unmarshal",
+     "kind": "method",
+     "parent": "jsoniterApi",
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 30,
+      "end_line": 32
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MarshalIndent",
+     "kind": "method",
+     "parent": "jsoniterApi",
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 34,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NewEncoder",
+     "kind": "method",
+     "parent": "jsoniterApi",
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 38,
+      "end_line": 40
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NewDecoder",
+     "kind": "method",
+     "parent": "jsoniterApi",
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 42,
+      "end_line": 44
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Package",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 16,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "jsoniterApi",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/jsoniter.go",
+      "start_line": 24,
+      "end_line": 24
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context_test.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "io",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/json-iterator/go",
+     "line": 12,
      "reason": "external"
+    }
+   ],
+   "gotchas": []
+  },
+  {
+   "path": "codec/json/sonic.go",
+   "language": "go",
+   "kind": "code",
+   "lines": 44,
+   "sha": "438f66206dbb",
+   "explained": "full",
+   "skip_reason": null,
+   "plain": "Placeholder: a sample run with no model wrote this note.",
+   "how_it_fits": "Placeholder: how it fits is not written in this sample.",
+   "technical": "Placeholder technical note.",
+   "symbols": [
+    {
+     "name": "init",
+     "kind": "function",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 18,
+      "end_line": 20
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "spec": "openai",
-     "line": 48,
-     "reason": "external"
+     "name": "Marshal",
+     "kind": "method",
+     "parent": "sonicApi",
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 26,
+      "end_line": 28
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
     },
     {
-     "spec": "sentence_transformers",
-     "line": 57,
+     "name": "Unmarshal",
+     "kind": "method",
+     "parent": "sonicApi",
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 30,
+      "end_line": 32
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "MarshalIndent",
+     "kind": "method",
+     "parent": "sonicApi",
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 34,
+      "end_line": 36
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NewEncoder",
+     "kind": "method",
+     "parent": "sonicApi",
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 38,
+      "end_line": 40
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "NewDecoder",
+     "kind": "method",
+     "parent": "sonicApi",
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 42,
+      "end_line": 44
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "Package",
+     "kind": "constant",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 16,
+      "end_line": 16
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    },
+    {
+     "name": "sonicApi",
+     "kind": "struct",
+     "parent": null,
+     "ref": {
+      "file": "codec/json/sonic.go",
+      "start_line": 24,
+      "end_line": 24
+     },
+     "plain": "Placeholder: a sample run with no model wrote this note.",
+     "technical": "Placeholder technical note."
+    }
+   ],
+   "imports": [],
+   "imported_by": [
+    "context_test.go"
+   ],
+   "unresolved": [
+    {
+     "spec": "io",
+     "line": 10,
+     "reason": "system"
+    },
+    {
+     "spec": "github.com/bytedance/sonic",
+     "line": 12,
      "reason": "external"
     }
    ],
@@ -325,8 +618,8 @@
  ],
  "tour": {
   "kind": "module",
-  "module": "src/research_assistant/db",
-  "title": "Tour of src/research_assistant/db",
+  "module": "codec",
+  "title": "Tour of codec",
   "summary": "Placeholder summary from a sample run.",
   "stops": [
    {
@@ -334,12 +627,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/db/vector_store.py",
-     "start_line": 33,
-     "end_line": 34
+     "file": "codec/json/api.go",
+     "start_line": 22,
+     "end_line": 38
     },
-    "symbol": "EmbeddingFn",
-    "module": "src/research_assistant/db",
+    "symbol": "Encoder",
+    "module": "codec",
     "check": "unchecked",
     "check_reason": null
    },
@@ -348,12 +641,12 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/db/schema.sql",
-     "start_line": 1,
-     "end_line": 64
+     "file": "codec/json/go_json.go",
+     "start_line": 18,
+     "end_line": 20
     },
-    "symbol": null,
-    "module": "src/research_assistant/db",
+    "symbol": "init",
+    "module": "codec",
     "check": "unchecked",
     "check_reason": null
    },
@@ -362,12 +655,40 @@
     "explanation": "Placeholder: this stop has no real explanation in the sample.",
     "technical": "Placeholder technical note.",
     "ref": {
-     "file": "src/research_assistant/db/models.py",
+     "file": "codec/json/json.go",
      "start_line": 17,
-     "end_line": 18
+     "end_line": 19
     },
-    "symbol": "Base",
-    "module": "src/research_assistant/db",
+    "symbol": "init",
+    "module": "codec",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "codec/json/jsoniter.go",
+     "start_line": 18,
+     "end_line": 20
+    },
+    "symbol": "init",
+    "module": "codec",
+    "check": "unchecked",
+    "check_reason": null
+   },
+   {
+    "title": "Placeholder stop title",
+    "explanation": "Placeholder: this stop has no real explanation in the sample.",
+    "technical": "Placeholder technical note.",
+    "ref": {
+     "file": "codec/json/sonic.go",
+     "start_line": 18,
+     "end_line": 20
+    },
+    "symbol": "init",
+    "module": "codec",
     "check": "unchecked",
     "check_reason": null
    }
@@ -376,44 +697,54 @@
  },
  "file_edges": [
   {
-   "from": "src/research_assistant/core.py",
-   "to": "src/research_assistant/db/vector_store.py",
-   "external_module": "src/research_assistant"
+   "from": "binding/form_mapping.go",
+   "to": "codec/json/api.go",
+   "external_module": "binding"
   },
   {
-   "from": "src/research_assistant/db/vector_store.py",
-   "to": "src/research_assistant/config.py",
-   "external_module": "src/research_assistant"
+   "from": "binding/json.go",
+   "to": "codec/json/api.go",
+   "external_module": "binding"
   },
   {
-   "from": "src/research_assistant/db/vector_store.py",
-   "to": "src/research_assistant/db/models.py",
-   "external_module": null
+   "from": "binding/json_test.go",
+   "to": "codec/json/api.go",
+   "external_module": "binding"
   },
   {
-   "from": "src/research_assistant/db/vector_store.py",
-   "to": "src/research_assistant/ingestion/arxiv_client.py",
-   "external_module": "src/research_assistant/ingestion"
+   "from": "context_test.go",
+   "to": "codec/json/go_json.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/db/vector_store.py",
-   "to": "src/research_assistant/ingestion/chunker.py",
-   "external_module": "src/research_assistant/ingestion"
+   "from": "context_test.go",
+   "to": "codec/json/json.go",
+   "external_module": "(root)"
   },
   {
-   "from": "src/research_assistant/rag/nodes.py",
-   "to": "src/research_assistant/db/vector_store.py",
-   "external_module": "src/research_assistant/rag"
+   "from": "context_test.go",
+   "to": "codec/json/jsoniter.go",
+   "external_module": "(root)"
   },
   {
-   "from": "tests/test_vector_store.py",
-   "to": "src/research_assistant/db/models.py",
-   "external_module": "tests"
+   "from": "context_test.go",
+   "to": "codec/json/sonic.go",
+   "external_module": "(root)"
   },
   {
-   "from": "tests/test_vector_store.py",
-   "to": "src/research_assistant/db/vector_store.py",
-   "external_module": "tests"
+   "from": "errors.go",
+   "to": "codec/json/api.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "errors_test.go",
+   "to": "codec/json/api.go",
+   "external_module": "(root)"
+  },
+  {
+   "from": "render/json.go",
+   "to": "codec/json/api.go",
+   "external_module": "render"
   }
  ]
 }
